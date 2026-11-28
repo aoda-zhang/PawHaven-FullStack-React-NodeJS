@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Post,
@@ -31,15 +32,23 @@ export class FilesController {
     }),
   )
   async upload(
-    @UploadedFiles() files: Express.Multer.File[] | undefined,
-    @Body('folder') folder: string | undefined,
+    @UploadedFiles() files: unknown,
+    @Body('folder') folder: unknown,
     @InternalJwt({ allowAnonymous: true }) claims: InternalJwtClaims,
   ): Promise<FileUploadResult> {
+    if (files !== undefined && !Array.isArray(files)) {
+      throw new BadRequestException(
+        'Uploaded files must be sent as multipart file entries',
+      );
+    }
+
+    const uploaded: Express.Multer.File[] = Array.isArray(files) ? files : [];
+
     return {
       files: await this.filesService.upload(
-        files ?? [],
+        uploaded,
         claims,
-        folder,
+        typeof folder === 'string' ? folder : undefined,
       ),
     };
   }

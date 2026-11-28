@@ -48,12 +48,13 @@ export class FilesService {
     claims: InternalJwt,
     folder?: string,
   ): Promise<UploadedFile[]> {
-    const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+    const batch = Array.isArray(files) ? files : [];
+    const totalBytes = batch.reduce((sum, file) => sum + file.size, 0);
     if (claims.kind === InternalJwtKind.AUTHENTICATED) {
       this.rateLimiter.consume(claims.sub, totalBytes);
     }
 
-    return mapWithConcurrency(files, NORMALIZE_CONCURRENCY, async (file) => {
+    return mapWithConcurrency(batch, NORMALIZE_CONCURRENCY, async (file) => {
       const contentType = resolveContentType(file);
       const normalized = await this.imageNormalizer.normalize(
         file.buffer,

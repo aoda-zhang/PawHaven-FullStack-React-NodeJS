@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthMetadataKey } from '@pawhaven/backend-core/decorators';
 import { InternalJwtKind } from '@pawhaven/backend-core/types';
@@ -43,17 +44,33 @@ describe('FilesController', () => {
     const guestClaims = { ...CLAIMS, kind: InternalJwtKind.ANONYMOUS };
 
     await expect(
-      controller.upload(
-        [buildFile('image/jpeg')],
-        'other-folder',
-        guestClaims,
-      ),
+      controller.upload([buildFile('image/jpeg')], 'other-folder', guestClaims),
     ).resolves.toEqual({ files: [] });
     expect(upload).toHaveBeenCalledWith(
       [expect.anything()],
       guestClaims,
       'other-folder',
     );
+  });
+
+  it('rejects a files value that is not a list', async () => {
+    const upload = vi.fn<FilesService['upload']>().mockResolvedValue([]);
+    const controller = buildController(upload);
+
+    await expect(
+      controller.upload('not-a-list', 'report-animal', CLAIMS),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('drops a folder value that is not a string', async () => {
+    const upload = vi.fn<FilesService['upload']>().mockResolvedValue([]);
+    const controller = buildController(upload);
+    const jpeg = buildFile('image/jpeg');
+
+    await controller.upload([jpeg], { nested: 'folder' }, CLAIMS);
+
+    expect(upload).toHaveBeenCalledWith([jpeg], CLAIMS, undefined);
   });
 
   it('forwards files, the authenticated user and the folder to the service', async () => {
@@ -72,10 +89,6 @@ describe('FilesController', () => {
     await expect(
       controller.upload([jpeg, webp], 'report-animal', CLAIMS),
     ).resolves.toEqual({ files: uploaded });
-    expect(upload).toHaveBeenCalledWith(
-      [jpeg, webp],
-      CLAIMS,
-      'report-animal',
-    );
+    expect(upload).toHaveBeenCalledWith([jpeg, webp], CLAIMS, 'report-animal');
   });
 });
