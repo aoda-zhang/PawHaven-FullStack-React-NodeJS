@@ -13,6 +13,8 @@ import {
 } from './fileProcessing.js';
 import { useFilePreviews } from './useFilePreviews.js';
 
+type FileProblem = Problem | 'too_many';
+
 interface UseFileSelectionOptions {
   files: File[];
   onChange: (files: File[]) => void;
@@ -46,7 +48,7 @@ export const useFileSelection = ({
   problemMessages,
   onProcessingChange,
 }: UseFileSelectionOptions): FileSelection => {
-  const [localError, setLocalError] = useState('');
+  const [problem, setProblem] = useState<FileProblem | null>(null);
   const [processing, setProcessing] = useState(false);
   const filesRef = useRef(files);
   const pendingRef = useRef<File[]>([]);
@@ -57,6 +59,14 @@ export const useFileSelection = ({
     filesRef.current = files;
   }, [files]);
 
+  const messageFor = (current: FileProblem | null): string => {
+    if (current === null) return '';
+    if (current === 'too_many') return tooManyMessage;
+    return problemMessages[current];
+  };
+
+  const localError = messageFor(problem);
+
   const addFiles = async (incoming: File[]): Promise<void> => {
     if (incoming.length === 0) return;
 
@@ -65,17 +75,17 @@ export const useFileSelection = ({
         filesRef.current.length + pendingRef.current.length + incoming.length >
         max
       ) {
-        setLocalError(tooManyMessage);
+        setProblem('too_many');
         return;
       }
       pendingRef.current = [...pendingRef.current, ...incoming];
       return;
     }
 
-    setLocalError('');
+    setProblem(null);
 
     if (filesRef.current.length + incoming.length > max) {
-      setLocalError(tooManyMessage);
+      setProblem('too_many');
       return;
     }
 
@@ -104,9 +114,9 @@ export const useFileSelection = ({
       ...checked.filter((result) => result.problem !== null),
       ...processed,
     ];
-    const problem = firstProblem(outcomes);
-    if (problem) {
-      setLocalError(problemMessages[problem]);
+    const outcomeProblem = firstProblem(outcomes);
+    if (outcomeProblem) {
+      setProblem(outcomeProblem);
     }
 
     const accepted = collectAccepted(outcomes);
@@ -124,10 +134,11 @@ export const useFileSelection = ({
   };
 
   const removeFile = (id: number): void => {
-    setLocalError('');
-    const next = previews.flatMap((item) =>
-      item.id === id ? [] : [item.file],
-    );
+    setProblem(null);
+    const removedFile = previews.find((item) => item.id === id)?.file;
+    if (!removedFile || !filesRef.current.includes(removedFile)) return;
+
+    const next = filesRef.current.filter((file) => file !== removedFile);
     filesRef.current = next;
     onChange(next);
   };

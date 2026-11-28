@@ -697,6 +697,9 @@ importers:
       '@types/nodemailer':
         specifier: ^6.4.20
         version: 6.4.24
+      '@vitest/coverage-v8':
+        specifier: 4.1.11
+        version: 4.1.11(vitest@4.1.11)
       tailwindcss:
         specifier: ^4.1.14
         version: 4.3.3

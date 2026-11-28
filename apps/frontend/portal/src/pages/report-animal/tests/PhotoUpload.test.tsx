@@ -19,6 +19,7 @@ import { PhotoUpload } from '../components/PhotoUpload';
 const compressMock = vi.hoisted(() =>
   vi.fn<(file: File, options?: Record<string, unknown>) => Promise<File>>(),
 );
+const translateSuffix = vi.hoisted(() => ({ value: '' }));
 
 vi.mock('browser-image-compression', () => ({ default: compressMock }));
 
@@ -26,7 +27,9 @@ vi.mock('react-i18next', async () => {
   const actual = await vi.importActual('react-i18next');
   return {
     ...(actual as Record<string, unknown>),
-    useTranslation: () => ({ t: (key: string) => key }),
+    useTranslation: () => ({
+      t: (key: string) => `${key}${translateSuffix.value}`,
+    }),
   };
 });
 
@@ -82,6 +85,7 @@ beforeAll(() => {
 beforeEach(() => {
   createdUrls.length = 0;
   revokeObjectUrl.mockClear();
+  translateSuffix.value = '';
   compressMock.mockReset();
   compressMock.mockImplementation(async (file: File) => file);
 });
@@ -116,7 +120,30 @@ const renderPhotoUpload = (uploadError?: string) => {
   if (!input) {
     throw new Error('file input not found');
   }
-  return { ...utils, input, state };
+  return {
+    ...utils,
+    input,
+    state,
+    rerender: () => utils.rerender(<Harness />),
+  };
+};
+
+const renderFrozenUpload = (initial: File[]) => {
+  const onChange = vi.fn<(files: File[]) => void>();
+
+  const utils = render(
+    <MultiImageUpload
+      value={initial}
+      onChange={onChange}
+      compress={{ maxEdge: 2000, quality: 0.8, maxBytes: MB }}
+      maxSizeBytes={2 * MB}
+    />,
+  );
+  const input = utils.container.querySelector('input[type="file"]');
+  if (!input) {
+    throw new Error('file input not found');
+  }
+  return { ...utils, input, onChange };
 };
 
 const renderBareUpload = () => {
@@ -367,6 +394,60 @@ describe('PhotoUpload (MultiImageUpload)', () => {
     );
     const liveRegions = document.querySelectorAll('[aria-live="polite"]');
     expect(liveRegions).toHaveLength(1);
+  });
+
+  it('shows an old compression failure in the language that is current now', async () => {
+    const { input, state, rerender } = renderPhotoUpload();
+    compressMock.mockRejectedValue(new Error('canvas is unavailable'));
+
+    fireEvent.change(input, { target: { files: [imageFile('a.jpg')] } });
+    expect(
+      await screen.findByText('common.imageUpload.compress_failed'),
+    ).toBeDefined();
+
+    translateSuffix.value = '-de';
+    rerender();
+
+    expect(
+      screen.getByText('common.imageUpload.compress_failed-de'),
+    ).toBeDefined();
+    expect(
+      screen.queryByText('common.imageUpload.compress_failed'),
+    ).not.toBeInTheDocument();
+    expect(state.getPhotos()).toHaveLength(0);
+  });
+
+  it('removes a stale preview without dropping a just-compressed file', async () => {
+    const existing = imageFile('a.jpg');
+    const { input, onChange } = renderFrozenUpload([existing]);
+
+    const releases: Array<() => void> = [];
+    compressMock.mockImplementation(
+      (file: File) =>
+        new Promise<File>((resolve) => {
+          releases.push(() => resolve(file));
+        }),
+    );
+
+    fireEvent.change(input, { target: { files: [imageFile('b.jpg')] } });
+    await screen.findByText('common.imageUpload.processing');
+
+    await act(async () => {
+      releases.splice(0).forEach((resolve) => resolve());
+    });
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    expect(onChange.mock.calls.at(-1)?.[0].map((file) => file.name)).toEqual([
+      'a.jpg',
+      'b.jpg',
+    ]);
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'common.imageUpload.remove' })[0],
+    );
+
+    expect(onChange.mock.calls.at(-1)?.[0].map((file) => file.name)).toEqual([
+      'b.jpg',
+    ]);
   });
 
   it('reports a compression failure and adds nothing', async () => {

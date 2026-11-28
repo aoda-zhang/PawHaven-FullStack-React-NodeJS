@@ -29,5 +29,9 @@ export default defineConfig({
       PAWHAVEN_PORTAL_SERVICE_URL: '',
       PAWHAVEN_PORTAL_NOTIFICATION_SERVICE_URL: '',
     },
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'lcov'],
+    },
   },
 });

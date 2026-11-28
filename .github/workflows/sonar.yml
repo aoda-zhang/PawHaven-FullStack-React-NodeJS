@@ -33,6 +33,30 @@ jobs:
           # Sonar maps issues to the commit history for pull-request decoration.
           fetch-depth: 0
 
+      - name: Set up the workspace
+        uses: ./.github/actions/setup
+
+      - name: Build workspace libraries
+        run: pnpm build:libs
+
+      - name: Collect coverage — shared
+        run: pnpm --filter @pawhaven/shared test:cov
+
+      - name: Collect coverage — backend-core
+        run: pnpm --filter @pawhaven/backend-core test:cov
+
+      - name: Collect coverage — frontend-core
+        run: pnpm --filter @pawhaven/frontend-core test:cov
+
+      - name: Collect coverage — portal
+        run: pnpm --filter @pawhaven/portal test:cov
+
+      - name: Collect coverage — document-service
+        run: pnpm --filter @pawhaven/document-service test:cov
+
+      - name: Merge coverage reports
+        run: node scripts/merge-lcov.mjs
+
       - name: SonarQube scan
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
