@@ -1,5 +1,5 @@
 import { Loading, NotificationBanner, Toast } from '@pawhaven/ui';
-import { Suspense } from 'react';
+import { Suspense, useCallback, useEffect } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
 import {
@@ -38,6 +38,9 @@ export const RootLayout = () => {
   const { pathname } = useLocation();
   const navigation = useNavigation();
   const isNavigating = navigation.state === 'loading';
+
+  useEffect(() => {}, []);
+  useCallback(() => {}, []);
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden">
