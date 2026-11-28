@@ -357,9 +357,14 @@ console.log(
   `i18n-keys: ${used.size} key(s) used, ${locales.length} locale(s), ${definedKeys.size} key(s) defined`,
 );
 
+const annotate = (command) => {
+  if (isAnnotated) console.log(command);
+};
+
 if (naming.length > 0) {
   for (const { file, key, reason } of naming) {
     console.error(`naming  ${file}  ${key}  — ${reason}`);
+    annotate(`::error file=${file},title=i18n naming::${key} — ${reason}`);
   }
   console.error(`i18n-naming: ${naming.length} naming violation(s).`);
 }
@@ -370,6 +375,9 @@ if (missing.length > 0) {
   )) {
     console.error(`fail  ${key}  missing in ${broken.join(', ')}`);
     console.error(`      used in ${files.join(', ')}`);
+    annotate(
+      `::error file=${files[0]},title=i18n missing::${key} missing in ${broken.join(', ')}`,
+    );
   }
 }
 
@@ -389,6 +397,10 @@ if (templateKeys.length > 0) {
   for (const location of templateKeys) {
     console.error(
       `template-key  ${location}  — replace the template literal with a literal key`,
+    );
+    const separator = location.lastIndexOf(':');
+    annotate(
+      `::error file=${location.slice(0, separator)},line=${location.slice(separator + 1)},title=i18n template key::replace the template with a literal key`,
     );
   }
   console.error(

@@ -25,7 +25,10 @@ Nothing here grades code — the gates are binary: pass or fail, warning or find
 ### `check:i18n`
 
 `scripts/check-i18n-keys.mjs` owns the catalogue's shape. Naming, usage and template-literal findings
-fail the gate; dead-key findings print as warnings so they can be cleaned up incrementally.
+fail the gate; dead-key findings print as warnings so they can be cleaned up incrementally. On a pull
+request the blocking findings are also emitted as GitHub annotations on the affected file and line,
+alongside the console output, so they appear in the PR's Files view as well as in `Gate`'s sticky
+summary comment.
 
 | Axis             | Rule                                                                                                                                                                                                                       | Blocking      |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -67,6 +70,20 @@ The repository variable `SONAR_REQUIRED` decides whether Sonar's verdict is bind
 
 It lives in Settings → Secrets and variables → Actions → Variables, so flipping the switch needs no
 branch-protection change and no workflow edit.
+
+### Required check and summary comment
+
+`Gate` is the only required status check in the `main` ruleset, so a pull request stays blocked until
+it reports success; skipped checks never leave a PR pending.
+
+`Gate` also posts a sticky comment on the pull request (marker `<!-- quality-gate-summary -->`): it
+creates the comment on the first run and updates the same comment afterwards. The table lists every
+job result and ends with `Gate result: ✅ passed` or `Gate result: ❌ blocked — <jobs> failed`.
+
+- **Blocking:** `changes`, `title`, `static`, `unit`, `build`, `workflow-lint`, `a11y`, `catalogue`,
+  `ui-package`, `security`, and `sonar` only when `SONAR_REQUIRED=true`.
+- **Advisory:** `react-doctor`, `osv`, and `sonar` unless required — reported with ⚠️ and never block
+  a merge on their own.
 
 ### Execution model
 
