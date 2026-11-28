@@ -7,6 +7,7 @@ import type { PreviewItem } from './defaults.js';
 interface PreviewGridProps {
   previews: PreviewItem[];
   max: number;
+  addDisabled?: boolean;
   addLabel?: string;
   removeLabel?: string;
   onAdd: () => void;
@@ -16,6 +17,7 @@ interface PreviewGridProps {
 export const PreviewGrid = ({
   previews,
   max,
+  addDisabled = false,
   addLabel,
   removeLabel,
   onAdd,
@@ -41,7 +43,7 @@ export const PreviewGrid = ({
             type="button"
             size="icon"
             variant="ghost"
-            aria-label={removeLabel ?? t('imageUpload.remove')}
+            aria-label={removeLabel ?? t('common.imageUpload.remove')}
             onClick={() => onRemove(item.id)}
             className="bg-background/80 text-error hover:bg-background hover:text-error absolute top-1.5 right-1.5 h-7 w-7 rounded-full shadow-sm"
           >
@@ -54,11 +56,14 @@ export const PreviewGrid = ({
           type="button"
           variant="ghost"
           onClick={onAdd}
-          aria-label={addLabel ?? t('imageUpload.add')}
+          disabled={addDisabled}
+          aria-label={addLabel ?? t('common.imageUpload.add')}
           className="border-border text-text-secondary hover:border-primary/40 rounded-media flex aspect-square h-auto flex-col items-center justify-center gap-1 border-2 border-dashed px-0 py-0 whitespace-normal"
         >
           <ImagePlus className="h-6 w-6" />
-          <span className="text-xs">{addLabel ?? t('imageUpload.add')}</span>
+          <span className="text-xs">
+            {addLabel ?? t('common.imageUpload.add')}
+          </span>
         </Button>
       )}
     </div>

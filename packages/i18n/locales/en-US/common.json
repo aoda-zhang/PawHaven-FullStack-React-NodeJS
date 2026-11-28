@@ -57,6 +57,17 @@
     "globalMN": "The system is currently under maintenance. Please try again later.",
     "scheduledMN": "Scheduled maintenance will take place at {{time}}. Some features may be temporarily unavailable.",
     "partialMN": "Some features are under maintenance. Thank you for your patience.",
-    "mockDataWarning": "This website is under rapid development to support stray animal rescue. Features are not yet complete. Thank you for your interest and support!"
+    "mockDataWarning": "This website is under rapid development to support stray animal rescue. Features are not yet complete. Thank you for your interest and support!",
+    "imageUpload": {
+      "add": "Add photos",
+      "remove": "Remove photo",
+      "count": "{{count}}/{{max}}",
+      "too_many": "You can upload up to {{max}} photos",
+      "format": "Only JPG, JPEG or PNG images are allowed",
+      "size": "Each photo must be no larger than {{maxSize}}MB",
+      "original_too_large": "Each photo must be no larger than {{maxSize}}MB before compression",
+      "compress_failed": "Some photos could not be compressed. Please try a different image.",
+      "processing": "Compressing photos…"
+    }
   }
 }

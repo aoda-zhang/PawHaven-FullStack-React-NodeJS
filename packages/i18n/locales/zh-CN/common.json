@@ -57,6 +57,17 @@
     "globalMN": "系统正在维护中，请稍后再试。",
     "scheduledMN": "我们将在 {{time}} 进行系统维护，期间部分功能可能不可用。",
     "partialMN": "部分功能正在维护中，请耐心等待。",
-    "mockDataWarning": "本网站正在快速开发中，旨在为流浪动物救助提供便利。目前功能暂不完善，感谢关注与支持！"
+    "mockDataWarning": "本网站正在快速开发中，旨在为流浪动物救助提供便利。目前功能暂不完善，感谢关注与支持！",
+    "imageUpload": {
+      "add": "添加照片",
+      "remove": "移除照片",
+      "count": "{{count}}/{{max}}",
+      "too_many": "最多上传 {{max}} 张照片",
+      "format": "仅支持 JPG、JPEG 或 PNG 格式的图片",
+      "size": "每张图片不能超过 {{maxSize}}MB",
+      "original_too_large": "压缩前每张图片不能超过 {{maxSize}}MB",
+      "compress_failed": "部分照片压缩失败，请更换图片后重试",
+      "processing": "正在压缩照片…"
+    }
   }
 }

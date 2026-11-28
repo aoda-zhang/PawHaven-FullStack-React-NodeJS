@@ -16,7 +16,8 @@
     "turbo:build": "turbo run build --filter=@pawhaven/document-service --env-mode=loose",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:cov": "node ./scripts/prebuild-pdf-style.mjs && vitest run --coverage"
   },
   "dependencies": {
     "@fontsource/noto-sans-sc": "^5.3.0",
@@ -44,7 +45,8 @@
     "react-dom": "^19.2.0",
     "react-i18next": "^16.0.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",
@@ -57,6 +59,7 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^24.7.1",
     "@types/nodemailer": "^6.4.20",
+    "@vitest/coverage-v8": "^4.1.11",
     "tailwindcss": "^4.1.14",
     "tsconfig-paths-webpack-plugin": "^4.2.0",
     "typescript": "^5.9.3",

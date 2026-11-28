@@ -50,6 +50,7 @@ const externalizeNodeBuiltins = ({ request }, callback) => {
 };
 
 export const externals = [
+  { sharp: 'import sharp' },
   nodeExternals({ importType: 'module' }),
   externalizeNodeBuiltins,
   { '@prismaClient/index.js': 'module ./prisma/mongodb/client/index.js' },

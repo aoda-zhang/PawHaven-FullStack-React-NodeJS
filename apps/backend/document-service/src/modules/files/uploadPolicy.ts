@@ -1,0 +1,42 @@
+import { randomUUID } from 'node:crypto';
+
+import { BadRequestException } from '@nestjs/common';
+import { detectImageType } from '@pawhaven/backend-core/utils';
+import { FILE_UPLOAD_LIMITS } from '@pawhaven/shared/types';
+
+const DEFAULT_FOLDER = 'uploads';
+
+const toShortUuid = (): string =>
+  Buffer.from(randomUUID().replace(/-/g, ''), 'hex').toString('base64url');
+
+const sanitizeFolder = (folder?: string): string => {
+  const segments = (folder ?? '')
+    .split('/')
+    .map((segment) => segment.trim())
+    .filter((segment) => segment && segment !== '.' && segment !== '..')
+    .map((segment) => segment.replace(/[^a-zA-Z0-9._-]/g, '-'));
+
+  return segments.length > 0 ? segments.join('/') : DEFAULT_FOLDER;
+};
+
+export const createStorageKey = (
+  folder: string | undefined,
+  extension: string,
+): string => `${sanitizeFolder(folder)}/${toShortUuid()}.${extension}`;
+
+export const resolveContentType = (file: Express.Multer.File): string => {
+  const detected = detectImageType(file.buffer);
+  const allowed = FILE_UPLOAD_LIMITS.allowedContentTypes;
+
+  if (
+    !detected ||
+    detected !== file.mimetype ||
+    !allowed.some((type) => type === detected)
+  ) {
+    throw new BadRequestException(
+      'File content does not match an allowed image type',
+    );
+  }
+
+  return detected;
+};

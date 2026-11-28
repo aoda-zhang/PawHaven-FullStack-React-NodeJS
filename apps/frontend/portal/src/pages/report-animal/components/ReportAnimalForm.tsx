@@ -33,6 +33,7 @@ export const ReportAnimalForm = ({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [photoErrorKey, setPhotoErrorKey] = useState<string | null>(null);
+  const [compressing, setCompressing] = useState(false);
 
   const form = useForm<ReportAnimalFormValues>({
     resolver: zodResolver(
@@ -83,7 +84,12 @@ export const ReportAnimalForm = ({
     startUploads(files);
   };
 
+  const isUploading = uploadingCount > 0;
+  const isBusy = isUploading || compressing;
+
   const handleSubmit = async (values: ReportAnimalFormValues) => {
+    if (isBusy) return;
+
     setPhotoErrorKey(null);
 
     if (!values.age || !values.size) {
@@ -134,8 +140,6 @@ export const ReportAnimalForm = ({
     onSubmit(dto);
   };
 
-  const isUploading = uploadingCount > 0;
-
   if (submittedCaseId) {
     return (
       <div className="bg-card border-border rounded-card-large border p-8 text-center shadow-sm">
@@ -175,6 +179,7 @@ export const ReportAnimalForm = ({
           </p>
           <AnimalBasicsSection
             onFilesSelected={handleFilesSelected}
+            onProcessingChange={setCompressing}
             photoError={photoErrorKey ? t(photoErrorKey) : undefined}
           />
         </div>
@@ -202,7 +207,7 @@ export const ReportAnimalForm = ({
         <Button
           type="submit"
           loading={isPending}
-          disabled={isPending || isUploading}
+          disabled={isPending || isBusy}
           className="rounded-button-large w-full"
         >
           {isPending ? t('reportAnimal.submitting') : t('reportAnimal.submit')}
