@@ -41,7 +41,7 @@ export const ReportAnimalForm = ({
         colorRequired: t('reportAnimal.color_required'),
         addressRequired: t('reportAnimal.address_required'),
         photosInvalid: t('reportAnimal.photos_invalid'),
-        photosFormat: t('reportAnimal.photos_format'),
+        photosFormat: t('common.imageUpload.format'),
         photosSize: t('reportAnimal.photos_size'),
         photosRequired: t('reportAnimal.photos_required'),
         photosMax: t('reportAnimal.photos_max'),

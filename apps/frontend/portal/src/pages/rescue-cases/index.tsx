@@ -14,14 +14,14 @@ import { routePaths } from '@/app/router/routePaths';
 const FILTER_ALL: FilterStatus = 'all';
 
 const FILTER_OPTIONS: Array<{ value: FilterStatus; labelKey: string }> = [
-  { value: FILTER_ALL, labelKey: 'rescue_cases.filter_all' },
+  { value: FILTER_ALL, labelKey: 'rescueCases.filter_all' },
   {
     value: AnimalStatusSchema.enum.needsHelp,
-    labelKey: 'common.rescue_status_needs_help',
+    labelKey: 'rescueStatus.needs_help',
   },
   {
     value: AnimalStatusSchema.enum.rescueInProgress,
-    labelKey: 'common.rescue_status_rescue_in_progress',
+    labelKey: 'rescueStatus.rescue_in_progress',
   },
 ];
 

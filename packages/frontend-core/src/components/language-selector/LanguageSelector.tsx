@@ -7,14 +7,22 @@ import { useTranslation } from 'react-i18next';
 
 const shortCode = (language: string) => language.split('-')[0].toUpperCase();
 
+const displayName = (language: string, uiLanguage: string): string => {
+  try {
+    const names = new Intl.DisplayNames([uiLanguage], { type: 'language' });
+    return names.of(language) ?? language;
+  } catch {
+    return language;
+  }
+};
+
 interface LanguageMenuProps {
   current: string;
+  uiLanguage: string;
   onSelect: (language: string) => void;
 }
 
-const LanguageMenu = ({ current, onSelect }: LanguageMenuProps) => {
-  const { t } = useTranslation();
-
+const LanguageMenu = ({ current, uiLanguage, onSelect }: LanguageMenuProps) => {
   return (
     <ul className="flex min-w-44 flex-col gap-1" role="menu">
       {supportedLngs.map((language) => {
@@ -41,7 +49,7 @@ const LanguageMenu = ({ current, onSelect }: LanguageMenuProps) => {
                 {shortCode(language)}
               </span>
               <span className="flex-1 font-medium">
-                {t(`common.${language}`)}
+                {displayName(language, uiLanguage)}
               </span>
               {active && (
                 <Check className="size-4 shrink-0" aria-hidden="true" />
@@ -65,6 +73,7 @@ export const LanguageSelector = ({
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const current = i18n.language;
+  const uiLanguage = i18n.resolvedLanguage ?? i18n.language;
 
   useEffect(() => {
     if (!open) {
@@ -129,7 +138,11 @@ export const LanguageSelector = ({
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >
-          <LanguageMenu current={current} onSelect={handleSelect} />
+          <LanguageMenu
+            current={current}
+            uiLanguage={uiLanguage}
+            onSelect={handleSelect}
+          />
         </div>
       )}
     </div>

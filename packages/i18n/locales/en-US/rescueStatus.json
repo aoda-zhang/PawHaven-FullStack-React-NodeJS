@@ -1,0 +1,13 @@
+{
+  "rescueStatus": {
+    "pending_review": "Pending Review",
+    "needs_help": "Needs Help",
+    "rejected": "Rejected",
+    "rescue_in_progress": "Rescue In Progress",
+    "under_treatment": "Under Treatment",
+    "recovering": "Recovering",
+    "awaiting_adoption": "Awaiting Adoption",
+    "adopted": "Adopted",
+    "deceased": "Deceased"
+  }
+}

@@ -11,7 +11,7 @@ renders five distinct regions, and it is the **only** place the `animal-follow` 
 `RescueDetailContent.tsx` composes the page inside `mx-auto max-w-3xl py-6`, with a two-column
 grid below the header (`lg:grid-cols-3`; the left column spans 2).
 
-A back button (`navigate(-1)`, `rescue_cases.back_to_cases`) sits above everything.
+A back button (`navigate(-1)`, `rescueCases.back_to_cases`) sits above everything.
 
 ### 1.1 Photo hero
 
@@ -134,8 +134,8 @@ indistinguishable from a nonexistent one.
 the list, and maps each stored storage key to `<BLOB_PUBLIC_BASE_URL>/<key>` for `photos`.
 
 The status labels come from the shared `getRescueStatusLabelKey` map, which covers all nine
-`AnimalStatus` values with snake_case keys such as `common.rescue_status_needs_help` and
-`common.rescue_status_rescue_in_progress`.
+`AnimalStatus` values with snake_case keys such as `rescueStatus.needs_help` and
+`rescueStatus.rescue_in_progress`.
 
 `distance` is hard-coded to `0` here too, and is not rendered.
 

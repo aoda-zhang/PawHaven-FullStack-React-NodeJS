@@ -15,13 +15,13 @@ this feature and [Report a Stray Animal](03-report-animal.md) are two views of o
 A horizontally scrollable row of pill buttons (`flex gap-1 overflow-x-auto pt-10`) driven by a
 local `useState<FilterStatus>`. Three options, from `FILTER_OPTIONS`:
 
-| Value                           | Label key                                 |
-| ------------------------------- | ----------------------------------------- |
-| `all`                           | `rescue_cases.filter_all`                 |
-| `AnimalStatus.needsHelp`        | `common.rescue_status_needs_help`         |
-| `AnimalStatus.rescueInProgress` | `common.rescue_status_rescue_in_progress` |
+| Value                           | Label key                         |
+| ------------------------------- | --------------------------------- |
+| `all`                           | `rescueCases.filter_all`          |
+| `AnimalStatus.needsHelp`        | `rescueStatus.needs_help`         |
+| `AnimalStatus.rescueInProgress` | `rescueStatus.rescue_in_progress` |
 
-Label keys are snake_case, matching the `common` namespace convention.
+Label keys are snake_case leaves under a camelCase business group (`rescueStatus.*`).
 
 Filtering is **client-side only** — `displayedCases` is a `cases.filter(...)` over the array the
 query already fetched. Switching filters costs no request. Because the server call passes no status,
@@ -47,11 +47,11 @@ Once data arrives, the section renders the needs-help / in-progress counter.
 
 States:
 
-| State     | Rendering                                      |
-| --------- | ---------------------------------------------- |
-| pending   | layout `Suspense` fallback: `Loading`          |
-| empty     | `rescue_cases.no_cases_found`, `py-16` centred |
-| populated | `CaseCard` per case                            |
+| State     | Rendering                                     |
+| --------- | --------------------------------------------- |
+| pending   | layout `Suspense` fallback: `Loading`         |
+| empty     | `rescueCases.no_cases_found`, `py-16` centred |
+| populated | `CaseCard` per case                           |
 
 `RescueCasesSection` still coalesces `cases ?? []` internally as a defensive guard.
 

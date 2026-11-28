@@ -16,11 +16,25 @@ Nothing here grades code — the gates are binary: pass or fail, warning or find
 | `pnpm quality-check`                         | Repository health scan (below); delegates the two named gates | CI (`quality-gate.yml`), local                          |
 | `pnpm architecture-check`                    | Import boundaries A1–A5                                       | CI, local                                               |
 | `pnpm token-check`                           | Design-token drift (CSS + source)                             | pre-commit, CI (`Lint, typecheck and repository rules`) |
-| `pnpm check:i18n`                            | Translation keys used vs. defined, JSON validity              | local, review                                           |
+| `pnpm check:i18n`                            | Translation key naming, usage and JSON validity               | CI (`Lint, typecheck and repository rules`), local      |
 | `pnpm check:links`                           | Relative doc links and anchors                                | CI (via `quality-check`), local                         |
 | `pnpm agent-workflow-check`                  | Agent/command/skill harness invariants                        | local, review                                           |
 | `pnpm doctor:react`                          | React Doctor (security, perf, correctness, a11y, bundle)      | CI (`quality-gate.yml`, `React Doctor`)                 |
 | `pnpm lint` / `typecheck` / `test` / `build` | Per-package checks via Turborepo                              | CI (`quality-gate.yml`), local                          |
+
+### `check:i18n`
+
+`scripts/check-i18n-keys.mjs` owns the catalogue's shape. Naming, usage and template-literal findings
+fail the gate; dead-key findings print as warnings so they can be cleaned up incrementally.
+
+| Axis             | Rule                                                                                                                                                                                                                       | Blocking      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| File and top key | every UI locale file declares exactly one top-level key, equal to its filename in camelCase, and no two files in a locale share a key                                                                                      | yes           |
+| Segments         | top-level and group segments are camelCase, leaves are snake_case, and `errorMessage.<CODE>` leaves are UPPER_SNAKE                                                                                                        | yes           |
+| Usage            | every `t('literal')` call and key-like string literal in the portal, `frontend-core` or the shared schemas exists in every locale; the runtime menu key `auth.logout` is allowlisted because the backend writes it as data | yes           |
+| Dead keys        | a defined leaf no source reference reaches. `errorMessage.*` and `common.*` are excluded: server codes are dynamic, and `common.*` labels can live in MongoDB menu rows translated through `t(item.label)`                 | no — warning  |
+| Template keys    | a `t` call with a backtick-quoted key hides the key from the scanner and fails the gate; the only allowed template is `errorMessage.${code}`                                                                               | yes           |
+| Duplicate values | a key changed by this diff whose value already exists under another key; `--strict` makes it fail                                                                                                                          | no — advisory |
 
 ## Quality Gate jobs
 

@@ -4,28 +4,28 @@ import { useTranslation } from 'react-i18next';
 
 interface Guide {
   icon: string;
-  title: string;
-  readTime: string;
+  titleKey: string;
+  readTimeKey: string;
   highlight: string;
 }
 
 const GUIDES: Guide[] = [
   {
     icon: '🚨',
-    title: 'guide_injured',
-    readTime: 'guide_injured_read',
+    titleKey: 'rescueDetail.guide_injured',
+    readTimeKey: 'rescueDetail.guide_injured_read',
     highlight: 'bg-background-subtle',
   },
   {
     icon: '🐱',
-    title: 'guide_kitten',
-    readTime: 'guide_kitten_read',
+    titleKey: 'rescueDetail.guide_kitten',
+    readTimeKey: 'rescueDetail.guide_kitten_read',
     highlight: 'bg-background-subtle',
   },
   {
     icon: '🚗',
-    title: 'guide_vehicle',
-    readTime: 'guide_vehicle_read',
+    titleKey: 'rescueDetail.guide_vehicle',
+    readTimeKey: 'rescueDetail.guide_vehicle_read',
     highlight: 'bg-background-subtle',
   },
 ];
@@ -43,7 +43,7 @@ export const RelevantGuides = () => {
       <div className="space-y-3">
         {GUIDES.map((guide) => (
           <Button
-            key={guide.title}
+            key={guide.titleKey}
             type="button"
             variant="outline"
             className={cn(
@@ -56,10 +56,10 @@ export const RelevantGuides = () => {
             </span>
             <div>
               <p className="text-foreground text-sm font-medium">
-                {t(`rescueDetail.${guide.title}`)}
+                {t(guide.titleKey)}
               </p>
               <p className="text-text-secondary text-xs">
-                {t(`rescueDetail.${guide.readTime}`)}
+                {t(guide.readTimeKey)}
               </p>
             </div>
           </Button>

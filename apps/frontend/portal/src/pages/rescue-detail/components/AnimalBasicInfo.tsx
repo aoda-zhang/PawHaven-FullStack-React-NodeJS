@@ -7,6 +7,13 @@ import { useTranslation } from 'react-i18next';
 
 import { InfoTile } from './InfoTile';
 
+import {
+  AGE_LABEL_KEYS,
+  ANIMAL_TYPE_LABEL_KEYS,
+  SIZE_LABEL_KEYS,
+  resolveLabelKey,
+} from '@/shared/constants/animalLabelKeys';
+
 interface AnimalBasicInfoProps {
   animal: RescueDetail;
   className?: string;
@@ -18,14 +25,20 @@ export const AnimalBasicInfo = ({
 }: AnimalBasicInfoProps) => {
   const { t, i18n } = useTranslation();
 
-  const animalTypeLabel = t(`reportAnimal.${animal.animalType}`, {
-    defaultValue: animal.animalType,
-  });
+  const animalTypeLabel = t(
+    resolveLabelKey(ANIMAL_TYPE_LABEL_KEYS, animal.animalType),
+  );
+  const sizeLabel = animal.size
+    ? t(resolveLabelKey(SIZE_LABEL_KEYS, animal.size))
+    : '';
+  const ageLabel = animal.age
+    ? t(resolveLabelKey(AGE_LABEL_KEYS, animal.age))
+    : '';
 
   const infoItems: Array<{ label: string; value: ReactNode; show?: boolean }> =
     [
       {
-        label: t('rescue_cases.info_animal'),
+        label: t('rescueCases.info_animal'),
         value: (
           <span className="flex items-center gap-2">
             <PawPrint
@@ -38,9 +51,7 @@ export const AnimalBasicInfo = ({
       },
       {
         label: t('rescueDetail.size'),
-        value: t(`reportAnimal.size_${animal.size}`, {
-          defaultValue: animal.size,
-        }),
+        value: sizeLabel,
         show: !!animal.size,
       },
       {
@@ -57,7 +68,7 @@ export const AnimalBasicInfo = ({
       },
       {
         label: t('rescueDetail.age'),
-        value: t(`reportAnimal.${animal.age}`, { defaultValue: animal.age }),
+        value: ageLabel,
         show: !!animal.age,
       },
       {
@@ -66,7 +77,7 @@ export const AnimalBasicInfo = ({
         show: !!animal.statusDescription,
       },
       {
-        label: t('rescue_cases.info_reported'),
+        label: t('rescueCases.info_reported'),
         value: (
           <span className="flex items-center gap-2">
             <Clock

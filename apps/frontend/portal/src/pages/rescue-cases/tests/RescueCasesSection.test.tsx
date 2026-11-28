@@ -47,7 +47,7 @@ describe('RescueCasesSection', () => {
     render(<RescueCasesSection cases={[]} onCaseClick={vi.fn()} isLoading />);
 
     expect(screen.getByTestId('rescue-cases-skeleton')).toBeDefined();
-    expect(screen.queryByText('rescue_cases.no_cases_found')).toBeNull();
+    expect(screen.queryByText('rescueCases.no_cases_found')).toBeNull();
   });
 
   it('renders cases after loading', () => {
@@ -60,13 +60,13 @@ describe('RescueCasesSection', () => {
   it('hides the status summary while loading', () => {
     render(<RescueCasesSection cases={[]} onCaseClick={vi.fn()} isLoading />);
 
-    expect(screen.queryByText(/rescue_cases\.status_summary/)).toBeNull();
+    expect(screen.queryByText(/rescueCases\.status_summary/)).toBeNull();
   });
 
   it('shows the status summary once loading finishes', () => {
     render(<RescueCasesSection cases={[mockCase]} onCaseClick={vi.fn()} />);
 
-    expect(screen.getByText(/rescue_cases\.status_summary/)).toBeDefined();
+    expect(screen.getByText(/rescueCases\.status_summary/)).toBeDefined();
   });
 
   it('renders the status summary through the count translations', () => {
@@ -82,7 +82,7 @@ describe('RescueCasesSection', () => {
 
     expect(
       screen.getByText(
-        'rescue_cases.status_summary:{"needsHelpCount":1,"rescueInProgressCount":1}',
+        'rescueCases.status_summary:{"needsHelpCount":1,"rescueInProgressCount":1}',
       ),
     ).toBeDefined();
   });
