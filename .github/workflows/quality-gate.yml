@@ -454,6 +454,7 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions:
+      checks: read
       contents: read
       pull-requests: write
     steps:
@@ -479,6 +480,7 @@ jobs:
         with:
           script: |
             const MARKER = '<!-- quality-gate-summary -->';
+            const { owner, repo } = context.repo;
             const sonarRequired = process.env.SONAR_REQUIRED === 'true';
             const checks = [
               ['changes', process.env.CHANGES, true],
@@ -522,6 +524,49 @@ jobs:
               failed.length === 0
                 ? '**Gate result: ✅ passed**'
                 : `**Gate result: ❌ blocked — ${failed.join(', ')} failed**`;
+
+            // Check runs attach to the pull request head, not to the merge ref `context.sha`.
+            const ref = context.payload.pull_request?.head.sha ?? context.sha;
+            let detailLines = [];
+            try {
+              const checkRuns = await github.paginate(
+                github.rest.checks.listForRef,
+                { owner, repo, ref, filter: 'latest', per_page: 100 },
+              );
+              const details = [];
+              for (const check of checkRuns.filter(
+                (run) => run.conclusion === 'failure',
+              )) {
+                const annotations = await github.paginate(
+                  github.rest.checks.listAnnotations,
+                  { owner, repo, check_run_id: check.id, per_page: 100 },
+                );
+                for (const annotation of annotations) {
+                  if (!annotation.path) continue;
+                  details.push({
+                    check: check.name,
+                    path: annotation.path,
+                    line: annotation.start_line || annotation.end_line || 1,
+                    message: annotation.message,
+                  });
+                }
+              }
+              detailLines = details
+                .slice(0, 20)
+                .map(
+                  (detail) =>
+                    `- \`${detail.path}:${detail.line}\` — ${detail.message} (${detail.check})`,
+                );
+              if (details.length > 20) {
+                detailLines.push(`_…and ${details.length - 20} more_`);
+              }
+            } catch (error) {
+              console.log(`Unable to read check annotations: ${error.message}`);
+            }
+            if (detailLines.length === 0) {
+              detailLines = ['_No file annotations; open the failing check log._'];
+            }
+
             const body = [
               MARKER,
               '## Quality Gate',
@@ -530,10 +575,13 @@ jobs:
               '| --- | --- |',
               ...rows,
               '',
+              '### Details',
+              '',
+              ...detailLines,
+              '',
               conclusion,
             ].join('\n');
 
-            const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const comments = await github.paginate(
               github.rest.issues.listComments,

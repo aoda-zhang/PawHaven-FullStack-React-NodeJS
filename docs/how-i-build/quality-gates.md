@@ -80,6 +80,11 @@ it reports success; skipped checks never leave a PR pending.
 creates the comment on the first run and updates the same comment afterwards. The table lists every
 job result and ends with `Gate result: ✅ passed` or `Gate result: ❌ blocked — <jobs> failed`.
 
+Below the table a `### Details` section lists up to 20 check-run annotations from the failing checks —
+i18n naming/missing/template failures and design-token violations, for example — as
+`- \`path:line\` — message (check)`, with `_…and N more_` when there are more. When the failing checks
+produced no file annotations, it says so and points at the failing check log instead.
+
 - **Blocking:** `changes`, `title`, `static`, `unit`, `build`, `workflow-lint`, `a11y`, `catalogue`,
   `ui-package`, `security`, and `sonar` only when `SONAR_REQUIRED=true`.
 - **Advisory:** `react-doctor`, `osv`, and `sonar` unless required — reported with ⚠️ and never block

@@ -95,6 +95,7 @@ const CSS_RULES = [
 ];
 
 const failures = [];
+const isAnnotated = Boolean(process.env.GITHUB_ACTIONS);
 
 function fail(file, line, ruleId, message) {
   failures.push({ file, line, ruleId, message });
@@ -408,6 +409,11 @@ if (failures.length > 0) {
     console.error(
       `fail  ${failure.file}:${failure.line}  ${failure.ruleId}: ${failure.message}`,
     );
+    if (isAnnotated) {
+      console.log(
+        `::error file=${failure.file},line=${failure.line},title=Design token ${failure.ruleId}::${failure.message}`,
+      );
+    }
   }
   process.exit(1);
 }
