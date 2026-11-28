@@ -5,7 +5,13 @@ import { getRequestQueryOptions } from '@pawhaven/frontend-core';
 import { HTTP_STATUS } from '@pawhaven/shared';
 import { showToast } from '@pawhaven/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +20,7 @@ import { ReportAnimal } from '../index';
 
 const postMock = vi.hoisted(() => vi.fn());
 const uploadPhotosMock = vi.hoisted(() => vi.fn());
+const compressMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/shared/utils/apiClient', () => ({
   apiClient: { post: postMock },
@@ -49,6 +56,8 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('lottie-react', () => ({ Lottie: () => null, default: () => null }));
 vi.mock('lottie-web', () => ({ default: {} }));
+
+vi.mock('browser-image-compression', () => ({ default: compressMock }));
 
 const API_ERRORS = {
   badRequest: {
@@ -129,6 +138,8 @@ const fillAndSubmit = async (user: User) => {
 beforeEach(() => {
   postMock.mockReset();
   uploadPhotosMock.mockReset();
+  compressMock.mockReset();
+  compressMock.mockImplementation(async (file: File) => file);
   uploadPhotosMock.mockImplementation((files: File[]) =>
     Promise.resolve({
       files: files.map((file) => ({
@@ -222,7 +233,9 @@ describe('ReportAnimal submit feedback', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('reportAnimal.photos_upload_failed');
 
-    const addButton = screen.getByRole('button', { name: 'imageUpload.add' });
+    const addButton = screen.getByRole('button', {
+      name: 'common.imageUpload.add',
+    });
     expect(alert.compareDocumentPosition(addButton)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
@@ -299,6 +312,45 @@ describe('ReportAnimal submit feedback', () => {
     });
 
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('T4e keeps submit disabled while photos are still compressing', async () => {
+    const releases: Array<() => void> = [];
+    compressMock.mockImplementation(
+      (file: File) =>
+        new Promise<File>((resolve) => {
+          releases.push(() => resolve(file));
+        }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(screen.getByTestId('form-input-address'), 'Central Park');
+    const fileInput = document.querySelector('input[type="file"]');
+    if (!fileInput) {
+      throw new Error('photo input not found');
+    }
+    fireEvent.change(fileInput, {
+      target: { files: [imageFile('a.jpg'), imageFile('b.jpg')] },
+    });
+
+    expect(
+      await screen.findByText('common.imageUpload.processing'),
+    ).toBeVisible();
+    const submitButton = screen.getByRole('button', {
+      name: 'reportAnimal.submit',
+    });
+    expect(submitButton).toBeDisabled();
+    expect(uploadPhotosMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      releases.forEach((release) => release());
+    });
+
+    await waitFor(() => expect(uploadPhotosMock).toHaveBeenCalledTimes(2));
+    expect(
+      screen.queryByText('common.imageUpload.processing'),
+    ).not.toBeInTheDocument();
   });
 
   it('T5 shows the real case id returned by the server', async () => {

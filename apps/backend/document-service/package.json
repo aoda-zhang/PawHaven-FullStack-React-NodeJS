@@ -44,7 +44,8 @@
     "react-dom": "^19.2.0",
     "react-i18next": "^16.0.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",

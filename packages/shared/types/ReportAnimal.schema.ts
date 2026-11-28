@@ -14,16 +14,21 @@ const BYTES_PER_KB = 1024;
 const BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB;
 const MAX_PHOTO_SIZE_MB = 2;
 const MAX_PHOTO_SIZE_BYTES = MAX_PHOTO_SIZE_MB * BYTES_PER_MB;
+const MAX_ORIGINAL_PHOTO_SIZE_MB = 20;
+const MAX_ORIGINAL_PHOTO_SIZE_BYTES = MAX_ORIGINAL_PHOTO_SIZE_MB * BYTES_PER_MB;
 const CONTACT_EMAIL_MAX_LENGTH = 100;
 
 /**
- * Reporter photo upload limits (shared by form validation and API schema).
+ * `compressedTypes` also allows WebP: a PNG compressed in the browser becomes
+ * WebP so its transparency survives instead of flattening onto white.
  */
 export const REPORT_PHOTO_LIMITS = {
   min: 2,
   max: 5,
   maxSizeBytes: MAX_PHOTO_SIZE_BYTES,
+  maxOriginalSizeBytes: MAX_ORIGINAL_PHOTO_SIZE_BYTES,
   acceptedTypes: ['image/jpeg', 'image/png'],
+  compressedTypes: ['image/jpeg', 'image/png', 'image/webp'],
   accept: 'image/jpeg,image/png,.jpg,.jpeg,.png',
 } as const;
 
@@ -147,7 +152,7 @@ export const createReportAnimalFormSchema = (
             .custom<File>(isBrowserFile, messages.photosInvalid)
             .refine(
               (file) =>
-                REPORT_PHOTO_LIMITS.acceptedTypes.some(
+                REPORT_PHOTO_LIMITS.compressedTypes.some(
                   (type) => type === file.type,
                 ),
               messages.photosFormat,

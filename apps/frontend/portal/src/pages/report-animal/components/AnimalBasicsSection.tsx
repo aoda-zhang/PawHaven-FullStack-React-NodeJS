@@ -10,11 +10,13 @@ import { ANIMAL_TYPES, RescueAgeValues, SIZES } from './types';
 
 interface AnimalBasicsSectionProps {
   onFilesSelected: (files: File[]) => void;
+  onProcessingChange?: (processing: boolean) => void;
   photoError?: string;
 }
 
 export const AnimalBasicsSection = ({
   onFilesSelected,
+  onProcessingChange,
   photoError,
 }: AnimalBasicsSectionProps) => {
   const { t } = useTranslation();
@@ -73,7 +75,11 @@ export const AnimalBasicsSection = ({
         required
       />
 
-      <PhotoUpload onFilesSelected={onFilesSelected} uploadError={photoError} />
+      <PhotoUpload
+        onFilesSelected={onFilesSelected}
+        onProcessingChange={onProcessingChange}
+        uploadError={photoError}
+      />
     </div>
   );
 };

@@ -65,7 +65,7 @@
     "address_required": "Please enter the address or landmark",
     "map_placeholder": "Map will appear here",
     "photos_label": "Photos",
-    "photos_hint": "Add 2-5 JPG, JPEG or PNG photos, up to 2 MB each.",
+    "photos_hint": "Please upload 2-5 JPG, JPEG or PNG photos.",
     "photos_required": "Please add at least 2 photos",
     "photos_max": "You can upload up to 5 photos",
     "photos_size": "Each photo must be no larger than 2 MB",

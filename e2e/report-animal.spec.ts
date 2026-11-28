@@ -2,6 +2,13 @@ import { expect, test } from '@playwright/test';
 
 const REPORT_ANIMAL_PATH = '/report-animal';
 
+// The portal compresses photos in the browser before uploading, so the fixture
+// must be a decodable image rather than arbitrary bytes.
+const PHOTO_FIXTURE = Buffer.from(
+  '/9j/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAACP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKWAChev/9k=',
+  'base64',
+);
+
 test.describe('report animal', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/document/files', (route) => {
@@ -102,12 +109,12 @@ test.describe('report animal', () => {
       {
         name: 'photo1.jpg',
         mimeType: 'image/jpeg',
-        buffer: Buffer.from('fake-image-data-1'),
+        buffer: PHOTO_FIXTURE,
       },
       {
         name: 'photo2.jpg',
         mimeType: 'image/jpeg',
-        buffer: Buffer.from('fake-image-data-2'),
+        buffer: PHOTO_FIXTURE,
       },
     ]);
 
@@ -170,12 +177,12 @@ test.describe('report animal', () => {
         {
           name: 'photo1.jpg',
           mimeType: 'image/jpeg',
-          buffer: Buffer.from('img1'),
+          buffer: PHOTO_FIXTURE,
         },
         {
           name: 'photo2.jpg',
           mimeType: 'image/jpeg',
-          buffer: Buffer.from('img2'),
+          buffer: PHOTO_FIXTURE,
         },
       ]);
 

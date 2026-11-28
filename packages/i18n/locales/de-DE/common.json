@@ -57,6 +57,17 @@
     "globalMN": "Das System wird derzeit gewartet. Bitte versuchen Sie es später erneut.",
     "scheduledMN": "Eine geplante Wartung findet am {{time}} statt. Einige Funktionen sind vorübergehend nicht verfügbar.",
     "partialMN": "Einige Funktionen werden derzeit gewartet. Vielen Dank für Ihre Geduld.",
-    "mockDataWarning": "Diese Website befindet sich in schneller Entwicklung, um die Rettung von Straßentieren zu unterstützen. Die Funktionen sind noch nicht vollständig. Vielen Dank für Ihre Aufmerksamkeit und Unterstützung!"
+    "mockDataWarning": "Diese Website befindet sich in schneller Entwicklung, um die Rettung von Straßentieren zu unterstützen. Die Funktionen sind noch nicht vollständig. Vielen Dank für Ihre Aufmerksamkeit und Unterstützung!",
+    "imageUpload": {
+      "add": "Fotos hinzufügen",
+      "remove": "Foto entfernen",
+      "count": "{{count}}/{{max}}",
+      "too_many": "Sie können bis zu {{max}} Fotos hochladen",
+      "format": "Nur JPG-, JPEG- oder PNG-Bilder sind erlaubt",
+      "size": "Jedes Foto darf höchstens {{maxSize}}MB groß sein",
+      "original_too_large": "Jedes Foto darf vor der Komprimierung höchstens {{maxSize}}MB groß sein",
+      "compress_failed": "Einige Fotos konnten nicht komprimiert werden. Bitte verwenden Sie ein anderes Bild.",
+      "processing": "Fotos werden komprimiert …"
+    }
   }
 }

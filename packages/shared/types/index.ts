@@ -79,6 +79,7 @@ export {
 } from './AnimalFollow.schema.js';
 export {
   FILE_UPLOAD_LIMITS,
+  IMAGE_UPLOAD_RULES,
   uploadedFileSchema,
   fileUploadResultSchema,
 } from './FileUpload.schema.js';

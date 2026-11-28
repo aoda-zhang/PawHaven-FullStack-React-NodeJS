@@ -1,34 +1,22 @@
 import { cn } from '@pawhaven/ui';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { BYTES_PER_MB } from '../../utils/bytes/bytes.js';
+
 import {
-  BYTES_PER_MB,
   DEFAULT_ACCEPT,
   DEFAULT_ACCEPTED_TYPES,
   DEFAULT_MAX,
   DEFAULT_MAX_SIZE_BYTES,
   EMPTY_FILES,
-  type PreviewItem,
 } from './defaults.js';
+import type { Problem } from './fileProcessing.js';
 import { PreviewGrid } from './PreviewGrid.js';
+import type { MultiImageUploadProps } from './types.js';
+import { useFileSelection } from './useFileSelection.js';
 
-export interface MultiImageUploadProps {
-  value: File[];
-  onChange: (files: File[]) => void;
-  error?: string;
-  uploadError?: string;
-  max?: number;
-  maxSizeBytes?: number;
-  acceptedTypes?: readonly string[];
-  accept?: string;
-  required?: boolean;
-  label?: string;
-  hint?: string;
-  addLabel?: string;
-  removeLabel?: string;
-  className?: string;
-}
+export type { MultiImageUploadProps } from './types.js';
 
 export const MultiImageUpload = ({
   value,
@@ -37,6 +25,10 @@ export const MultiImageUpload = ({
   uploadError,
   max = DEFAULT_MAX,
   maxSizeBytes = DEFAULT_MAX_SIZE_BYTES,
+  maxOriginalSizeBytes,
+  compress = false,
+  processingLabel,
+  onProcessingChange,
   acceptedTypes = DEFAULT_ACCEPTED_TYPES,
   accept = DEFAULT_ACCEPT,
   required = false,
@@ -51,100 +43,41 @@ export const MultiImageUpload = ({
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
   const uploadErrorId = `${inputId}-upload-error`;
-
-  const [localError, setLocalError] = useState('');
-  const [previews, setPreviews] = useState<PreviewItem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
-  const idByFileRef = useRef(new WeakMap<File, number>());
-  const nextIdRef = useRef(0);
 
   const files = value ?? EMPTY_FILES;
   const maxSizeMb = Math.floor(maxSizeBytes / BYTES_PER_MB);
+  const maxOriginalSizeMb = maxOriginalSizeBytes
+    ? Math.floor(maxOriginalSizeBytes / BYTES_PER_MB)
+    : 0;
 
-  useEffect(() => {
-    const idByFile = idByFileRef.current;
-    const revokeFns: Array<() => void> = [];
-
-    const next = files.map((file) => {
-      let id = idByFile.get(file);
-      if (id === undefined) {
-        nextIdRef.current += 1;
-        id = nextIdRef.current;
-        idByFile.set(file, id);
-      }
-      let url = '';
-      try {
-        const objectUrl = URL.createObjectURL(file);
-        revokeFns.push(() => URL.revokeObjectURL(objectUrl));
-        url = objectUrl;
-      } catch {
-        url = '';
-      }
-      return { id, file, url };
-    });
-
-    setPreviews(() => next);
-
-    return () => {
-      revokeFns.forEach((revoke) => revoke());
-    };
-  }, [files]);
-
-  const addFiles = (incoming: File[]) => {
-    setLocalError('');
-    if (incoming.length === 0) return;
-    if (files.length + incoming.length > max) {
-      setLocalError(t('imageUpload.too_many', { max }));
-      return;
-    }
-
-    const acceptedTypeSet = new Set(acceptedTypes);
-    const results = incoming.map((file) => {
-      if (!acceptedTypeSet.has(file.type)) {
-        return { file, problem: 'format' as const };
-      }
-      if (file.size > maxSizeBytes) {
-        return { file, problem: 'size' as const };
-      }
-      return { file, problem: null };
-    });
-
-    const firstProblem = results.find((item) => item.problem !== null);
-    if (firstProblem?.problem === 'format') {
-      setLocalError(t('imageUpload.format'));
-    } else if (firstProblem?.problem === 'size') {
-      setLocalError(t('imageUpload.size', { maxSize: maxSizeMb }));
-    }
-
-    const accepted: File[] = [];
-    results.forEach((result) => {
-      if (result.problem === null) {
-        accepted.push(result.file);
-      }
-    });
-    if (accepted.length > 0) {
-      onChange([...files, ...accepted]);
-    }
+  const problemMessages: Record<Problem, string> = {
+    format: t('common.imageUpload.format'),
+    original: t('common.imageUpload.original_too_large', {
+      maxSize: maxOriginalSizeMb,
+    }),
+    compression: t('common.imageUpload.compress_failed'),
+    size: t('common.imageUpload.size', { maxSize: maxSizeMb }),
   };
 
-  const removeFile = (id: number) => {
-    setLocalError('');
-    const remaining: File[] = [];
-    previews.forEach((item) => {
-      if (item.id !== id) {
-        remaining.push(item.file);
-      }
+  const { previews, processing, localError, addFiles, removeFile } =
+    useFileSelection({
+      files,
+      onChange,
+      max,
+      maxSizeBytes,
+      maxOriginalSizeBytes,
+      compress,
+      acceptedTypes,
+      tooManyMessage: t('common.imageUpload.too_many', { max }),
+      problemMessages,
+      onProcessingChange,
     });
-    onChange(remaining);
-  };
 
+  const showProcessing = processing && compress !== false;
   const resolvedError = error ?? localError;
   const describedBy =
-    [
-      hint ? hintId : '',
-      resolvedError ? errorId : '',
-      uploadError ? uploadErrorId : '',
-    ]
+    [hint && hintId, resolvedError && errorId, uploadError && uploadErrorId]
       .filter(Boolean)
       .join(' ') || undefined;
 
@@ -176,13 +109,20 @@ export const MultiImageUpload = ({
       <PreviewGrid
         previews={previews}
         max={max}
+        addDisabled={showProcessing}
         addLabel={addLabel}
         removeLabel={removeLabel}
-        onAdd={() => inputRef.current?.click()}
+        onAdd={() => {
+          if (!processing) {
+            inputRef.current?.click();
+          }
+        }}
         onRemove={removeFile}
       />
-      <p className="text-text-secondary mt-2 text-xs">
-        {t('imageUpload.count', { count: previews.length, max })}
+      <p className="text-text-secondary mt-2 text-xs" aria-live="polite">
+        {showProcessing
+          ? (processingLabel ?? t('common.imageUpload.processing'))
+          : t('common.imageUpload.count', { count: previews.length, max })}
       </p>
       {resolvedError && (
         <p
@@ -204,11 +144,12 @@ export const MultiImageUpload = ({
         hidden
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        onChange={(e) => {
-          addFiles(Array.from(e.target.files ?? []));
+        onChange={async (e) => {
+          const selected = Array.from(e.target.files ?? []);
           if (inputRef.current) {
             inputRef.current.value = '';
           }
+          await addFiles(selected);
         }}
       />
     </div>

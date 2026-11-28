@@ -59,10 +59,13 @@ both live as sections:
 | `gateway`          | `identity`, `internal-jwt`, `proxy`, `routing`, `throttle`                           |
 
 `document-service` also exposes a **generic upload API with optional authentication** — `POST /api/document/files`
-(multipart `files` + optional `folder`; images JPEG/PNG/WebP, 5 MB each, max 5). Anonymous uploads
-are not restricted to a feature-specific folder. Storage is a provider-agnostic `FileStorage` port
-(currently `vercel`), so switching or adding a provider is a config + adapter change. It is a
-platform capability, not tied to one feature; `report-animal` is its first caller.
+(multipart `files` + optional `folder`; images JPEG/PNG/WebP, 4 MB request-body cap per file, max 5).
+Anonymous uploads are not restricted to a feature-specific folder, and authenticated uploads are
+throttled per user on the original bytes. The service decodes, resizes to ≤ 2000 px, strips EXIF/GPS
+and re-encodes to JPEG/WebP before storing, so only normalized bytes reach storage. Storage is a
+provider-agnostic `FileStorage` port (currently `vercel`), so switching or adding a provider is a
+config + adapter change. It is a platform capability, not tied to one feature; `report-animal` is its
+first caller.
 
 One collection, two features: `animalReports` is written by both `report-animal` and `rescue`, and
 read by `rescue` and `home`. There is no `rescue_cases` table — **the report _is_ the case**.

@@ -31,6 +31,7 @@
     "@tanstack/react-query-devtools": "^5.90.2",
     "@tanstack/react-query-persist-client": "^5.90.7",
     "@vitejs/plugin-react": "^5.0.4",
+    "browser-image-compression": "2.0.2",
     "i18next": "^26.3.4",
     "lucide-react": "^0.545.0",
     "react": "^19.2.0",

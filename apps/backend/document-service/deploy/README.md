@@ -19,6 +19,10 @@ this service when it enumerates `apps/backend/*/deploy`.
   deploy of `gateway`, `core-service` or `auth-service`.
 - A writable `/tmp` is required by Puppeteer and is provided as an `emptyDir`
   volume.
+- Uploads need `sharp` plus its platform binary (`@img/sharp-linux-x64` on Vercel,
+  Node ≥ 20.9) inside the deployed function artifact; a missing binary now returns
+  503 from the upload route instead of crashing the boot, but artifact inclusion
+  must still be verified on each deploy (upload one photo against the deployment).
 - Apply the manifests directly, for example:
   `kubectl apply -f apps/backend/document-service/deploy/kubernetes/prod`
 - The Dockerfile next to this file bundles the Debian runtime libraries plus a

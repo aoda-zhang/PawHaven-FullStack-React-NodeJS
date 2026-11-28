@@ -19,16 +19,16 @@ submit button.
 Heading from `reportAnimal.basics_title`, body `components/AnimalBasicsSection.tsx`. Rendered
 field order:
 
-| Order | Control              | Field                              | Notes                                       |
-| ----- | -------------------- | ---------------------------------- | ------------------------------------------- |
-| 1     | `LocationSection`    | `address`, `latitude`, `longitude` | Coordinates omitted unless both are set     |
-| 2     | `FormRadio`          | `animalType`                       | `cat` \| `dog` \| `other`                   |
-| 3     | `FormInput`          | `otherAnimalType`                  | Rendered only when `animalType === 'other'` |
-| 4     | `AnimalCountStepper` | `animalCount`                      | −/+ , min 1                                 |
-| 5     | `FormInput`          | `coatColor`                        |                                             |
-| 6     | `FormRadio`          | `size`                             | `small` \| `medium` \| `large`              |
-| 7     | `FormRadio`          | `age`                              | `baby` \| `adult` — only two buckets        |
-| 8     | `PhotoUpload`        | `photos`                           | See [§4](#4-photos)                         |
+| Order | Control              | Field                              | Notes                                                         |
+| ----- | -------------------- | ---------------------------------- | ------------------------------------------------------------- |
+| 1     | `LocationSection`    | `address`, `latitude`, `longitude` | Coordinates omitted unless both are set                       |
+| 2     | `FormRadio`          | `animalType`                       | `cat` \| `dog` \| `other`                                     |
+| 3     | `FormInput`          | `otherAnimalType`                  | Rendered only when `animalType === 'other'`                   |
+| 4     | `AnimalCountStepper` | `animalCount`                      | −/+ , min 1                                                   |
+| 5     | `FormInput`          | `coatColor`                        |                                                               |
+| 6     | `FormRadio`          | `size`                             | `small` \| `medium` \| `large`                                |
+| 7     | `FormRadio`          | `age`                              | `baby` \| `adult` — only two buckets                          |
+| 8     | `PhotoUpload`        | `photos`                           | Compresses each selection in the browser; see [§4](#4-photos) |
 
 Location is rendered **first**, above the animal attributes, which is the reverse of the reading
 order the DTO uses.
@@ -50,8 +50,10 @@ Ticking `urgent` also reveals a static `bg-error-light` note reading
 `contactInfo.email` is optional. The form explains why a reachable email is recommended and confirms that it can be left blank.
 
 The submit button is a `Button type="submit"` with `loading={isPending}` and
-`disabled={isPending || isUploading}`, relabelled `reportAnimal.submitting` only while the create
-request is pending. Photo uploads disable the button without changing its loading state or label.
+`disabled={isPending || isBusy}`, where `isBusy = uploadingCount > 0 || compressing`, relabelled
+`reportAnimal.submitting` only while the create request is pending. In-flight photo compression and
+photo uploads both disable the button without changing its loading state or label, so a submit can
+never validate a `photos` array that is still being filled.
 
 A failed submission leaves the form editable. Photo-upload failures render inline above the photo
 grid through `MultiImageUpload`'s `uploadError`. A submit failure that yields an inline key — a
@@ -106,10 +108,10 @@ unless both are present, and `status` is derived from the `urgent` checkbox.
 
 ## 3. Endpoint
 
-| Method | Path                      | Policy        | Notes                                                                                                                                               |
-| ------ | ------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/document/files`     | optional auth | document-service generic upload: multipart `files` + optional `folder`; images (JPEG/PNG/WebP), 5 MB each, max 5; storage provider is config-driven |
-| POST   | `/api/core/report-animal` | optional auth | `AnimalReportSchema` inbound, `.parse()` outbound; `reporterPhotos` carries storage keys                                                            |
+| Method | Path                      | Policy        | Notes                                                                                                                                                                                                           |
+| ------ | ------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/document/files`     | optional auth | document-service generic upload: multipart `files` + optional `folder`; images (JPEG/PNG/WebP), 4 MB request-body cap per file, max 5; the service re-encodes before storing; storage provider is config-driven |
+| POST   | `/api/core/report-animal` | optional auth | `AnimalReportSchema` inbound, `.parse()` outbound; `reporterPhotos` carries storage keys                                                                                                                        |
 
 There is no list, read, update, or delete endpoint for reports. The feed reads them through the
 rescue module's `GET /api/core/rescues` — see [Rescue Cases](04-rescue-cases.md).
@@ -118,27 +120,37 @@ rescue module's `GET /api/core/rescues` — see [Rescue Cases](04-rescue-cases.m
 
 Photos are uploaded before the report is submitted through document-service's file-upload API
 `POST /api/document/files` (multipart `files`, optional `folder`). The File API is business-agnostic:
-its JPEG/PNG/WebP and 5 MB-per-file limits apply regardless of folder or authentication, and anonymous
-callers may use any folder. The report form applies its own 2 MB JPEG/PNG selection rules on the
-client only — the server does not re-check them. Storage sits behind a
-**provider-agnostic** `FileStorage` port; the Vercel Blob adapter
-is selected by `storage.provider`, so switching or adding a provider is a config + adapter change.
-The reusable client helper is `uploadFiles(files, folder?)` in
+its JPEG/PNG/WebP types and per-request body limit apply regardless of folder or authentication, and
+anonymous callers may use any folder. Storage sits behind a **provider-agnostic** `FileStorage` port;
+the Vercel Blob adapter is selected by `storage.provider`, so switching or adding a provider is a
+config + adapter change. The reusable client helper is `uploadFiles(files, folder?)` in
 `apps/frontend/portal/src/shared/utils/apiClient.ts`; the report form calls it with
-`folder: 'report-animal'`, then submits `reporterPhotos` as the returned **storage keys** in the JSON body. The
-endpoint accepts JPEG/PNG/WebP images up to 5 MB each, max 5 files (`FILE_UPLOAD_LIMITS`).
+`folder: 'report-animal'`, then submits `reporterPhotos` as the returned **storage keys** in the JSON body.
+The endpoint accepts JPEG/PNG/WebP images with a hard 4 MB request-body cap per file, max 5 files
+(`FILE_UPLOAD_LIMITS.maxSizeBytes = 4 MB`; Vercel's own body limit is 4.5 MB).
 `reporterPhotosSchema` enforces storage keys (2–5 entries) on the report endpoint as well.
+
+The client pipeline accepts originals up to 20 MB (`REPORT_PHOTO_LIMITS.maxOriginalSizeBytes`) and
+compresses each one in the browser before it reaches the form: long edge ≤ 2000 px, ≈1 MB target,
+final per-photo cap 2 MB (`REPORT_PHOTO_LIMITS.maxSizeBytes`, enforced again by the form schema).
+JPEG stays JPEG; a PNG is encoded to WebP so transparency survives instead of being flattened onto
+black. Compression failures and over-limit selections surface as localized errors on the control.
 
 An upload failure is reported inline by the photo control, above the image grid, not at the bottom of
 the form.
 
 document-service verifies each upload's **real bytes** against the declared MIME
-(JPEG/PNG/WebP signatures), so a file cannot be relabelled, and throttles authenticated uploads per user
-(20 requests / 100 MB per minute, per process). Guest uploads are not subject to the document-service per-user limiter; the gateway's existing global rate limit still applies. Uploads return only the **storage key**
-(`report-animal/<short-uuid>.<ext>`, no original filename); the Vercel Blob host is never stored or returned. Core-service
-derives display URLs at read time as `<BLOB_PUBLIC_BASE_URL>/<key>`, where `BLOB_PUBLIC_BASE_URL` is a
-**required, validated** config that must route to the Blob store (reverse proxy or edge rewrite —
-Vercel Blob has no native custom domain).
+(JPEG/PNG/WebP signatures), so a file cannot be relabelled, then decodes and normalizes the image as
+the server-side trust boundary: it resizes the long edge to ≤ 2000 px without enlarging, strips
+EXIF/GPS and other metadata, flattens JPEG/PNG onto white, and re-encodes to JPEG q82 (WebP q82 for
+WebP input). Only the normalized bytes are stored. A decode failure is a 400; a missing native image
+library is a 503. Authenticated uploads are throttled per user (20 requests / 100 MB per minute, per
+process) on the original bytes. Guest uploads are not subject to the document-service per-user
+limiter; the gateway's existing global rate limit still applies. Uploads return only the **storage
+key** (`report-animal/<short-uuid>.<ext>`, no original filename); the Vercel Blob host is never stored
+or returned. Core-service derives display URLs at read time as `<BLOB_PUBLIC_BASE_URL>/<key>`, where
+`BLOB_PUBLIC_BASE_URL` is a **required, validated** config that must route to the Blob store (reverse
+proxy or edge rewrite — Vercel Blob has no native custom domain).
 
 On Vercel, storage auth uses **OIDC** (`BLOB_STORE_ID` + the auto-injected
 `VERCEL_OIDC_TOKEN`); `BLOB_READ_WRITE_TOKEN` is only the local fallback.
@@ -219,22 +231,22 @@ a friendly one.
 
 ## 7. Frontend Files
 
-| File                                        | Role                                                                                                                          |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `route.tsx`                                 | `reportAnimalRoute`; public route with optional authentication                                                                |
-| `index.tsx`                                 | Page container; exports `ReportAnimal`                                                                                        |
-| `components/ReportAnimalForm.tsx`           | RHF form; uploads photos, maps form values to the DTO, and owns the success card                                              |
-| `components/AnimalBasicsSection.tsx`        | §1.1                                                                                                                          |
-| `components/LocationSection.tsx`            | Address + coordinates                                                                                                         |
-| `components/PhotoUpload.tsx`                | `photos` field via `MultiImageUpload`; count/size/type validation, and forwards the upload error for rendering above the grid |
-| `components/AnimalCountStepper.tsx`         | Count −/+                                                                                                                     |
-| `components/BehaviorContactSection.tsx`     | §1.2                                                                                                                          |
-| `components/StrayCTA.tsx`                   | §1.4 — duplicated from `home`                                                                                                 |
-| `components/types.ts`                       | Re-exports `ANIMAL_TYPES`, `SIZES`, `BEHAVIORS`, `RescueAgeValues` and their types from `@pawhaven/shared/types`              |
-| `utils/reportSubmitError.ts`                | Maps submit failures to the inline message key; returns `null` for errors already shown by the shared toast                   |
-| `api/reportAnimal.api.ts` / `.mutations.ts` | The call; the mutation invalidates the rescue-feed and home keys                                                              |
-| `../../shared/utils/apiClient.ts`           | `uploadFiles(files, folder?)` — generic Blob upload helper (shared, not feature-local)                                        |
-| `tests/`                                    | Component, validation, DTO-mapping and API tests, plus `ReportAnimal.submit` (400/429/500, unreadable photos, real `id`)      |
+| File                                        | Role                                                                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `route.tsx`                                 | `reportAnimalRoute`; public route with optional authentication                                                                                                      |
+| `index.tsx`                                 | Page container; exports `ReportAnimal`                                                                                                                              |
+| `components/ReportAnimalForm.tsx`           | RHF form; uploads photos, maps form values to the DTO, and owns the success card                                                                                    |
+| `components/AnimalBasicsSection.tsx`        | §1.1                                                                                                                                                                |
+| `components/LocationSection.tsx`            | Address + coordinates                                                                                                                                               |
+| `components/PhotoUpload.tsx`                | `photos` field via `MultiImageUpload`; browser compression options, count/size/type validation, processing state, and the upload error for rendering above the grid |
+| `components/AnimalCountStepper.tsx`         | Count −/+                                                                                                                                                           |
+| `components/BehaviorContactSection.tsx`     | §1.2                                                                                                                                                                |
+| `components/StrayCTA.tsx`                   | §1.4 — duplicated from `home`                                                                                                                                       |
+| `components/types.ts`                       | Re-exports `ANIMAL_TYPES`, `SIZES`, `BEHAVIORS`, `RescueAgeValues` and their types from `@pawhaven/shared/types`                                                    |
+| `utils/reportSubmitError.ts`                | Maps submit failures to the inline message key; returns `null` for errors already shown by the shared toast                                                         |
+| `api/reportAnimal.api.ts` / `.mutations.ts` | The call; the mutation invalidates the rescue-feed and home keys                                                                                                    |
+| `../../shared/utils/apiClient.ts`           | `uploadFiles(files, folder?)` — generic Blob upload helper (shared, not feature-local)                                                                              |
+| `tests/`                                    | Component, validation, DTO-mapping and API tests, plus `ReportAnimal.submit` (400/429/500, unreadable photos, real `id`)                                            |
 
 Validation is schema-first on both sides, and the two schemas are deliberately different shapes:
 `createReportAnimalFormSchema(messages)` builds a client Zod schema with translated messages,

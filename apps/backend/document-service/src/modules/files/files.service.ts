@@ -1,28 +1,38 @@
-import { randomUUID } from 'node:crypto';
-
+import { Inject, Injectable } from '@nestjs/common';
 import {
-  BadRequestException,
-  Inject,
-  Injectable,
-} from '@nestjs/common';
-import { InternalJwtKind, type InternalJwt } from '@pawhaven/backend-core/types';
-import {
-  FILE_UPLOAD_LIMITS,
-  type UploadedFile,
-} from '@pawhaven/shared/types';
+  InternalJwtKind,
+  type InternalJwt,
+} from '@pawhaven/backend-core/types';
+import type { UploadedFile } from '@pawhaven/shared/types';
 
-import { detectContentType } from './fileSignature.js';
 import { FILE_STORAGE, type FileStorage } from './fileStorage.js';
+import { ImageNormalizer } from './imageNormalizer.js';
+import { createStorageKey, resolveContentType } from './uploadPolicy.js';
 import { UploadRateLimiter } from './uploadRateLimiter.js';
 
-const DEFAULT_FOLDER = 'uploads';
-const toShortUuid = (): string =>
-  Buffer.from(randomUUID().replace(/-/g, ''), 'hex').toString('base64url');
+const NORMALIZE_CONCURRENCY = 2;
 
-const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
+const mapWithConcurrency = async <T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<R>,
+): Promise<R[]> => {
+  const results: R[] = [];
+  const workerCount = Math.min(limit, items.length);
+
+  const runFrom = async (start: number): Promise<void> => {
+    if (start >= items.length) return;
+    results[start] = await worker(items[start]);
+    await runFrom(start + limit);
+  };
+
+  await Promise.all(
+    Array.from({ length: workerCount }, (_, workerIndex) =>
+      runFrom(workerIndex),
+    ),
+  );
+
+  return results;
 };
 
 @Injectable()
@@ -30,6 +40,7 @@ export class FilesService {
   constructor(
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
     private readonly rateLimiter: UploadRateLimiter,
+    private readonly imageNormalizer: ImageNormalizer,
   ) {}
 
   async upload(
@@ -37,50 +48,23 @@ export class FilesService {
     claims: InternalJwt,
     folder?: string,
   ): Promise<UploadedFile[]> {
-    const prefix = this.normalizeFolder(folder);
     const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
     if (claims.kind === InternalJwtKind.AUTHENTICATED) {
       this.rateLimiter.consume(claims.sub, totalBytes);
     }
 
-    return Promise.all(
-      files.map((file) => {
-        const contentType = this.resolveContentType(file);
-        const extension = EXTENSION_BY_CONTENT_TYPE[contentType] ?? 'bin';
-
-        return this.storage.put(
-          `${prefix}/${toShortUuid()}.${extension}`,
-          file.buffer,
-          contentType,
-        );
-      }),
-    );
-  }
-
-  private resolveContentType(file: Express.Multer.File): string {
-    const detected = detectContentType(file.buffer);
-    const allowed = FILE_UPLOAD_LIMITS.allowedContentTypes;
-
-    if (
-      !detected ||
-      detected !== file.mimetype ||
-      !allowed.some((type) => type === detected)
-    ) {
-      throw new BadRequestException(
-        'File content does not match an allowed image type',
+    return mapWithConcurrency(files, NORMALIZE_CONCURRENCY, async (file) => {
+      const contentType = resolveContentType(file);
+      const normalized = await this.imageNormalizer.normalize(
+        file.buffer,
+        contentType,
       );
-    }
 
-    return detected;
-  }
-
-  private normalizeFolder(folder?: string): string {
-    const segments = (folder ?? '')
-      .split('/')
-      .map((segment) => segment.trim())
-      .filter((segment) => segment && segment !== '.' && segment !== '..')
-      .map((segment) => segment.replace(/[^a-zA-Z0-9._-]/g, '-'));
-
-    return segments.length > 0 ? segments.join('/') : DEFAULT_FOLDER;
+      return this.storage.put(
+        createStorageKey(folder, normalized.extension),
+        normalized.buffer,
+        normalized.contentType,
+      );
+    });
   }
 }
