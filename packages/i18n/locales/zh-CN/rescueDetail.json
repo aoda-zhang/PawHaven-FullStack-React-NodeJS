@@ -1,7 +1,8 @@
 {
   "rescueDetail": {
     "size": "体型大小",
-    "animal_count": "动物数量",
+    "animalCount": "动物数量",
+    "animalTest": "测试",
     "animal_count_value": "{{count}} 只",
     "animal_count_value_other": "{{count}} 只",
     "coat_color": "毛色",
