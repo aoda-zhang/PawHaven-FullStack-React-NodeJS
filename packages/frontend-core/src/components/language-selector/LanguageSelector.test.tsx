@@ -7,12 +7,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageSelector } from './LanguageSelector';
 
 const changeLanguage = vi.hoisted(() => vi.fn());
+const i18nState = vi.hoisted(() => ({
+  resolvedLanguage: 'en-US' as string | undefined,
+}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
     i18n: {
-      resolvedLanguage: 'en-US',
+      resolvedLanguage: i18nState.resolvedLanguage,
       language: 'en-US',
       changeLanguage,
     },
@@ -34,10 +37,14 @@ vi.mock('@pawhaven/ui', () => ({
   },
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 beforeEach(() => {
   changeLanguage.mockClear();
+  i18nState.resolvedLanguage = 'en-US';
 });
 
 describe('LanguageSelector', () => {
@@ -82,5 +89,44 @@ describe('LanguageSelector', () => {
     fireEvent.click(screen.getByRole('button'));
     fireEvent.mouseDown(document.body);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('keeps the menu open on a key that is not Escape', () => {
+    render(<LanguageSelector />);
+
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.keyDown(document, { key: 'Enter' });
+
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('falls back to the current language when no resolved language is set', () => {
+    i18nState.resolvedLanguage = undefined;
+    render(<LanguageSelector />);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(
+      screen.getByRole('menuitemradio', { name: /German/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('aligns the menu to the end when requested', () => {
+    render(<LanguageSelector align="end" />);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(screen.getByRole('menu').parentElement).toHaveClass('right-0');
+  });
+
+  it('falls back to the language code when Intl.DisplayNames is unavailable', () => {
+    vi.spyOn(Intl, 'DisplayNames').mockImplementation(() => {
+      throw new Error('unsupported');
+    });
+    render(<LanguageSelector />);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(screen.getByText('de-DE')).toBeInTheDocument();
   });
 });

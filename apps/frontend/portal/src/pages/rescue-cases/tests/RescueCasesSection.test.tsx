@@ -99,4 +99,21 @@ describe('RescueCasesSection', () => {
     await userEvent.click(card);
     expect(onCaseClick).toHaveBeenCalledWith('PAW-0001');
   });
+
+  it('renders the view-all control when a handler is provided', async () => {
+    const onSeeAll = vi.fn();
+    render(
+      <RescueCasesSection
+        cases={[mockCase]}
+        onCaseClick={vi.fn()}
+        onSeeAll={onSeeAll}
+      />,
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'common.view_all' }),
+    );
+
+    expect(onSeeAll).toHaveBeenCalledOnce();
+  });
 });
