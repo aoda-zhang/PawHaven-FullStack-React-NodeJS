@@ -60,8 +60,25 @@ const externalizeNodeBuiltins = ({ request }, callback) => {
     : callback();
 };
 
+// Keep the Nest runtime packages external so Vercel can identify the NestJS
+// entrypoint and trace their runtime dependency graph. Other third-party
+// dependencies stay bundled, avoiding pnpm symlink resolution at runtime.
+const externalizeNestRuntime = ({ request }, callback) => {
+  if (
+    request &&
+    (request.startsWith('@nestjs/') ||
+      request === 'reflect-metadata' ||
+      request === 'rxjs')
+  ) {
+    return callback(null, 'module ' + request);
+  }
+
+  return callback();
+};
+
 export const externals = [
   externalizeNodeBuiltins,
+  externalizeNestRuntime,
   { '@prismaClient/index.js': 'module ./prisma/mongodb/client/index.js' },
 ];
 
