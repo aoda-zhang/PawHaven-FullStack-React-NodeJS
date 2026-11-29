@@ -5,6 +5,12 @@ permissions:
   - action: shell
     resource: '*'
     effect: ask
+  - action: shell
+    resource: 'git commit *'
+    effect: deny
+  - action: shell
+    resource: 'git push *'
+    effect: deny
   - action: skill
     resource: '*'
     effect: allow

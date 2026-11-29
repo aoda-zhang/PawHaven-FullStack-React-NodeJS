@@ -39,13 +39,10 @@ module.exports = {
       },
     },
     // The design-token rules read the token vocabulary from the design-system
-    // CSS at lint time, so the CSS stays the single source of truth.
+    // CSS at lint time, so the CSS stays the single source of truth. The
+    // default token paths come from the plugin; only the domain CSS is
+    // configured here.
     'design-colors': {
-      cssFiles: [
-        'packages/design-system/src/tokens',
-        'packages/design-system/src/theme.css',
-        'packages/design-system/src/utilities.css',
-      ],
       // Domain tokens that live in the app that owns the domain.
       extraCssFiles: [
         'apps/frontend/portal/src/shared/utils/rescue-status/rescueStatusColors.css',

@@ -8,6 +8,12 @@ permissions:
   - action: shell
     resource: '*'
     effect: allow
+  - action: shell
+    resource: 'git commit *'
+    effect: allow
+  - action: shell
+    resource: 'git push *'
+    effect: allow
   - action: skill
     resource: '*'
     effect: allow

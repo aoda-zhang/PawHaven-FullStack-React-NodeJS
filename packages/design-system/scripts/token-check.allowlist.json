@@ -1,0 +1,58 @@
+[
+  {
+    "file": "apps/backend/document-service/src/modules/pdf/engine/index.css",
+    "line": 43,
+    "rule": "raw-typography-declaration",
+    "issue": 232,
+    "reason": "PDF print stylesheet needs a CJK-capable font stack for generated documents."
+  },
+  {
+    "file": "apps/backend/document-service/src/modules/pdf/engine/index.css",
+    "line": 47,
+    "rule": "raw-typography-declaration",
+    "issue": 232,
+    "reason": "PDF print base font size stays fixed so generated pages paginate predictably."
+  },
+  {
+    "file": "apps/backend/document-service/src/modules/pdf/engine/index.css",
+    "line": 48,
+    "rule": "raw-typography-declaration",
+    "issue": 232,
+    "reason": "PDF print line height stays fixed so generated pages paginate predictably."
+  },
+  {
+    "file": "packages/ui/src/components/dialog/Dialog.tsx",
+    "line": 42,
+    "rule": "arbitrary-calc-length",
+    "issue": 232,
+    "reason": "Dialog viewport gutter is a calc against its own layout width; needs a spacing token."
+  },
+  {
+    "file": "apps/frontend/portal/src/pages/auth/AuthLayout.tsx",
+    "line": 35,
+    "rule": "arbitrary-rem",
+    "issue": 232,
+    "reason": "Auth panel max width is a one-off layout constraint; needs a sizing token."
+  },
+  {
+    "file": "apps/frontend/portal/src/pages/auth/AuthLayout.tsx",
+    "line": 35,
+    "rule": "arbitrary-calc-length",
+    "issue": 232,
+    "reason": "Auth panel max height is a one-off viewport calc; needs a sizing token."
+  },
+  {
+    "file": "apps/frontend/portal/src/pages/home/components/Hero.tsx",
+    "line": 36,
+    "rule": "arbitrary-rem",
+    "issue": 232,
+    "reason": "Hero minimum height is a one-off layout constraint; needs a sizing token."
+  },
+  {
+    "file": "apps/frontend/portal/src/pages/home/components/Hero.tsx",
+    "line": 95,
+    "rule": "arbitrary-rem",
+    "issue": 232,
+    "reason": "Hero image height is a one-off layout constraint; needs a sizing token."
+  }
+]

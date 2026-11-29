@@ -56,7 +56,7 @@ export const RootLayout = () => {
       <Toast />
       {isNavigating && <Loading />}
       {!isAuthPage && (
-        <header className="z-sticky border-border bg-background/88 sticky top-0 border-b text-[1.875rem] text-[red] backdrop-blur-md">
+        <header className="z-sticky border-border bg-background/88 sticky top-0 border-b backdrop-blur-md">
           {isSysMaintain && (
             <NotificationBanner
               banner={{

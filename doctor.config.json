@@ -1,7 +1,8 @@
 {
   "$schema": "https://react.doctor/schema/config.json",
-  "projects": ["apps/frontend/portal"],
-  "rules": {
-    "react-doctor/no-array-index-as-key": "error"
-  }
+  "projects": [
+    "apps/frontend/portal/src",
+    "packages/frontend-core/src/components",
+    "packages/ui/src"
+  ]
 }

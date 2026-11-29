@@ -25,7 +25,7 @@
     "quality-check": "node scripts/check-quality.mjs",
     "check:links": "node scripts/check-docs-links.mjs docs",
     "check:i18n": "node scripts/check-i18n-keys.mjs",
-    "doctor:react": "npx react-doctor@0.9.12 . --project \"apps/frontend/portal\" --scope full",
+    "doctor:react": "npx react-doctor@0.9.12 . --scope full",
     "lint-staged": "lint-staged",
     "agent-workflow-check": "node scripts/check-agent-workflow.mjs"
   },
@@ -61,6 +61,7 @@
   ],
   "license": "MIT",
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@commitlint/cli": "^20.2.0",
     "@commitlint/config-conventional": "^20.2.0",
     "@pawhaven/eslint-plugin-design-colors": "workspace:*",
@@ -68,7 +69,6 @@
     "@tanstack/eslint-plugin-query": "^5.91.2",
     "@typescript-eslint/eslint-plugin": "^8.50.0",
     "@typescript-eslint/parser": "^8.50.0",
-    "axe-core": "4.13.0",
     "eslint": "^8.57.1",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-config-prettier": "^10.1.8",
