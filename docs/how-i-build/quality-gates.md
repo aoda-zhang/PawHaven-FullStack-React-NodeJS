@@ -30,14 +30,14 @@ request the blocking findings are also emitted as GitHub annotations on the affe
 alongside the console output, so they appear in the PR's Files view as well as in `Gate`'s sticky
 summary comment.
 
-| Axis             | Rule                                                                                                                                                                                                                       | Blocking      |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| File and top key | every UI locale file declares exactly one top-level key, equal to its filename in camelCase, and no two files in a locale share a key                                                                                      | yes           |
-| Segments         | top-level and group segments are camelCase, leaves are snake_case, and `errorMessage.<CODE>` leaves are UPPER_SNAKE                                                                                                        | yes           |
-| Usage            | every `t('literal')` call and key-like string literal in the portal, `frontend-core` or the shared schemas exists in every locale; the runtime menu key `auth.logout` is allowlisted because the backend writes it as data | yes           |
-| Dead keys        | a defined leaf no source reference reaches. `errorMessage.*` and `common.*` are excluded: server codes are dynamic, and `common.*` labels can live in MongoDB menu rows translated through `t(item.label)`                 | no — warning  |
-| Template keys    | a `t` call with a backtick-quoted key hides the key from the scanner and fails the gate; the only allowed template is `errorMessage.${code}`                                                                               | yes           |
-| Duplicate values | a key changed by this diff whose value already exists under another key; `--strict` makes it fail                                                                                                                          | no — advisory |
+| Axis             | Rule                                                                                                                                                                                                                                        | Blocking      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| File and top key | every UI locale file declares exactly one top-level key, equal to its filename in camelCase, and no two files in a locale share a key                                                                                                       | yes           |
+| Segments         | top-level and group segments are camelCase, leaves are snake_case, and `errorMessage.<CODE>` leaves are UPPER_SNAKE                                                                                                                         | yes           |
+| Usage            | every `t('literal')` call and key-like string literal in the portal, `frontend-core` or the shared schemas exists in every locale; the runtime menu keys `auth.logout` and `auth.auth` are allowlisted because menu rows carry them as data | yes           |
+| Dead keys        | a defined leaf no source reference reaches. `errorMessage.*` and `common.*` are excluded: server codes are dynamic, and `common.*` labels can live in MongoDB menu rows translated through `t(item.label)`                                  | no — warning  |
+| Template keys    | a `t` call with a backtick-quoted key hides the key from the scanner and fails the gate; the only allowed template is `errorMessage.${code}`                                                                                                | yes           |
+| Duplicate values | a key changed by this diff whose value already exists under another key; `--strict` makes it fail                                                                                                                                           | no — advisory |
 
 ## Quality Gate jobs
 

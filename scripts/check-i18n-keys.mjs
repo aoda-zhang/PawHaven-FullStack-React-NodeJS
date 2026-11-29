@@ -338,10 +338,11 @@ for (const [key, { files, asObject }] of used) {
 }
 
 // --- 3. Unused keys (warning) ---------------------------------------------------------------
-// Menu labels written by the backend as data (bootstrap appends `auth.logout` to the menu, and the
-// portal translates whatever label the MongoDB `Menu` rows carry). Backend sources are intentionally
-// not scanned, so the runtime menu keys are allowlisted by hand and kept as narrow as possible.
-const RUNTIME_MENU_KEYS = new Set(['auth.logout']);
+// Menu labels written by data rather than source: bootstrap appends `auth.logout` to the menu, and
+// the MongoDB `Menu` rows carry the rest (`auth.auth` is the nav's sign-in/sign-up item). The portal
+// translates whatever label a row holds, and backend sources are intentionally not scanned, so the
+// runtime menu keys are allowlisted by hand and kept as narrow as possible.
+const RUNTIME_MENU_KEYS = new Set(['auth.logout', 'auth.auth']);
 
 const objectPrefixes = [...used.entries()]
   .filter(([, { asObject }]) => asObject)
