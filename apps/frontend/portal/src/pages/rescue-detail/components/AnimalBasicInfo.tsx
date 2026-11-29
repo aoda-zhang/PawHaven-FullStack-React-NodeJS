@@ -97,8 +97,8 @@ export const AnimalBasicInfo = ({
       <div className="grid grid-cols-2 gap-x-6 gap-y-4">
         {infoItems
           .filter((item) => item.show !== false)
-          .map((item, index) => (
-            <InfoTile key={index} label={item.label} value={item.value} />
+          .map((item) => (
+            <InfoTile key={item.label} label={item.label} value={item.value} />
           ))}
       </div>
     </div>

@@ -39,17 +39,6 @@ export const RootLayout = () => {
   const navigation = useNavigation();
   const isNavigating = navigation.state === 'loading';
 
-  const animals = [
-    {
-      name: '001',
-      age: 20,
-    },
-    {
-      name: '002',
-      age: 21,
-    },
-  ];
-
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden">
       <ScrollRestoration />
@@ -89,11 +78,6 @@ export const RootLayout = () => {
               <Outlet />
             </ErrorBoundary>
           </div>
-          <ul>
-            {animals.map((animal, index) => (
-              <li key={index}>{animal.name}</li>
-            ))}
-          </ul>
           {isFooterAvailable && (
             <footer>
               <RootLayoutFooter />

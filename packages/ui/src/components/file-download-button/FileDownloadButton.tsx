@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Button } from '../button/Button';
 
@@ -21,16 +21,21 @@ export const FileDownloadButton = ({
   children,
 }: FileDownloadButtonProps) => {
   const [isDownloading, setIsDownloading] = useState(false);
+  const downloadRequestId = useRef(0);
 
   const handleDownload = async () => {
     if (!fileFetchRequest || disabled) return;
+
+    downloadRequestId.current += 1;
+    const requestId = downloadRequestId.current;
+    let objectUrl: string | undefined;
 
     try {
       setIsDownloading(true);
 
       const blob = await fileFetchRequest();
 
-      const objectUrl = window.URL.createObjectURL(blob);
+      objectUrl = window.URL.createObjectURL(blob);
 
       const anchor = document.createElement('a');
       anchor.href = objectUrl;
@@ -42,15 +47,15 @@ export const FileDownloadButton = ({
       anchor.click();
       anchor.remove();
 
-      window.setTimeout(() => {
-        window.URL.revokeObjectURL(objectUrl);
-      }, 0);
-
       onSuccess?.(blob);
     } catch (error) {
       onError?.(error);
     } finally {
-      setIsDownloading(false);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+
+      setIsDownloading((wasDownloading) =>
+        downloadRequestId.current === requestId ? false : wasDownloading,
+      );
     }
   };
 

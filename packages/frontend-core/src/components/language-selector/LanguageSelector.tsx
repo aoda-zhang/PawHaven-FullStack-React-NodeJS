@@ -112,7 +112,7 @@ export const LanguageSelector = ({
         variant="ghost"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t('common.select_language')}
+        aria-label={`${shortCode(current)} — ${t('common.select_language')}`}
         onClick={() => setOpen((value) => !value)}
         className="border-border bg-surface text-text-secondary hover:border-border-hover hover:text-text rounded-button inline-flex shrink-0 items-center gap-2 border px-2.5 py-1.5 text-sm shadow-sm transition-colors"
       >

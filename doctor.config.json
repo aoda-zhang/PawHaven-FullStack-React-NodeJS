@@ -4,5 +4,19 @@
     "apps/frontend/portal/src",
     "packages/frontend-core/src/components",
     "packages/ui/src"
-  ]
+  ],
+  "ignore": {
+    "files": [
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/*.spec.ts",
+      "**/*.spec.tsx",
+      "**/tests/**"
+    ]
+  },
+  "rules": {
+    "react-doctor/no-array-index-as-key": "error",
+    "react-doctor/no-create-object-url-without-revoke": "error",
+    "react-doctor/no-unowned-async-error-clear": "error"
+  }
 }

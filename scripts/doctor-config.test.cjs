@@ -36,6 +36,31 @@ test('doctor.config.json declares a non-empty project list', () => {
   }
 });
 
+test('doctor.config.json enables exactly the three rule overrides', () => {
+  assert.deepEqual(config.rules, {
+    'react-doctor/no-array-index-as-key': 'error',
+    'react-doctor/no-create-object-url-without-revoke': 'error',
+    'react-doctor/no-unowned-async-error-clear': 'error',
+  });
+  assert.deepEqual(
+    Object.keys(config).sort(),
+    ['$schema', 'ignore', 'projects', 'rules'],
+    'no categories, buckets, surfaces or supplyChain config',
+  );
+});
+
+test('doctor.config.json ignores test and spec files from scanning', () => {
+  assert.deepEqual(config.ignore, {
+    files: [
+      '**/*.test.ts',
+      '**/*.test.tsx',
+      '**/*.spec.ts',
+      '**/*.spec.tsx',
+      '**/tests/**',
+    ],
+  });
+});
+
 test('package.json doctor:react defers projects to doctor.config.json', () => {
   const script = pkg.scripts['doctor:react'];
   assert.ok(script, 'doctor:react script is missing');

@@ -655,11 +655,7 @@ jobs:
           done
           # OSV and Sonar are advisory: they are reported but only Sonar with
           # SONAR_REQUIRED=true can block a merge.
-          for entry in "osv:${OSV}"; do
-            name="${entry%%:*}"
-            result="${entry#*:}"
-            echo "${name}: ${result} (advisory)"
-          done
+          echo "osv: ${OSV} (advisory)"
           # Sonar reports on every run; only `SONAR_REQUIRED=true` makes its verdict binding.
           if [ "${SONAR_REQUIRED}" = "true" ]; then
             echo "sonar: ${SONAR} (required)"
