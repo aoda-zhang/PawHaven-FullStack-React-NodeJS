@@ -116,6 +116,7 @@ const agentNames = [
   'tester',
   'reviewer',
   'pr-reviewer',
+  'build',
 ];
 const agents = Object.fromEntries(
   agentNames.map((name) => [name, read(`.opencode/agents/${name}.md`)]),
@@ -159,6 +160,107 @@ if (!deniesEdit(orchestratorMeta) || !deniesShell(orchestratorMeta)) {
   failures.push(
     'orchestrator must deny edit and shell so it cannot write files or run commands',
   );
+}
+
+const protectedCommands = ['git commit *', 'git push *'];
+
+// The publishing gate is the only per-command restriction, so parse the list
+// form and the legacy nested map together and include `ask`.
+function shellRules(text) {
+  const action = /\bbash\b/.test(text) ? 'bash' : 'shell';
+  const rules = [];
+  const block = text.match(
+    new RegExp(`^[ \\t]*${action}:[ \\t]*\\n((?:[ \\t]{4,}[^\\n]*\\n?)*)`, 'm'),
+  );
+  if (block) {
+    for (const m of block[1].matchAll(
+      /['"]?([^'"\n]+?)['"]?[ \t]*:[ \t]*(allow|deny|ask)/g,
+    )) {
+      rules.push({
+        index: block.index + m.index,
+        resource: m[1].trim(),
+        effect: m[2],
+      });
+    }
+  }
+  for (const m of text.matchAll(
+    new RegExp(
+      `-\\s*action:\\s*${action}\\s*\\n\\s*resource:\\s*(.+?)\\s*\\n\\s*effect:\\s*(allow|deny|ask)`,
+      'gm',
+    ),
+  )) {
+    rules.push({
+      index: m.index,
+      resource: m[1].replace(/^['"]|['"]$/g, '').trim(),
+      effect: m[2],
+    });
+  }
+  return rules.sort((a, b) => a.index - b.index);
+}
+
+for (const name of agentNames) {
+  const rules = shellRules(frontmatter(agents[name], name));
+  const broad = rules.findLast((rule) => rule.resource === '*');
+  if (!broad) {
+    failures.push(`${name} must declare a broad shell permission`);
+    continue;
+  }
+  const after = rules.filter((rule) => rule.index > broad.index);
+  // Resources are globs and OpenCode applies the last match, so `git *: allow`
+  // after an exact `git push *: deny` re-enables publishing.
+  const resourcePattern = (resource) =>
+    new RegExp(
+      `^${resource
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/\\\*/g, '.*')}$`,
+    );
+  const effectFor = (command) => {
+    const rule = after.findLast((candidate) =>
+      resourcePattern(candidate.resource).test(command),
+    );
+    return rule?.effect ?? broad.effect;
+  };
+  const unsupported = after.filter(
+    (rule) =>
+      !protectedCommands.includes(rule.resource) && rule.effect !== 'allow',
+  );
+  if (unsupported.length) {
+    failures.push(
+      `${name} must restrict only ${protectedCommands.join(' and ')}, found ${unsupported
+        .map((rule) => rule.resource)
+        .join(', ')}`,
+    );
+  }
+  if (name === 'build') {
+    if (!protectedCommands.every((command) => effectFor(command) === 'allow')) {
+      failures.push('build must allow git commit and git push');
+    }
+    continue;
+  }
+  if (broad.effect === 'allow') {
+    failures.push(`${name} must not allow every shell command`);
+  }
+  if (name === 'tester' && broad.effect !== 'ask') {
+    failures.push('tester must ask before every shell command');
+  }
+  const protectedEffects = protectedCommands.map((command) =>
+    effectFor(command),
+  );
+  if (
+    broad.effect !== 'deny' &&
+    !protectedEffects.every((effect) => effect === 'deny')
+  ) {
+    failures.push(
+      `${name} must deny all shell or deny git commit and git push`,
+    );
+  } else if (
+    broad.effect === 'deny' &&
+    !protectedEffects.every((effect) => effect === 'deny')
+  ) {
+    failures.push(
+      `${name} must not re-allow git commit or git push after denying shell`,
+    );
+  }
 }
 
 const allowedSubagents = [

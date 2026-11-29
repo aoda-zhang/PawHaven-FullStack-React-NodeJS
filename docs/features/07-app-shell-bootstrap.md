@@ -35,7 +35,7 @@ independent mechanisms for the same decision, and they happen to agree.
 
 When `isSysMaintain` is true in the Redux global slice, a `NotificationBanner`
 (`type: 'info'`, `variant: 'fill'`, `dismissible: false`) is pushed above the menu with the
-`common.mockDataWarning` message. This is the only place in the portal that acknowledges the
+`maintenance.mock_data_warning` message. This is the only place in the portal that acknowledges the
 project's data is placeholder.
 
 ### 1.3 Outlet, error boundary, and footer
@@ -93,14 +93,12 @@ instead of leaving it mid-page.
 
 `RootLayoutFooter` renders when `isFooterAvailable`.
 
-**The footer links to 11 paths; 3 of the 7 real routes are among them, and 8 are dead:**
+**The footer renders these links; several targets do not exist yet:**
 
 | Link target          | Label key                                    | Status                                   |
 | -------------------- | -------------------------------------------- | ---------------------------------------- |
 | `/rescues`           | `footer.columns.platform.browse_rescues`     | **Dead** — real route is `/rescue-cases` |
 | `/report-animal`     | `footer.columns.platform.report_animal`      | Live                                     |
-| `/adopt`             | `footer.columns.platform.adopt_animal`       | **Dead**                                 |
-| `/volunteer`         | `footer.columns.platform.volunteer`          | **Dead**                                 |
 | `/knowledge`         | `footer.columns.resources.knowledge_base`    | **Dead**                                 |
 | `/stories`           | `footer.columns.resources.rescue_stories`    | **Dead**                                 |
 | `/emergency`         | `footer.columns.resources.emergency_guide`   | **Dead**                                 |

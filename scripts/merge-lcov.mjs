@@ -20,6 +20,7 @@ const PACKAGES = [
   'packages/shared',
   'packages/backend-core',
   'packages/frontend-core',
+  'packages/ui',
   'apps/frontend/portal',
   'apps/backend/document-service',
 ];

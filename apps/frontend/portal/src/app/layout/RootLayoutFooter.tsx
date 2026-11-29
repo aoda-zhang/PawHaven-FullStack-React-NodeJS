@@ -168,10 +168,10 @@ export const RootLayoutFooter = () => {
 
         <div className="text-footer-muted flex flex-col items-center justify-between gap-3 text-xs sm:flex-row">
           <p>
-            &copy; {currentYear} PawHaven. {t('footer.bottom_bar.license')}
+            &copy; {currentYear} PawHaven. {t('footer.bottomBar.license')}
           </p>
           <div className="flex items-center gap-1.5">
-            <span>{t('footer.bottom_bar.built_with')}</span>
+            <span>{t('footer.bottomBar.built_with')}</span>
           </div>
         </div>
       </div>

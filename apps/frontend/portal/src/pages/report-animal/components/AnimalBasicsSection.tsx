@@ -8,6 +8,12 @@ import { LocationSection } from './LocationSection';
 import { PhotoUpload } from './PhotoUpload';
 import { ANIMAL_TYPES, RescueAgeValues, SIZES } from './types';
 
+import {
+  AGE_LABEL_KEYS,
+  ANIMAL_TYPE_LABEL_KEYS,
+  SIZE_LABEL_KEYS,
+} from '@/shared/constants/animalLabelKeys';
+
 interface AnimalBasicsSectionProps {
   onFilesSelected: (files: File[]) => void;
   onProcessingChange?: (processing: boolean) => void;
@@ -32,7 +38,7 @@ export const AnimalBasicsSection = ({
         label={t('reportAnimal.animal_type')}
         options={ANIMAL_TYPES.map((a) => ({
           value: a.value,
-          label: t(`reportAnimal.${a.value}`),
+          label: t(ANIMAL_TYPE_LABEL_KEYS[a.value]),
         }))}
         required
       />
@@ -60,7 +66,7 @@ export const AnimalBasicsSection = ({
         label={t('reportAnimal.size_label')}
         options={SIZES.map((s) => ({
           value: s.value,
-          label: t(`reportAnimal.size_${s.value}`),
+          label: t(SIZE_LABEL_KEYS[s.value]),
         }))}
         required
       />
@@ -70,7 +76,7 @@ export const AnimalBasicsSection = ({
         label={t('reportAnimal.age_label')}
         options={RescueAgeValues.map((a) => ({
           value: a,
-          label: t(`reportAnimal.${a}`),
+          label: t(AGE_LABEL_KEYS[a]),
         }))}
         required
       />

@@ -4,7 +4,13 @@ mode: subagent
 permissions:
   - action: shell
     resource: '*'
-    effect: allow
+    effect: ask
+  - action: shell
+    resource: 'git commit *'
+    effect: deny
+  - action: shell
+    resource: 'git push *'
+    effect: deny
   - action: browser
     resource: '*'
     effect: allow

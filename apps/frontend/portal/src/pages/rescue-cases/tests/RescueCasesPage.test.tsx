@@ -92,7 +92,7 @@ describe('RescueCasesPage', () => {
   it('renders the case list', async () => {
     renderPage(queryClient);
 
-    expect(await screen.findByText('rescue_cases.section_title')).toBeDefined();
+    expect(await screen.findByText('rescueCases.section_title')).toBeDefined();
     expect(await screen.findByText('Test Cat')).toBeDefined();
   });
 });

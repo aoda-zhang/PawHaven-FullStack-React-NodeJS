@@ -1,0 +1,13 @@
+{
+  "rescueStatus": {
+    "pending_review": "待审核",
+    "needs_help": "需要救助",
+    "rejected": "已拒绝",
+    "rescue_in_progress": "救助中",
+    "under_treatment": "治疗中",
+    "recovering": "康复中",
+    "awaiting_adoption": "等待领养",
+    "adopted": "已领养",
+    "deceased": "已离世"
+  }
+}

@@ -14,5 +14,9 @@ export default defineConfig({
       '**/.storybook/**',
       '**/storybook-static/**',
     ],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'lcov'],
+    },
   },
 });

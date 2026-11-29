@@ -4,9 +4,7 @@
       "platform": {
         "heading": "Platform",
         "browse_rescues": "Browse Rescues",
-        "report_animal": "Report a Stray",
-        "adopt_animal": "Adopt an Animal",
-        "volunteer": "Volunteer"
+        "report_animal": "Report a Stray"
       },
       "resources": {
         "heading": "Resources",
@@ -32,17 +30,11 @@
     "cta_title": "See a stray animal? You can help.",
     "cta_description": "A 60-second report on PawHaven puts trained volunteers in motion. You don't need any special skills — just a phone.",
     "cta_button": "Report a Stray",
-    "stats": {
-      "animals_rescued": "Animals rescued",
-      "active_volunteers": "Active volunteers",
-      "adopted": "Adopted"
-    },
     "social": {
       "github": "GitHub",
-      "email": "Email",
-      "instagram": "Instagram"
+      "email": "Email"
     },
-    "bottom_bar": {
+    "bottomBar": {
       "license": "Open source — MIT License.",
       "built_with": "Built with ❤️ for every stray life"
     }

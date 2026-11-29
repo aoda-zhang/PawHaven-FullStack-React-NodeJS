@@ -48,6 +48,9 @@ jobs:
       - name: Collect coverage — frontend-core
         run: pnpm --filter @pawhaven/frontend-core test:cov
 
+      - name: Collect coverage — ui
+        run: pnpm --filter @pawhaven/ui test:cov
+
       - name: Collect coverage — portal
         run: pnpm --filter @pawhaven/portal test:cov
 

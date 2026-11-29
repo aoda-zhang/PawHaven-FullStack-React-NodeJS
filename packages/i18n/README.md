@@ -24,33 +24,35 @@ Locales are organized **locale-first**, with **one file per business**. Each fil
 locales/
 ├── zh-CN/                 (Primary — product targets Chinese market)
 │   ├── common.json        → { "common": { ... } }
-│   ├── carousel.json      → { "carousel": { ... } }
 │   ├── auth.json          → { "auth": { ... } }
 │   ├── home.json          → { "home": { ... } }
 │   ├── reportAnimal.json  → { "reportAnimal": { ... } }
 │   ├── rescueGuide.json   → { "rescueGuide": { ... } }
-│   ├── rescueCases.json   → { "rescue_cases": { ... } }
+│   ├── rescueCases.json   → { "rescueCases": { ... } }
 │   ├── rescueDetail.json  → { "rescueDetail": { ... } }
+│   ├── rescueStatus.json  → { "rescueStatus": { ... } }
 │   ├── validation.json    → { "validation": { ... } }
 │   ├── footer.json        → { "footer": { ... } }
 │   ├── errorMessage.json  → { "errorMessage": { ... } }
+│   ├── maintenance.json   → { "maintenance": { ... } }
 │   └── documents/         → Node-only, NOT part of the browser locale (see below)
 │       └── pdf/           → one subfolder per document kind
 │           ├── header.json         → { "header": { "tagline": ... } }
 │           ├── footer.json         → { "footer": { "copyright": ... } }
 │           └── {slug}.json         → { "<slug>": { ... } }
-├── en-US/                 (Secondary — same 11 files + documents/)
-└── de-DE/                 (Secondary — same 11 files + documents/)
+├── en-US/                 (Secondary — same 12 files + documents/)
+└── de-DE/                 (Secondary — same 12 files + documents/)
 ```
 
 Rules:
 
-- **One business per file.** Each file declares exactly one top-level key, and that key is unique per locale. The filename names the feature and usually matches the key, but not always (`rescueCases.json` declares `rescue_cases`); in-file keys are `snake_case`, while cross-file access is `camelCase` — see [frontend-development-patterns §2.6](../../docs/context/frontend-development-patterns.md#26-locale-key).
+- **One business per file.** Each file declares exactly one top-level key, unique per locale and equal to the filename in camelCase. Below the top key, group segments are camelCase and leaves are `snake_case` — see [frontend-development-patterns §2.6](../../docs/context/frontend-development-patterns.md#26-locale-key).
 - **The image-upload copy lives under `common`, not in its own file.** `common.json` is `{ "common": { "imageUpload": { ... } } }`, so the control reads `t('common.imageUpload.add')` and the one-top-level-key rule still holds.
+- **`common.*` is shared chrome.** The MongoDB `Menu` rows store translation keys in their `label` field and the portal renders them with `t(item.label)`, so a `common.*` key can be live without a source reference; the i18n gate therefore leaves that prefix out of its dead-key warning.
 - **All three locales stay in sync.** Adding a key means adding it to `zh-CN/`, `en-US/` and `de-DE/` — including under `documents/`.
 - **Keys are dotted paths** — `t('rescueGuide.steps_title')`, `t('common.cancel')`. There are no namespace prefixes at the call site.
 - **Loading stays lazy.** Only the requested locale's files are fetched; the rest are separate chunks that load on demand.
-- **Adding a language** = add one folder with the same 11 files plus `documents/`, then register the locale in `supportedLngs`.
+- **Adding a language** = add one folder with the same 12 files plus `documents/`, then register the locale in `supportedLngs`.
 
 ### `documents/` — Node-only, excluded from the browser bundle
 

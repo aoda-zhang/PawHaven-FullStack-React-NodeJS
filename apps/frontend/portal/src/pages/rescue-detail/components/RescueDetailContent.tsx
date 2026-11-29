@@ -10,6 +10,10 @@ import { AnimalFollow } from './AnimalFollow';
 import { RelevantGuides } from './RelevantGuides';
 import { RescueTimeline } from './RescueTimeline';
 
+import {
+  ANIMAL_TYPE_LABEL_KEYS,
+  resolveLabelKey,
+} from '@/shared/constants/animalLabelKeys';
 import { getRescueStatusColor } from '@/shared/utils/rescue-status/getRescueStatusColor';
 import { getRescueStatusLabelKey } from '@/shared/utils/rescue-status/getRescueStatusLabelKey';
 
@@ -23,9 +27,9 @@ export const RescueDetailContent = ({
 
   const handleBack = () => navigate(-1);
 
-  const animalTypeLabel = t(`reportAnimal.${animal.animalType}`, {
-    defaultValue: animal.animalType,
-  });
+  const animalTypeLabel = t(
+    resolveLabelKey(ANIMAL_TYPE_LABEL_KEYS, animal.animalType),
+  );
 
   const timelineUpdates = [
     {
@@ -45,7 +49,7 @@ export const RescueDetailContent = ({
         className="text-text-secondary mb-4"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {t('rescue_cases.back_to_cases')}
+        {t('rescueCases.back_to_cases')}
       </Button>
 
       {animal.photos.length > 0 && (

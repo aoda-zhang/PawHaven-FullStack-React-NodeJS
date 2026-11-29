@@ -1,0 +1,13 @@
+{
+  "rescueStatus": {
+    "pending_review": "Wird geprüft",
+    "needs_help": "Braucht Hilfe",
+    "rejected": "Abgelehnt",
+    "rescue_in_progress": "Rettung läuft",
+    "under_treatment": "In Behandlung",
+    "recovering": "Erholt sich",
+    "awaiting_adoption": "Wartet auf Adoption",
+    "adopted": "Adoptiert",
+    "deceased": "Verstorben"
+  }
+}

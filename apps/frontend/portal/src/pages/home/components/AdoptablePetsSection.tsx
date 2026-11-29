@@ -80,7 +80,7 @@ export const AdoptablePetsSection = ({
               onClick={onSeeAll}
               className="hidden sm:inline-flex"
             >
-              {t('home.forever_home_see_all')}
+              {t('common.view_all')}
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           )}

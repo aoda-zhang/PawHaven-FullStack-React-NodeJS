@@ -19,19 +19,24 @@ Rule ids are prefixed with the plugin shorthand: `@pawhaven/design-colors/`.
 
 ## Settings
 
+The plugin needs no settings to read the design-system tokens: their paths are
+defaults. An app that owns domain tokens adds their CSS as the only
+app-specific setting.
+
 ```js
 settings: {
   'design-colors': {
-    // Paths relative to the repository root. A path may be a file or a
-    // directory (which is scanned for `.css` files).
-    cssFiles: [
-      'packages/design-system/src/tokens',
-      'packages/design-system/src/theme.css',
-      'packages/design-system/src/utilities.css',
-    ],
-    // Extra CSS that defines domain tokens.
+    // Optional. Overrides where the token vocabulary is read from. Paths are
+    // relative to the repository root; a path may be a file or a directory
+    // (scanned for `.css` files). When omitted, the plugin reads:
+    //   packages/design-system/src/tokens
+    //   packages/design-system/src/theme.css
+    //   packages/design-system/src/utilities.css
+    // cssFiles: ['packages/design-system/src/tokens'],
+    // Domain tokens that live in the app that owns the domain. This is the
+    // only app-specific setting.
     extraCssFiles: [
-      'apps/frontend/portal/src/shared/utils/rescueStatus/rescueStatusColors.css',
+      'apps/frontend/portal/src/shared/utils/rescue-status/rescueStatusColors.css',
     ],
   },
 },

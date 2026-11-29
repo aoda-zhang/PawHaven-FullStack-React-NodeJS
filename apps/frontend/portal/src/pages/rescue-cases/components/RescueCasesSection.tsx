@@ -39,7 +39,7 @@ export const RescueCasesSection = ({
     if (safeCases.length === 0) {
       return (
         <p className="text-text-secondary py-16 text-center">
-          {t('rescue_cases.no_cases_found')}
+          {t('rescueCases.no_cases_found')}
         </p>
       );
     }
@@ -61,11 +61,11 @@ export const RescueCasesSection = ({
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
           <h2 className="text-foreground font-serif text-2xl font-bold">
-            {t('rescue_cases.section_title')}
+            {t('rescueCases.section_title')}
           </h2>
           {showStatusSummary && !isLoading && (
             <p className="text-text-secondary mt-0.5 text-sm">
-              {t('rescue_cases.status_summary', {
+              {t('rescueCases.status_summary', {
                 needsHelpCount,
                 rescueInProgressCount,
               })}
@@ -74,7 +74,7 @@ export const RescueCasesSection = ({
         </div>
         {onSeeAll && (
           <Button type="button" variant="link" onClick={onSeeAll}>
-            {t('rescue_cases.see_all')}
+            {t('common.view_all')}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         )}

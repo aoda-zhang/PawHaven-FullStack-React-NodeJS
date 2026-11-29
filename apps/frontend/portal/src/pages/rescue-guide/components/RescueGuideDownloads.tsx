@@ -15,8 +15,8 @@ export const RescueGuideDownloads = () => {
       slug: doc.slug,
       fileName: doc.fileName,
       icon: presentation?.icon ?? rescueGuideDefaultIcon,
-      titleKey: `rescueGuide.documents.${doc.slug}.title`,
-      descriptionKey: `rescueGuide.documents.${doc.slug}.description`,
+      titleKey: doc.titleKey,
+      descriptionKey: doc.descriptionKey,
     };
   });
 

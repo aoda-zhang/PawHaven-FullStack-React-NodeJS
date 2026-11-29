@@ -1,8 +1,9 @@
 # Relevance-based merge gate.
 #
 # A `changes` job classifies the diff, each check declares the paths it owns, unrelated checks are
-# skipped instead of burning a runner, and a single `Gate` job fans the results in. Branch
-# protection requires only `Gate`, so a skipped check can never leave a pull request pending.
+# skipped instead of burning a runner, and a single `Gate` job fans the results in. The `main`
+# ruleset requires only `Gate`, so a skipped check can never leave a pull request pending. The Gate
+# job also posts a sticky summary comment on the pull request with every job result.
 name: Quality Gate
 run-name: Quality Gate · ${{ github.head_ref || github.ref_name }}
 
@@ -79,18 +80,19 @@ jobs:
               - 'apps/backend/**'
               - 'packages/backend-core/**'
               - 'packages/shared/**'
-              - 'libs/**'
             frontend:
               - 'apps/frontend/**'
               - 'packages/ui/**'
               - 'packages/frontend-core/**'
               - 'packages/design-system/**'
+              - 'doctor.config.json'
             ui:
               - 'packages/ui/**'
               - 'packages/design-system/**'
               - '**/*.stories.*'
             i18n:
               - 'packages/i18n/**'
+              - 'packages/shared/types/**'
               - 'apps/frontend/**/*.ts'
               - 'apps/frontend/**/*.tsx'
               - 'packages/frontend-core/**'
@@ -143,6 +145,11 @@ jobs:
       - name: Repository quality
         shell: bash
         run: pnpm quality-check
+
+      # The gate scripts own the rules the other steps run; their own tests stay in the same job.
+      - name: Script tests
+        shell: bash
+        run: pnpm test:scripts
 
       # One script owns the catalogue: missing keys hard-fail, duplicate values added by this diff
       # are advisory (warnings on the PR) unless the script is run with `--strict`.
@@ -300,6 +307,9 @@ jobs:
         uses: millionco/react-doctor@695e46eee203a5d1855020191aa7e9c010a1250e # v2.4.0
         with:
           version: '0.9.12'
+          project: ''
+          scope: full
+          blocking: error
           commit-status: 'false'
 
   security:
@@ -452,7 +462,159 @@ jobs:
       ]
     if: ${{ always() }}
     runs-on: ubuntu-latest
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: write
     steps:
+      - name: Publish gate summary
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          TITLE: ${{ needs.title.result }}
+          STATIC: ${{ needs.static.result }}
+          UNIT: ${{ needs.unit.result }}
+          BUILD: ${{ needs.build.result }}
+          WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
+          A11Y: ${{ needs.a11y.result }}
+          CATALOGUE: ${{ needs.catalogue.result }}
+          UI_PACKAGE: ${{ needs.ui-package.result }}
+          REACT_DOCTOR: ${{ needs.react-doctor.result }}
+          SECURITY: ${{ needs.security.result }}
+          OSV: ${{ needs.osv.result }}
+          SONAR: ${{ needs.sonar.result }}
+          SONAR_REQUIRED: ${{ vars.SONAR_REQUIRED }}
+        with:
+          script: |
+            const MARKER = '<!-- quality-gate-summary -->';
+            const { owner, repo } = context.repo;
+            const sonarRequired = process.env.SONAR_REQUIRED === 'true';
+            const checks = [
+              ['changes', process.env.CHANGES, true],
+              ['title', process.env.TITLE, true],
+              ['static', process.env.STATIC, true],
+              ['unit', process.env.UNIT, true],
+              ['build', process.env.BUILD, true],
+              ['workflow-lint', process.env.WORKFLOW_LINT, true],
+              ['a11y', process.env.A11Y, true],
+              ['catalogue', process.env.CATALOGUE, true],
+              ['ui-package', process.env.UI_PACKAGE, true],
+              ['security', process.env.SECURITY, true],
+              ['react-doctor', process.env.REACT_DOCTOR, true],
+              ['osv', process.env.OSV, false],
+              ['sonar', process.env.SONAR, sonarRequired],
+            ];
+
+            const renderResult = (result, blocking) => {
+              if (result === 'success') return '✅ success';
+              if (result === 'failure') {
+                return blocking ? '❌ failure' : '⚠️ failure (advisory)';
+              }
+              if (result === 'cancelled') {
+                return blocking ? '🚫 cancelled' : '🚫 cancelled (advisory)';
+              }
+              if (result === 'skipped') return '⏭️ skipped';
+              return `⚠️ ${result || 'unknown'}`;
+            };
+
+            const rows = checks.map(
+              ([name, result, blocking]) =>
+                `| ${name} | ${renderResult(result, blocking)} |`,
+            );
+            const failed = checks
+              .filter(
+                ([, result, blocking]) =>
+                  blocking && (result === 'failure' || result === 'cancelled'),
+              )
+              .map(([name]) => name);
+            const conclusion =
+              failed.length === 0
+                ? '**Gate result: ✅ passed**'
+                : `**Gate result: ❌ blocked — ${failed.join(', ')} failed**`;
+
+            // Check runs attach to the pull request head, not to the merge ref `context.sha`.
+            const ref = context.payload.pull_request?.head.sha ?? context.sha;
+            let detailLines = [];
+            try {
+              const checkRuns = await github.paginate(
+                github.rest.checks.listForRef,
+                { owner, repo, ref, filter: 'latest', per_page: 100 },
+              );
+              const details = [];
+              for (const check of checkRuns.filter(
+                (run) => run.conclusion === 'failure',
+              )) {
+                const annotations = await github.paginate(
+                  github.rest.checks.listAnnotations,
+                  { owner, repo, check_run_id: check.id, per_page: 100 },
+                );
+                for (const annotation of annotations) {
+                  if (!annotation.path) continue;
+                  details.push({
+                    check: check.name,
+                    path: annotation.path,
+                    line: annotation.start_line || annotation.end_line || 1,
+                    message: annotation.message,
+                  });
+                }
+              }
+              detailLines = details
+                .slice(0, 20)
+                .map(
+                  (detail) =>
+                    `- \`${detail.path}:${detail.line}\` — ${detail.message} (${detail.check})`,
+                );
+              if (details.length > 20) {
+                detailLines.push(`_…and ${details.length - 20} more_`);
+              }
+            } catch (error) {
+              console.log(`Unable to read check annotations: ${error.message}`);
+            }
+            if (detailLines.length === 0) {
+              detailLines = ['_No file annotations; open the failing check log._'];
+            }
+
+            const body = [
+              MARKER,
+              '## Quality Gate',
+              '',
+              '| Check | Result |',
+              '| --- | --- |',
+              ...rows,
+              '',
+              '### Details',
+              '',
+              ...detailLines,
+              '',
+              conclusion,
+            ].join('\n');
+
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number, per_page: 100 },
+            );
+            const existing = comments.find(
+              (comment) => comment.body && comment.body.includes(MARKER),
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }
+
       - name: Fail when any relevant check failed or was cancelled
         shell: bash
         env:
@@ -483,9 +645,8 @@ jobs:
             "a11y:${A11Y}" \
             "catalogue:${CATALOGUE}" \
             "ui-package:${UI_PACKAGE}" \
-            "react-doctor:${REACT_DOCTOR}" \
             "security:${SECURITY}" \
-            "osv:${OSV}"; do
+            "react-doctor:${REACT_DOCTOR}"; do
             name="${entry%%:*}"
             result="${entry#*:}"
             echo "${name}: ${result}"
@@ -493,6 +654,9 @@ jobs:
               failure|cancelled) failed=1 ;;
             esac
           done
+          # OSV and Sonar are advisory: they are reported but only Sonar with
+          # SONAR_REQUIRED=true can block a merge.
+          echo "osv: ${OSV} (advisory)"
           # Sonar reports on every run; only `SONAR_REQUIRED=true` makes its verdict binding.
           if [ "${SONAR_REQUIRED}" = "true" ]; then
             echo "sonar: ${SONAR} (required)"

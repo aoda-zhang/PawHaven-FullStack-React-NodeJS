@@ -22,7 +22,7 @@ export const Register = () => {
     <AuthLayout>
       <div className="w-full">
         <h1 className="text-text text-2xl font-semibold tracking-tight sm:text-3xl">
-          {t('auth.sighup')}
+          {t('auth.signup')}
         </h1>
         <p className="text-text-secondary mt-1 text-sm leading-6">
           {t('auth.register_subtitle')}
@@ -69,7 +69,7 @@ export const Register = () => {
               className="mt-4 w-full font-semibold"
               data-testid="auth-submit-button"
             >
-              {t('auth.sighup')}
+              {t('auth.signup')}
             </Button>
           </form>
         </FormProvider>

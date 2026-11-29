@@ -52,7 +52,7 @@ export const RootLayout = () => {
                 id: 'system-maintenance',
                 type: 'info',
                 variant: 'fill',
-                message: t('common.mockDataWarning'),
+                message: t('maintenance.mock_data_warning'),
                 dismissible: false,
               }}
             />

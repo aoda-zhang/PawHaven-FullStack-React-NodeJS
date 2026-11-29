@@ -11,6 +11,8 @@ import { useTranslation } from 'react-i18next';
 
 import { BEHAVIORS } from './types';
 
+import { BEHAVIOR_LABEL_KEYS } from '@/shared/constants/animalLabelKeys';
+
 export const BehaviorContactSection = () => {
   const { t } = useTranslation();
   const { control } = useFormContext<ReportAnimalFormValues>();
@@ -24,7 +26,7 @@ export const BehaviorContactSection = () => {
         label={t('reportAnimal.behavior_label')}
         options={BEHAVIORS.map((b) => ({
           value: b.value,
-          label: t(`reportAnimal.behavior_${b.value}`),
+          label: t(BEHAVIOR_LABEL_KEYS[b.value]),
         }))}
         required
       />

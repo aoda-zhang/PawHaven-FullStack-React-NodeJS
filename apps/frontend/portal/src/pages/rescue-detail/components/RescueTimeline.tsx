@@ -38,7 +38,9 @@ export const RescueTimeline = ({ updates }: RescueTimelineProps) => {
             const isLatest = index === 0;
             const isLast = index === updates.length - 1;
             return (
-              <TimelineItem key={index}>
+              <TimelineItem
+                key={`${update.time}-${update.status}-${update.author}`}
+              >
                 <TimelineSeparator>
                   <TimelineDot
                     variant={isLatest ? 'primary' : 'default'}
