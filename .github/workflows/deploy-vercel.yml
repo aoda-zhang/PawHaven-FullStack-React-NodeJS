@@ -24,6 +24,8 @@ on:
         required: false
       VERCEL_PROJECT_ID_AUTH_SERVICE:
         required: false
+      VERCEL_PROJECT_ID_DOCUMENT_SERVICE:
+        required: false
 
 jobs:
   production:
@@ -39,6 +41,11 @@ jobs:
       group: vercel-prod-${{ inputs.service }}
       cancel-in-progress: false
     steps:
+      # `vercel deploy --prebuilt` validates that the project's Root Directory exists in the
+      # workspace even though the build output is already prebuilt, so the tree must be present.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       # The CLI only: the bundle is built by `.github/actions/build-vercel` and downloaded below, so
       # no workspace install or Turbo cache is needed here.
       - name: Set up Node
@@ -53,6 +60,7 @@ jobs:
           PROJECT_GATEWAY: ${{ secrets.VERCEL_PROJECT_ID_GATEWAY }}
           PROJECT_CORE: ${{ secrets.VERCEL_PROJECT_ID_CORE_SERVICE }}
           PROJECT_AUTH: ${{ secrets.VERCEL_PROJECT_ID_AUTH_SERVICE }}
+          PROJECT_DOCUMENT: ${{ secrets.VERCEL_PROJECT_ID_DOCUMENT_SERVICE }}
           ORG: ${{ secrets.VERCEL_ORG_ID }}
           TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
@@ -61,6 +69,7 @@ jobs:
             gateway) project="${PROJECT_GATEWAY}" ;;
             core-service) project="${PROJECT_CORE}" ;;
             auth-service) project="${PROJECT_AUTH}" ;;
+            document-service) project="${PROJECT_DOCUMENT}" ;;
             *) echo "::error::No Vercel project mapped for ${SERVICE}."; exit 1 ;;
           esac
           missing=""

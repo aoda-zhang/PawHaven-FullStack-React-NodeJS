@@ -16,6 +16,7 @@ on:
           - gateway
           - core-service
           - auth-service
+          - document-service
           - portal
 
 permissions:
@@ -56,6 +57,7 @@ jobs:
           projectGateway: ${{ secrets.VERCEL_PROJECT_ID_GATEWAY }}
           projectCore: ${{ secrets.VERCEL_PROJECT_ID_CORE_SERVICE }}
           projectAuth: ${{ secrets.VERCEL_PROJECT_ID_AUTH_SERVICE }}
+          projectDocument: ${{ secrets.VERCEL_PROJECT_ID_DOCUMENT_SERVICE }}
 
   build-cloudflare:
     name: Build portal

@@ -6,7 +6,7 @@ description: Build a service with `vercel build` and upload the prebuilt output 
 
 inputs:
   service:
-    description: 'Workspace package to build: gateway, core-service or auth-service.'
+    description: 'Workspace package to build: gateway, core-service, auth-service or document-service.'
     required: true
   vercelToken:
     description: 'Vercel API token.'
@@ -22,6 +22,9 @@ inputs:
     required: true
   projectAuth:
     description: 'Vercel project ID for auth-service.'
+    required: true
+  projectDocument:
+    description: 'Vercel project ID for document-service.'
     required: true
   artifactRetentionDays:
     description: 'Days the build artifact is kept.'
@@ -50,6 +53,7 @@ runs:
         PROJECT_GATEWAY: ${{ inputs.projectGateway }}
         PROJECT_CORE: ${{ inputs.projectCore }}
         PROJECT_AUTH: ${{ inputs.projectAuth }}
+        PROJECT_DOCUMENT: ${{ inputs.projectDocument }}
         ORG: ${{ inputs.vercelOrgId }}
         TOKEN: ${{ inputs.vercelToken }}
       run: |
@@ -58,6 +62,7 @@ runs:
           gateway) project="${PROJECT_GATEWAY}" ;;
           core-service) project="${PROJECT_CORE}" ;;
           auth-service) project="${PROJECT_AUTH}" ;;
+          document-service) project="${PROJECT_DOCUMENT}" ;;
           *) echo "::error::No Vercel project mapped for ${SERVICE}."; exit 1 ;;
         esac
         missing=""
