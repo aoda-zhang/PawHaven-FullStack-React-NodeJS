@@ -145,6 +145,11 @@ jobs:
         shell: bash
         run: pnpm quality-check
 
+      # The gate scripts own the rules the other steps run; their own tests stay in the same job.
+      - name: Script tests
+        shell: bash
+        run: pnpm test:scripts
+
       # One script owns the catalogue: missing keys hard-fail, duplicate values added by this diff
       # are advisory (warnings on the PR) unless the script is run with `--strict`.
       - name: Translation keys and duplicate values
@@ -158,11 +163,6 @@ jobs:
         if: ${{ needs.changes.outputs.css == 'true' || needs.changes.outputs.deps == 'true' }}
         shell: bash
         run: pnpm token-check
-
-      # The gate scripts own the rules the other steps run; their own tests stay in the same job.
-      - name: Script tests
-        shell: bash
-        run: pnpm test:scripts
 
       # ESLint keeps a per-package `.eslintcache`; restoring it turns lint from a full rescan into
       # an incremental one. The key covers the config, so a rule change invalidates it.
