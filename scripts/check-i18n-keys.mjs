@@ -84,13 +84,20 @@ function readLocale(locale) {
   for (const file of fs.readdirSync(dir).sort()) {
     if (!file.endsWith('.json')) continue;
     const relativePath = relativeToRepo(path.join(dir, file));
+    const text = fs.readFileSync(path.join(dir, file), 'utf8');
     let document;
     try {
-      document = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+      const parsed = JSON.parse(text);
+      // The catalogue root must be an object; `null` or an array would either
+      // throw on the next property read or flatten into nonsense keys.
+      document =
+        parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? parsed
+          : { __parseError: 'top-level value must be a JSON object' };
     } catch (error) {
       document = { __parseError: error.message };
     }
-    documents.push({ file, relativePath, document });
+    documents.push({ file, relativePath, document, text });
     if (document.__parseError) continue;
 
     const flattened = new Map();
@@ -120,24 +127,35 @@ const localeKeys = Object.fromEntries(locales.map((l) => [l, readLocale(l)]));
 // --- 0. File and key naming ----------------------------------------------------------------
 const naming = [];
 
-const checkNaming = (relativePath, document, seenTopKeys) => {
+// Best-effort source line for a key: the first `"key":` in the file. A naming
+// annotation without a line cannot point at the offending key.
+const lineOfKey = (text, key) => {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = new RegExp(`"${escaped}"\\s*:`).exec(text);
+  return match ? text.slice(0, match.index).split('\n').length : 1;
+};
+
+const checkNaming = (relativePath, document, text, seenTopKeys) => {
   const topKeys = Object.keys(document);
   if (topKeys.length !== 1) {
     naming.push({
       file: relativePath,
       key: topKeys.join(', ') || '(none)',
       reason: 'a locale file declares exactly one top-level key',
+      line: topKeys.length ? lineOfKey(text, topKeys[0]) : 1,
     });
     return;
   }
 
   const [topKey] = topKeys;
+  const topLine = lineOfKey(text, topKey);
   const filename = path.basename(relativePath, '.json');
   if (topKey !== filename) {
     naming.push({
       file: relativePath,
       key: topKey,
       reason: `top-level key must equal the filename (${filename})`,
+      line: topLine,
     });
   }
   if (!CAMEL_CASE.test(topKey)) {
@@ -145,6 +163,7 @@ const checkNaming = (relativePath, document, seenTopKeys) => {
       file: relativePath,
       key: topKey,
       reason: 'top-level key must be camelCase',
+      line: topLine,
     });
   }
   if (seenTopKeys.has(topKey)) {
@@ -152,6 +171,7 @@ const checkNaming = (relativePath, document, seenTopKeys) => {
       file: relativePath,
       key: topKey,
       reason: `top-level key already declared in ${seenTopKeys.get(topKey)}`,
+      line: topLine,
     });
   } else {
     seenTopKeys.set(topKey, relativePath);
@@ -176,6 +196,7 @@ const checkNaming = (relativePath, document, seenTopKeys) => {
             file: relativePath,
             key: full,
             reason: 'group segment must be camelCase',
+            line: lineOfKey(text, key),
           });
         }
         walk(child, pathParts);
@@ -185,6 +206,7 @@ const checkNaming = (relativePath, document, seenTopKeys) => {
             file: relativePath,
             key: full,
             reason: 'error-code leaf must be UPPER_SNAKE_CASE',
+            line: lineOfKey(text, key),
           });
         }
       } else if (!SNAKE_CASE.test(key)) {
@@ -192,6 +214,7 @@ const checkNaming = (relativePath, document, seenTopKeys) => {
           file: relativePath,
           key: full,
           reason: 'leaf must be snake_case',
+          line: lineOfKey(text, key),
         });
       }
     }
@@ -201,12 +224,14 @@ const checkNaming = (relativePath, document, seenTopKeys) => {
 
 for (const locale of locales) {
   const seenTopKeys = new Map();
-  for (const { file, relativePath, document } of localeKeys[locale].documents) {
+  for (const { file, relativePath, document, text } of localeKeys[locale]
+    .documents) {
     if (!UI_LOCALE_FILE.test(file)) {
       naming.push({
         file: relativePath,
         key: path.basename(file, '.json'),
         reason: 'UI locale filename must be camelCase',
+        line: 1,
       });
       continue;
     }
@@ -215,10 +240,11 @@ for (const locale of locales) {
         file: relativePath,
         key: file,
         reason: `invalid JSON (${document.__parseError})`,
+        line: 1,
       });
       continue;
     }
-    checkNaming(relativePath, document, seenTopKeys);
+    checkNaming(relativePath, document, text, seenTopKeys);
   }
 }
 
@@ -340,13 +366,15 @@ const unused = [...definedKeys]
   .sort();
 
 // --- 4. Template-literal keys (blocking, error codes excepted) ------------------------------
+// The only accepted template is the documented `errorMessage.${code}` form: a
+// static error key in a template is still a hidden key.
+const DYNAMIC_ERROR_CODE = new RegExp(`^${ERROR_CODE_ROOT}\\.\\$\\{[^}]+\\}$`);
 const templateKeys = [];
 for (const file of sourceFiles) {
   const relativePath = relativeToRepo(file);
   const source = fs.readFileSync(file, 'utf8');
   for (const match of source.matchAll(/\bt\(\s*`([^`]*)`/g)) {
-    // Server error codes are dynamic and cannot be enumerated; every other template hides its key.
-    if (match[1].startsWith(`${ERROR_CODE_ROOT}.`)) continue;
+    if (DYNAMIC_ERROR_CODE.test(match[1])) continue;
     const line = source.slice(0, match.index).split('\n').length;
     templateKeys.push(`${relativePath}:${line}`);
   }
@@ -362,9 +390,11 @@ const annotate = (command) => {
 };
 
 if (naming.length > 0) {
-  for (const { file, key, reason } of naming) {
-    console.error(`naming  ${file}  ${key}  — ${reason}`);
-    annotate(`::error file=${file},title=i18n naming::${key} — ${reason}`);
+  for (const { file, key, reason, line } of naming) {
+    console.error(`naming  ${file}:${line}  ${key}  — ${reason}`);
+    annotate(
+      `::error file=${file},line=${line},title=i18n naming::${key} — ${reason}`,
+    );
   }
   console.error(`i18n-naming: ${naming.length} naming violation(s).`);
 }

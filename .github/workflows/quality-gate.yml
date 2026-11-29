@@ -92,6 +92,7 @@ jobs:
               - '**/*.stories.*'
             i18n:
               - 'packages/i18n/**'
+              - 'packages/shared/types/**'
               - 'apps/frontend/**/*.ts'
               - 'apps/frontend/**/*.tsx'
               - 'packages/frontend-core/**'

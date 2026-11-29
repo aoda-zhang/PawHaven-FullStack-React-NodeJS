@@ -1324,6 +1324,12 @@ importers:
       '@pawhaven/tsconfig':
         specifier: workspace:*
         version: link:../../libs/tsconfig
+      '@testing-library/jest-dom':
+        specifier: ^7.0.0
+        version: 7.0.1(@testing-library/dom@10.4.2)(vitest@4.1.11)
+      '@testing-library/react':
+        specifier: ^16.3.2
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@types/crypto-js':
         specifier: ^4.2.2
         version: 4.2.2

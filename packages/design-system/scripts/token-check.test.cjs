@@ -60,10 +60,14 @@ const createFixture = () => {
 const run = (root, source, extraEnv = {}, css = null) => {
   write(root, 'apps/frontend/portal/src/Sample.tsx', source);
   if (css !== null) write(root, 'packages/ui/src/sample.css', css);
+  // A caller's allowlist override must not leak into fixtures that do not set
+  // one; explicit `extraEnv` still wins so the allowlist tests stay targeted.
+  const { TOKEN_CHECK_ALLOWLIST: _callerAllowlist, ...environment } =
+    process.env;
   return spawnSync(process.execPath, [SCRIPT], {
     cwd: root,
     encoding: 'utf8',
-    env: { ...process.env, TOKEN_CHECK_ROOT: root, ...extraEnv },
+    env: { ...environment, TOKEN_CHECK_ROOT: root, ...extraEnv },
   });
 };
 
@@ -600,6 +604,41 @@ const RULE_ROWS = [
     rule: 'var-bypass',
     text: '.a { @apply bg-[var(--color-primary)]; }',
   },
+  {
+    theme: 'sizing',
+    label: 'negative CSS spacing',
+    scope: 'css',
+    rule: 'raw-spacing-declaration',
+    text: '.a { margin-top: -8px; }',
+  },
+  {
+    theme: 'colour',
+    label: 'whitespace around a style attribute',
+    scope: 'source',
+    rule: 'inline-style-color',
+    text: "<div style = {{ color: 'red' }} />",
+  },
+  {
+    theme: 'colour',
+    label: 'literal fallback in a custom property',
+    scope: 'css',
+    rule: 'raw-token-definition',
+    text: '.a { --accent: var(--color-missing, red); }',
+  },
+  {
+    theme: 'colour',
+    label: 'literal fallback after a named token',
+    scope: 'css',
+    rule: 'raw-color-declaration',
+    text: '.a { color: var(--color-white, red); }',
+  },
+  {
+    theme: 'radius/shadow',
+    label: 'inline shadow with a raw length beside a colour token',
+    scope: 'source',
+    rule: 'inline-style-shadow',
+    text: "<div style={{ boxShadow: '0 1px 2px var(--color-primary)' }} />",
+  },
 ].filter((row) => row.text !== null);
 
 const ALLOWED_ROWS = [
@@ -620,6 +659,12 @@ const ALLOWED_ROWS = [
     label: 'token definition from a token',
     scope: 'css',
     text: '.a { --brand: var(--color-primary); }',
+  },
+  {
+    theme: 'colour',
+    label: 'token definition composed from tokens',
+    scope: 'css',
+    text: '.a { --nav: color-mix(in srgb, var(--color-primary) 88%, transparent); }',
   },
   {
     theme: 'colour',
@@ -776,6 +821,18 @@ const ALLOWED_ROWS = [
     label: 'primitive colour function',
     scope: 'tokens',
     text: ':root { --color-shadow: rgba(0, 0, 0, 0.1); }',
+  },
+  {
+    theme: 'colour',
+    label: 'semantic utility whose name extends a palette name',
+    scope: 'source',
+    text: '<div className="bg-red-alert" />',
+  },
+  {
+    theme: 'colour',
+    label: 'token whose name contains a colour word',
+    scope: 'css',
+    text: '.a { color: var(--color-white); }',
   },
 ];
 
@@ -1002,6 +1059,69 @@ test('allowlisted findings produce no annotation, unsuppressed ones still do', (
       /::error file=apps\/frontend\/portal\/src\/Sample\.tsx,line=2,title=Design token arbitrary-named-color::/,
     );
   } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a baseline entry suppresses one finding, not every finding on the line', () => {
+  const root = createFixture();
+  try {
+    const result = run(
+      root,
+      'export const Sample = () => <div className="max-w-[28rem] min-w-[10rem]" />;\n',
+      { TOKEN_CHECK_ALLOWLIST: writeAllowlist(root, [baselineEntry()]) },
+    );
+
+    assert.equal(result.status, 1);
+    assert.match(
+      result.stdout,
+      /token-check: 1 allowlisted finding\(s\) \(#232\)/,
+    );
+    assert.match(
+      result.stderr,
+      /fail\s+apps\/frontend\/portal\/src\/Sample\.tsx:1\s+arbitrary-rem/,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('an allowlist count suppresses that many findings on the same line', () => {
+  const root = createFixture();
+  try {
+    const result = run(
+      root,
+      'export const Sample = () => <div className="max-w-[28rem] min-w-[10rem]" />;\n',
+      {
+        TOKEN_CHECK_ALLOWLIST: writeAllowlist(root, [
+          baselineEntry({ count: 2 }),
+        ]),
+      },
+    );
+
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /token-check: 2 allowlisted finding\(s\) \(#232\)/,
+    );
+    assert.match(result.stdout, /token-check: OK/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a caller allowlist override does not leak into a clean fixture', () => {
+  const root = createFixture();
+  const previous = process.env.TOKEN_CHECK_ALLOWLIST;
+  try {
+    process.env.TOKEN_CHECK_ALLOWLIST = join(root, 'absent.json');
+    const result = run(root, CLEAN_SOURCE);
+
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /token-check: OK/);
+  } finally {
+    if (previous === undefined) delete process.env.TOKEN_CHECK_ALLOWLIST;
+    else process.env.TOKEN_CHECK_ALLOWLIST = previous;
     rmSync(root, { recursive: true, force: true });
   }
 });

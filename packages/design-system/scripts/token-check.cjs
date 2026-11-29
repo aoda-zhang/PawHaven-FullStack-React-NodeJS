@@ -109,8 +109,9 @@ const SPACING_PROPERTY =
   '^(?:(?:min-|max-)?(?:width|height)|(?:padding|margin)(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?|(?:row-|column-)?gap|top|right|bottom|left|inset(?:-[a-z]+)?)$';
 
 // Raw lengths that belong on a design scale. `0`, `auto`, percentages and
-// viewport units are layout primitives, not spacing-token values.
-const RAW_LENGTH = /(?:^|[^\w-])(?:[0-9]*\.?[0-9]+)(?:px|rem|em)\b/;
+// viewport units are layout primitives, not spacing-token values. The sign is
+// part of the length so `-8px` is judged like `8px`.
+const RAW_LENGTH = /(?:^|[^\w-])[+-]?(?:[0-9]*\.?[0-9]+)(?:px|rem|em)\b/;
 
 const LITERAL_COLOR = new RegExp(
   `(?:#(?:[0-9a-fA-F]{3,8})\\b|${COLOR_FUNCTION}\\(|\\b(?:${CSS_NAMED_COLORS.join('|')})\\b)`,
@@ -173,7 +174,7 @@ const CLASS_PATTERNS = {
       'CSS-variable bypass — use the design token utility class directly',
   },
   'palette-name': {
-    pattern: `\\b${COLOR_UTILITY}-${PALETTE_NAME}(?:-\\d{1,3})?\\b`,
+    pattern: `\\b${COLOR_UTILITY}-${PALETTE_NAME}(?:-\\d{1,3})?(?![\\w-])`,
     message: 'raw Tailwind palette name — use a semantic token',
   },
   'arbitrary-shadow': {
@@ -216,7 +217,7 @@ const CLASS_PATTERNS = {
     message: 'theme() bypass — read the design token instead',
   },
   'apply-palette': {
-    pattern: `@apply\\b[^;{}]*\\b${COLOR_UTILITY}-${PALETTE_NAME}(?:-\\d{1,3})?\\b`,
+    pattern: `@apply\\b[^;{}]*\\b${COLOR_UTILITY}-${PALETTE_NAME}(?:-\\d{1,3})?(?![\\w-])`,
     message: '@apply with a raw palette class — apply a semantic token utility',
   },
 };
@@ -243,7 +244,7 @@ const SOURCE_RULES = [
 
 // Inline styles are only the `style={{ ... }}` attribute: an object field that
 // happens to be called `color` elsewhere is data, not a style.
-const STYLE_ATTRIBUTE = /style=\{\{([\s\S]*?)\}\}/g;
+const STYLE_ATTRIBUTE = /style\s*=\s*\{\s*\{([\s\S]*?)\}\s*\}/g;
 
 const STYLE_COLOR_PROPERTY = new RegExp(
   `\\b(?:color|background|backgroundColor|borderColor|borderTopColor|borderRightColor|borderBottomColor|borderLeftColor|outlineColor|textDecorationColor|caretColor|accentColor|fill|stroke|stopColor|floodColor|lightingColor|boxShadow|textShadow)\\s*:\\s*['"\`]\\s*(?:#[0-9a-fA-F]{3,8}\\b|${COLOR_FUNCTION}\\(|(?:${ARBITRARY_NAMED_COLORS.join('|')})\\b)`,
@@ -262,6 +263,57 @@ const styleValue = (match) => match[1] ?? match[2] ?? match[3] ?? match[4];
 
 const isTokenValue = (value) =>
   /^\s*(?:var\(|inherit|initial|unset|revert|normal)/.test(value);
+
+// The text after the first top-level comma in every balanced `var(--token, …)`.
+// A fallback is a real value when the token is missing, so it is judged too.
+function varFallbacks(value) {
+  const fallbacks = [];
+  for (let index = 0; index < value.length; index++) {
+    if (!value.startsWith('var(', index)) continue;
+    let depth = 0;
+    let comma = -1;
+    for (let cursor = index + 4; cursor < value.length; cursor++) {
+      const char = value[cursor];
+      if (char === '(') {
+        depth += 1;
+      } else if (char === ')') {
+        if (depth === 0) {
+          if (comma !== -1) fallbacks.push(value.slice(comma + 1, cursor));
+          break;
+        }
+        depth -= 1;
+      } else if (char === ',' && depth === 0 && comma === -1) {
+        comma = cursor;
+      }
+    }
+  }
+  return fallbacks.join(' ');
+}
+
+// The value with every balanced `var(...)` call removed, so a colour written
+// beside a token reference is still visible.
+function withoutVarCalls(value) {
+  let output = '';
+  for (let index = 0; index < value.length;) {
+    if (!value.startsWith('var(', index)) {
+      output += value[index];
+      index += 1;
+      continue;
+    }
+    let depth = 0;
+    let cursor = index + 4;
+    for (; cursor < value.length; cursor++) {
+      if (value[cursor] === '(') {
+        depth += 1;
+      } else if (value[cursor] === ')') {
+        if (depth === 0) break;
+        depth -= 1;
+      }
+    }
+    index = cursor + 1;
+  }
+  return output;
+}
 
 const isPrimitivePath = (path) => {
   const normalized = path.split(sep).join('/');
@@ -371,11 +423,17 @@ function scanCss(file, css) {
     if (primitive) continue;
 
     const customProperty = property.startsWith('--');
-    const referencesToken = /\bvar\(\s*--/.test(value);
 
     if (customProperty) {
-      if (referencesToken) continue;
-      if (LITERAL_COLOR.test(value)) {
+      // A plain alias is a token reference, but a fallback inside
+      // `var(--token, <fallback>)` is a literal colour when the token is
+      // missing. Only the fallbacks are inspected so a `color-mix(...)` built
+      // from tokens in `theme.css` stays valid.
+      const referencesToken = /\bvar\(/.test(value);
+      const outside = referencesToken ? withoutVarCalls(value) : value;
+      const rawOutside =
+        /#[0-9a-fA-F]{3,8}\b/.test(outside) || NAMED_COLOR_VALUE.test(outside);
+      if (LITERAL_COLOR.test(varFallbacks(value)) || rawOutside) {
         push(
           line,
           'raw-token-definition',
@@ -393,9 +451,15 @@ function scanCss(file, css) {
       );
     }
 
+    // `var(--color-white)` is a token reference; `white` inside the custom
+    // property name is not a raw colour. A fallback or a literal beside the
+    // token still is.
+    const namedColourText = /\bvar\(/.test(value)
+      ? `${varFallbacks(value)} ${withoutVarCalls(value)}`
+      : value;
     if (
       new RegExp(COLOR_PROPERTY).test(property) &&
-      NAMED_COLOR_VALUE.test(value)
+      NAMED_COLOR_VALUE.test(namedColourText)
     ) {
       push(
         line,
@@ -579,11 +643,15 @@ function scanSource(file, original) {
 
     for (const match of body.matchAll(STYLE_SHADOW_PROPERTY)) {
       const value = styleValue(match);
+      if (value === '' || value === 'none' || isTokenValue(value)) {
+        continue;
+      }
+      // A `var()` reference must not exempt the raw lengths or colours around
+      // it: `0 1px 2px var(--color-primary)` is still a hand-written shadow.
+      const withoutTokens = value.replace(/var\(\s*--[\w-]+/g, '');
       if (
-        value === '' ||
-        value === 'none' ||
-        isTokenValue(value) ||
-        /\bvar\(/.test(value)
+        !RAW_LENGTH.test(withoutTokens) &&
+        !LITERAL_COLOR.test(withoutTokens)
       ) {
         continue;
       }
@@ -678,6 +746,12 @@ function allowlistEntryProblem(entry) {
   if (typeof entry.rule !== 'string' || entry.rule === '') {
     return 'needs a rule id';
   }
+  if (
+    entry.count !== undefined &&
+    (!Number.isInteger(entry.count) || entry.count < 1)
+  ) {
+    return 'needs a positive integer count';
+  }
   if (!Number.isInteger(entry.issue) || entry.issue < 1) {
     return 'needs an issue number';
   }
@@ -687,9 +761,9 @@ function allowlistEntryProblem(entry) {
   return null;
 }
 
-// Returns the allowlisted findings keyed by file:line:rule. A malformed or
-// missing allowlist is an input error: suppressing nothing silently would make
-// the baseline look applied when it is not.
+// Returns one allowance slot per baseline entry, keyed by file:line:rule. A
+// malformed or missing allowlist is an input error: suppressing nothing
+// silently would make the baseline look applied when it is not.
 function loadAllowlist() {
   const path = process.env.TOKEN_CHECK_ALLOWLIST
     ? resolve(process.env.TOKEN_CHECK_ALLOWLIST)
@@ -717,6 +791,9 @@ function loadAllowlist() {
     process.exit(2);
   }
 
+  // One slot per occurrence: a baseline entry forgives `count` findings (one
+  // by default) with the same file:line:rule, so an extra utility added to an
+  // already-baselined line is reported instead of riding along.
   const entries = new Map();
   parsed.forEach((entry, index) => {
     const problem = allowlistEntryProblem(entry);
@@ -726,7 +803,11 @@ function loadAllowlist() {
       );
       process.exit(2);
     }
-    entries.set(findingKey(entry.file, entry.line, entry.rule), entry);
+    const key = findingKey(entry.file, entry.line, entry.rule);
+    const amount = entry.count ?? 1;
+    const existing = entries.get(key);
+    if (existing) existing.remaining += amount;
+    else entries.set(key, { entry, remaining: amount });
   });
   return entries;
 }
@@ -780,7 +861,7 @@ function main() {
     }
     for (const file of files) {
       filesScanned++;
-      const rel = relative(repoRoot, file);
+      const rel = relative(repoRoot, file).split(sep).join('/');
       failures.push(...scanCss(rel, readFileSync(file, 'utf8')));
     }
   }
@@ -816,11 +897,15 @@ function main() {
   const allowlisted = [];
   const unsuppressed = [];
   for (const failure of failures) {
-    const entry = allowlist.get(
+    const slot = allowlist.get(
       findingKey(failure.file, failure.line, failure.ruleId),
     );
-    if (entry) allowlisted.push(entry);
-    else unsuppressed.push(failure);
+    if (slot && slot.remaining > 0) {
+      slot.remaining -= 1;
+      allowlisted.push(slot.entry);
+    } else {
+      unsuppressed.push(failure);
+    }
   }
 
   if (allowlisted.length > 0) {

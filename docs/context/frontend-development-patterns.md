@@ -118,8 +118,9 @@ Forbidden everywhere: raw hex, a raw Tailwind palette name (`text-gray-500`), a 
 
 1. Add it to the slice's namespace file in **all three** languages in the same change —
    `en-US`, `zh-CN`, `de-DE`. A key present in one and missing in another is a defect.
-2. Inside a file keys are `snake_case`; the top-level key is `camelCase` and equals the filename, so
-   `rescueCases.json` holds the top-level key `rescueCases`.
+2. The top-level key is `camelCase` and equals the filename (`rescueCases.json` holds the top-level
+   key `rescueCases`). Group segments below it are `camelCase`, leaves are `snake_case`, and
+   `errorMessage.<CODE>` leaves are `UPPER_SNAKE_CASE` because they mirror server codes.
 3. Store the **key** in constants and option arrays and translate at render. Never store a rendered
    translation — it makes the stored value depend on the submitter's locale.
 4. Read it through `useTranslation`/`t()`; a slice does not import `@pawhaven/i18n` directly.

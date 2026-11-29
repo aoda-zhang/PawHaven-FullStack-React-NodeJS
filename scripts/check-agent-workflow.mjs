@@ -206,8 +206,20 @@ for (const name of agentNames) {
     continue;
   }
   const after = rules.filter((rule) => rule.index > broad.index);
-  const effectFor = (command) =>
-    after.findLast((rule) => rule.resource === command)?.effect;
+  // Resources are globs and OpenCode applies the last match, so `git *: allow`
+  // after an exact `git push *: deny` re-enables publishing.
+  const resourcePattern = (resource) =>
+    new RegExp(
+      `^${resource
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/\\\*/g, '.*')}$`,
+    );
+  const effectFor = (command) => {
+    const rule = after.findLast((candidate) =>
+      resourcePattern(candidate.resource).test(command),
+    );
+    return rule?.effect ?? broad.effect;
+  };
   const unsupported = after.filter(
     (rule) =>
       !protectedCommands.includes(rule.resource) && rule.effect !== 'allow',
@@ -231,12 +243,22 @@ for (const name of agentNames) {
   if (name === 'tester' && broad.effect !== 'ask') {
     failures.push('tester must ask before every shell command');
   }
+  const protectedEffects = protectedCommands.map((command) =>
+    effectFor(command),
+  );
   if (
     broad.effect !== 'deny' &&
-    !protectedCommands.every((command) => effectFor(command) === 'deny')
+    !protectedEffects.every((effect) => effect === 'deny')
   ) {
     failures.push(
       `${name} must deny all shell or deny git commit and git push`,
+    );
+  } else if (
+    broad.effect === 'deny' &&
+    !protectedEffects.every((effect) => effect === 'deny')
+  ) {
+    failures.push(
+      `${name} must not re-allow git commit or git push after denying shell`,
     );
   }
 }

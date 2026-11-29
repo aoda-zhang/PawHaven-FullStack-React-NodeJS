@@ -6,5 +6,5 @@
     "composite": false
   },
   "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.tsx"],
-  "exclude": ["node_modules", "build", "**/*.test.ts"]
+  "exclude": ["node_modules", "build", "**/*.test.ts", "**/*.test.tsx"]
 }

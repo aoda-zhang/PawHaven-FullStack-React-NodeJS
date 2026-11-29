@@ -24,8 +24,9 @@
     "file": "packages/ui/src/components/dialog/Dialog.tsx",
     "line": 42,
     "rule": "arbitrary-calc-length",
+    "count": 2,
     "issue": 232,
-    "reason": "Dialog viewport gutter is a calc against its own layout width; needs a spacing token."
+    "reason": "Dialog viewport gutter is a calc against its own layout width; the width and max-height both need a spacing token."
   },
   {
     "file": "apps/frontend/portal/src/pages/auth/AuthLayout.tsx",
