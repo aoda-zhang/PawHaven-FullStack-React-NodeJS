@@ -11,16 +11,16 @@ Nothing here grades code — the gates are binary: pass or fail, warning or find
 
 ## The gate map
 
-| Command                                      | Owns                                                          | Runs in                                                 |
-| -------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------- |
-| `pnpm quality-check`                         | Repository health scan (below); delegates the two named gates | CI (`quality-gate.yml`), local                          |
-| `pnpm architecture-check`                    | Import boundaries A1–A5                                       | CI, local                                               |
-| `pnpm token-check`                           | Design-token drift (CSS + source)                             | pre-commit, CI (`Lint, typecheck and repository rules`) |
-| `pnpm check:i18n`                            | Translation key naming, usage and JSON validity               | CI (`Lint, typecheck and repository rules`), local      |
-| `pnpm check:links`                           | Relative doc links and anchors                                | CI (via `quality-check`), local                         |
-| `pnpm agent-workflow-check`                  | Agent/command/skill harness invariants                        | local, review                                           |
-| `pnpm doctor:react`                          | React Doctor (security, perf, correctness, a11y, bundle)      | CI (`quality-gate.yml`, `React Doctor`)                 |
-| `pnpm lint` / `typecheck` / `test` / `build` | Per-package checks via Turborepo                              | CI (`quality-gate.yml`), local                          |
+| Command                                      | Owns                                                                 | Runs in                                                 |
+| -------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------- |
+| `pnpm quality-check`                         | Repository health scan (below); delegates the two named gates        | CI (`quality-gate.yml`), local                          |
+| `pnpm architecture-check`                    | Import boundaries A1–A5                                              | CI, local                                               |
+| `pnpm token-check`                           | Design-token drift (CSS + source)                                    | pre-commit, CI (`Lint, typecheck and repository rules`) |
+| `pnpm check:i18n`                            | Translation key naming, usage and JSON validity                      | CI (`Lint, typecheck and repository rules`), local      |
+| `pnpm check:links`                           | Relative doc links and anchors                                       | CI (via `quality-check`), local                         |
+| `pnpm agent-workflow-check`                  | Agent/command/skill harness invariants                               | local, review                                           |
+| `pnpm doctor:react`                          | React Doctor over the packages and the portal (`doctor.config.json`) | CI (`quality-gate.yml`, `React Doctor`), local          |
+| `pnpm lint` / `typecheck` / `test` / `build` | Per-package checks via Turborepo                                     | CI (`quality-gate.yml`), local                          |
 
 ### `check:i18n`
 
@@ -44,22 +44,22 @@ summary comment.
 `quality-gate.yml` is the merge gate and the only required check. Its jobs are named after the
 invariant they prove, and the `changes` job decides which of them run:
 
-| Job                                    | Runs when                                                                                                                      | Proves                                                                                                 |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `Classify changed areas`               | always (pull request, push, manual dispatch; a manual dispatch sets every bucket true)                                         | Path filters decide which checks the diff can affect                                                   |
-| `PR title`                             | pull requests only; a push skips it                                                                                            | The title matches `[PW-<issue>] <type>(<scope>): <subject>`                                            |
-| `Lint, typecheck and repository rules` | always; architecture and repository rules always, i18n keys on `i18n`, tokens on `css`, lint and typecheck on `code` or `deps` | Architecture boundaries, repository rules, translation keys/duplicates, design tokens, lint, typecheck |
-| `Unit tests`                           | `code` or `deps`                                                                                                               | Vitest across every workspace package                                                                  |
-| `Workspace build`                      | `code` or `deps`                                                                                                               | `turbo run build` for every package                                                                    |
-| `Workflow lint`                        | `ci` or `deps`                                                                                                                 | actionlint (pinned version and checksum) over every workflow, shellcheck findings included             |
-| `Accessibility`                        | `frontend` or `deps`                                                                                                           | axe over every portal route through `e2e/a11y.spec.ts`; story-axe lives in `Component catalogue`       |
-| `Component catalogue`                  | `ui` or `deps`                                                                                                                 | Chromium → `test-storybook` over every story → Storybook build → required-story check                  |
-| `UI package contract`                  | `frontend` or `deps`                                                                                                           | `@pawhaven/ui` + workspace build → `verify:package` → Portal bundle CSS contract                       |
-| `React Doctor`                         | `frontend` or `deps`                                                                                                           | React-specific security, performance and bundle checks                                                 |
-| `Dependency review`                    | pull requests only                                                                                                             | `dependency-review` blocks a PR that introduces a high-severity advisory; push runs skip it            |
-| `Dependency CVEs (OSV)`                | pull requests, or any run with `deps`                                                                                          | Lockfile CVE scan against OSV, uploaded as SARIF; report-only while the tree has open advisories       |
-| `SonarQube analysis (advisory)`        | always                                                                                                                         | Platform analysis; blocking only when `SONAR_REQUIRED=true`                                            |
-| `Gate`                                 | always (`if: always()`)                                                                                                        | Fails if any relevant job failed or was cancelled                                                      |
+| Job                                    | Runs when                                                                                                                      | Proves                                                                                                                                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Classify changed areas`               | always (pull request, push, manual dispatch; a manual dispatch sets every bucket true)                                         | Path filters decide which checks the diff can affect                                                                                                                                                                |
+| `PR title`                             | pull requests only; a push skips it                                                                                            | The title matches `[PW-<issue>] <type>(<scope>): <subject>`                                                                                                                                                         |
+| `Lint, typecheck and repository rules` | always; architecture and repository rules always, i18n keys on `i18n`, tokens on `css`, lint and typecheck on `code` or `deps` | Architecture boundaries, repository rules, translation keys/duplicates, design tokens, lint, typecheck                                                                                                              |
+| `Unit tests`                           | `code` or `deps`                                                                                                               | Vitest across every workspace package                                                                                                                                                                               |
+| `Workspace build`                      | `code` or `deps`                                                                                                               | `turbo run build` for every package                                                                                                                                                                                 |
+| `Workflow lint`                        | `ci` or `deps`                                                                                                                 | actionlint (pinned version and checksum) over every workflow, shellcheck findings included                                                                                                                          |
+| `Accessibility`                        | `frontend` or `deps`                                                                                                           | axe over every portal route through `e2e/a11y.spec.ts`; story-axe lives in `Component catalogue`                                                                                                                    |
+| `Component catalogue`                  | `ui` or `deps`                                                                                                                 | Chromium → `test-storybook` over every story → Storybook build → required-story check                                                                                                                               |
+| `UI package contract`                  | `frontend` or `deps`                                                                                                           | `@pawhaven/ui` + workspace build → `verify:package` → Portal bundle CSS contract                                                                                                                                    |
+| `React Doctor`                         | `frontend` or `deps`                                                                                                           | The full rule set on the discovered packages **and** `apps/frontend/portal`; error-severity findings fail the job (`doctor.config.json` raises `react-doctor/no-array-index-as-key` to `error`, nothing is ignored) |
+| `Dependency review`                    | pull requests only                                                                                                             | `dependency-review` blocks a PR that introduces a high-severity advisory; push runs skip it                                                                                                                         |
+| `Dependency CVEs (OSV)`                | pull requests, or any run with `deps`                                                                                          | Lockfile CVE scan against OSV, uploaded as SARIF; report-only while the tree has open advisories                                                                                                                    |
+| `SonarQube analysis (advisory)`        | always                                                                                                                         | Platform analysis; blocking only when `SONAR_REQUIRED=true`                                                                                                                                                         |
+| `Gate`                                 | always (`if: always()`)                                                                                                        | Fails if any relevant job failed or was cancelled                                                                                                                                                                   |
 
 The repository variable `SONAR_REQUIRED` decides whether Sonar's verdict is binding:
 
@@ -86,9 +86,10 @@ i18n naming/missing/template failures and design-token violations, for example �
 produced no file annotations, it says so and points at the failing check log instead.
 
 - **Blocking:** `changes`, `title`, `static`, `unit`, `build`, `workflow-lint`, `a11y`, `catalogue`,
-  `ui-package`, `security`, and `sonar` only when `SONAR_REQUIRED=true`.
-- **Advisory:** `react-doctor`, `osv`, and `sonar` unless required — reported with ⚠️ and never block
-  a merge on their own.
+  `ui-package`, `security`, `react-doctor` (error-severity findings only), and `sonar` only when
+  `SONAR_REQUIRED=true`.
+- **Advisory:** `osv`, and `sonar` unless required — reported with ⚠️ and never block a merge on
+  their own.
 
 ### Execution model
 

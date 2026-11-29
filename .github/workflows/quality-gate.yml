@@ -159,6 +159,11 @@ jobs:
         shell: bash
         run: pnpm token-check
 
+      # The gate scripts own the rules the other steps run; their own tests stay in the same job.
+      - name: Script tests
+        shell: bash
+        run: pnpm test:scripts
+
       # ESLint keeps a per-package `.eslintcache`; restoring it turns lint from a full rescan into
       # an incremental one. The key covers the config, so a rule change invalidates it.
       - name: Restore the ESLint cache
@@ -301,6 +306,9 @@ jobs:
         uses: millionco/react-doctor@695e46eee203a5d1855020191aa7e9c010a1250e # v2.4.0
         with:
           version: '0.9.12'
+          # `*` covers the discovered workspace projects; the portal app is not auto-discovered.
+          project: '*,apps/frontend/portal'
+          blocking: error
           commit-status: 'false'
 
   security:
@@ -493,7 +501,7 @@ jobs:
               ['catalogue', process.env.CATALOGUE, true],
               ['ui-package', process.env.UI_PACKAGE, true],
               ['security', process.env.SECURITY, true],
-              ['react-doctor', process.env.REACT_DOCTOR, false],
+              ['react-doctor', process.env.REACT_DOCTOR, true],
               ['osv', process.env.OSV, false],
               ['sonar', process.env.SONAR, sonarRequired],
             ];
@@ -636,7 +644,8 @@ jobs:
             "a11y:${A11Y}" \
             "catalogue:${CATALOGUE}" \
             "ui-package:${UI_PACKAGE}" \
-            "security:${SECURITY}"; do
+            "security:${SECURITY}" \
+            "react-doctor:${REACT_DOCTOR}"; do
             name="${entry%%:*}"
             result="${entry#*:}"
             echo "${name}: ${result}"
@@ -644,11 +653,9 @@ jobs:
               failure|cancelled) failed=1 ;;
             esac
           done
-          # React Doctor, OSV and Sonar are advisory: they are reported but only Sonar with
+          # OSV and Sonar are advisory: they are reported but only Sonar with
           # SONAR_REQUIRED=true can block a merge.
-          for entry in \
-            "react-doctor:${REACT_DOCTOR}" \
-            "osv:${OSV}"; do
+          for entry in "osv:${OSV}"; do
             name="${entry%%:*}"
             result="${entry#*:}"
             echo "${name}: ${result} (advisory)"

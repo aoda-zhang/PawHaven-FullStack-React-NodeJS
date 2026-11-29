@@ -16,7 +16,10 @@
 const { existsSync, readFileSync, readdirSync, statSync } = require('node:fs');
 const { join, relative, resolve, sep } = require('node:path');
 
-const repoRoot = resolve(__dirname, '..', '..', '..');
+const defaultRepoRoot = resolve(__dirname, '..', '..', '..');
+const repoRoot = process.env.TOKEN_CHECK_ROOT
+  ? resolve(process.env.TOKEN_CHECK_ROOT)
+  : defaultRepoRoot;
 
 // The token sources. Every path must exist: a token source that moved is a
 // gate that no longer guards anything.
@@ -52,6 +55,60 @@ const SKIP_DIRS = new Set([
   '.git',
 ]);
 
+// Named CSS colours a colour utility must not hard-code inside an arbitrary value. `transparent`
+// is included because it is still a raw colour choice; hex colours are covered by
+// `arbitrary-hex-color`, and values such as `bg-[url(...)]` or `bg-[var(...)]` never match.
+const NAMED_COLORS = [
+  'transparent',
+  'black',
+  'white',
+  'red',
+  'green',
+  'blue',
+  'yellow',
+  'orange',
+  'purple',
+  'pink',
+  'gray',
+  'grey',
+  'brown',
+  'cyan',
+  'magenta',
+  'lime',
+  'navy',
+  'teal',
+  'olive',
+  'maroon',
+  'silver',
+  'gold',
+  'indigo',
+  'violet',
+  'beige',
+  'ivory',
+  'khaki',
+  'coral',
+  'salmon',
+  'orchid',
+  'plum',
+  'tan',
+  'azure',
+  'aqua',
+  'fuchsia',
+  'goldenrod',
+  'turquoise',
+  'lavender',
+  'crimson',
+  'chocolate',
+  'chartreuse',
+];
+const COLOR_UTILITIES =
+  'text|bg|border|ring|outline|shadow|fill|stroke|from|via|to|decoration|placeholder|divide|accent|caret';
+const arbitraryNamedColor = (flags = '') =>
+  new RegExp(
+    `\\b(?:${COLOR_UTILITIES})-\\[(?:${NAMED_COLORS.join('|')})\\]`,
+    flags,
+  );
+
 const CSS_RULES = [
   {
     id: 'raw-hex',
@@ -62,6 +119,17 @@ const CSS_RULES = [
     id: 'px-arbitrary',
     pattern: /-\[[0-9]*\.?[0-9]+px\]/,
     message: 'px in an arbitrary value — use a design token or rem',
+  },
+  {
+    id: 'arbitrary-rem',
+    pattern: /-\[[0-9]*\.?[0-9]+(?:rem|em)\]/,
+    message: 'rem/em in an arbitrary value — use a design token',
+  },
+  {
+    id: 'arbitrary-named-color',
+    pattern: arbitraryNamedColor(),
+    message:
+      'named CSS colour in an arbitrary value — use a semantic design token',
   },
   {
     id: 'palette-name',
@@ -266,6 +334,17 @@ const SOURCE_RULES = [
     id: 'px-arbitrary',
     pattern: /-\[[0-9]*\.?[0-9]+px\]/g,
     message: 'px in an arbitrary value — use a design token or rem',
+  },
+  {
+    id: 'arbitrary-rem',
+    pattern: /-\[[0-9]*\.?[0-9]+(?:rem|em)\]/g,
+    message: 'rem/em in an arbitrary value — use a design token',
+  },
+  {
+    id: 'arbitrary-named-color',
+    pattern: arbitraryNamedColor('g'),
+    message:
+      'named CSS colour in an arbitrary value — use a semantic design token',
   },
   {
     id: 'var-bypass',
