@@ -7,7 +7,6 @@
       "type": "rspack",
       "options": { "configPath": "rspack.config.mjs" }
     },
-    "bundleDependencies": true,
     "watchAssets": true,
     "assets": [
       {
