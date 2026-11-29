@@ -121,10 +121,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          url="$(vercel deploy --prebuilt --prod)"
-          echo "url=${url}" >>"${GITHUB_OUTPUT}"
-          {
-            echo "### ${{ inputs.service }} production"
-            echo
-            echo "${url}"
-          } >>"${GITHUB_STEP_SUMMARY}"
+          stderr_file="$(mktemp)"
+          trap 'rm -f "${stderr_file}"' EXIT
+          if url="$(vercel deploy --prebuilt --prod 2>"${stderr_file}")"; then
+            echo "::add-mask::${url}"
+            echo "url=${url}" >>"${GITHUB_OUTPUT}"
+            {
+              echo "### ${{ inputs.service }} production"
+              echo
+              echo "Deployed ${{ inputs.service }} to production."
+            } >>"${GITHUB_STEP_SUMMARY}"
+          else
+            echo "::error::Vercel deploy failed for ${{ inputs.service }}."
+            tail -n 50 "${stderr_file}" |
+              sed -E 's#https?://[A-Za-z0-9._-]+\.vercel\.app#<redacted>#g; s#https://vercel\.com/[^[:space:]]*#<redacted>#g'
+            exit 1
+          fi
