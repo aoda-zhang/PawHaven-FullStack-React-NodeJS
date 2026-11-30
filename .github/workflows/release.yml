@@ -1,23 +1,21 @@
 name: Release
-run-name: Release-${{ inputs.service }}
+run-name: Release-${{ inputs.target }}
 
-# One manual production entry point. The build jobs produce the deploy artifact and the deploy
-# workflows publish it directly to production after the `prod` environment approval; there is no
-# preview deployment and no promotion step.
+# One production release entry point. Target-specific steps live in local composite actions.
 on:
   workflow_dispatch:
     inputs:
-      service:
-        description: 'Service to release to production'
+      target:
+        description: 'Application to release'
         required: true
         type: choice
         default: gateway
         options:
+          - portal
           - gateway
           - core-service
           - auth-service
           - document-service
-          - portal
 
 permissions:
   contents: read
@@ -36,37 +34,12 @@ jobs:
             exit 1
           fi
 
-  build-vercel:
-    name: Build ${{ inputs.service }}
-    needs: [precheck]
-    if: inputs.service != 'portal'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Build for Vercel
-        uses: ./.github/actions/build-vercel
-        with:
-          service: ${{ inputs.service }}
-          vercelToken: ${{ secrets.VERCEL_TOKEN }}
-          vercelOrgId: ${{ secrets.VERCEL_ORG_ID }}
-          projectGateway: ${{ secrets.VERCEL_PROJECT_ID_GATEWAY }}
-          projectCore: ${{ secrets.VERCEL_PROJECT_ID_CORE_SERVICE }}
-          projectAuth: ${{ secrets.VERCEL_PROJECT_ID_AUTH_SERVICE }}
-          projectDocument: ${{ secrets.VERCEL_PROJECT_ID_DOCUMENT_SERVICE }}
-
-  build-cloudflare:
+  build-portal:
     name: Build portal
+    if: ${{ inputs.target == 'portal' }}
     needs: [precheck]
-    if: inputs.service == 'portal'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,23 +47,52 @@ jobs:
       - name: Build for Cloudflare Pages
         uses: ./.github/actions/build-cloudflare
         with:
-          service: ${{ inputs.service }}
+          service: portal
           appEnv: prod
           version: ${{ github.sha }}
           apiBaseUrl: ${{ vars.PAWHAVEN_PORTAL_API_BASE_URL }}
 
-  vercel:
-    name: Release ${{ inputs.service }} to Vercel production
-    needs: [precheck, build-vercel]
-    if: inputs.service != 'portal'
-    uses: ./.github/workflows/deploy-vercel.yml
-    with:
-      service: ${{ inputs.service }}
-    secrets: inherit
-
-  cloudflare:
+  release-portal:
     name: Release portal to Cloudflare Pages production
-    needs: [precheck, build-cloudflare]
-    if: inputs.service == 'portal'
-    uses: ./.github/workflows/deploy-cloudflare.yml
-    secrets: inherit
+    if: ${{ inputs.target == 'portal' }}
+    needs: [precheck, build-portal]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: prod
+    concurrency:
+      group: cloudflare-prod-pawhaven-portal
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Release portal
+        uses: ./.github/actions/release-portal
+        with:
+          cloudflareApiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflareAccountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  release-backend:
+    name: Release ${{ inputs.target }} to Vercel production
+    if: ${{ inputs.target != 'portal' }}
+    needs: [precheck]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: prod
+    concurrency:
+      group: vercel-prod-${{ inputs.target }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Release backend service
+        uses: ./.github/actions/release-backend
+        with:
+          service: ${{ inputs.target }}
+          vercelOrgId: ${{ secrets.VERCEL_ORG_ID }}
+          vercelToken: ${{ secrets.VERCEL_TOKEN }}
+          gatewayProjectId: ${{ secrets.VERCEL_PROJECT_ID_GATEWAY }}
+          coreServiceProjectId: ${{ secrets.VERCEL_PROJECT_ID_CORE_SERVICE }}
+          authServiceProjectId: ${{ secrets.VERCEL_PROJECT_ID_AUTH_SERVICE }}
+          documentServiceProjectId: ${{ secrets.VERCEL_PROJECT_ID_DOCUMENT_SERVICE }}

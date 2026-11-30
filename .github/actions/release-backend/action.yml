@@ -1,34 +1,28 @@
-# Build stage for a Vercel service. The prebuilt output is wrapped in a tar archive before upload
-# so pnpm's symlinks and executable file modes survive the GitHub Actions artifact handoff.
-name: Build for Vercel
-description: Build a service with `vercel build` and upload a symlink-safe prebuilt artifact as vercel-build-<service>.
+name: Release backend service
+description: Typecheck, build, and deploy one backend service to Vercel without artifact handoff.
 
 inputs:
   service:
-    description: 'Workspace package to build: gateway, core-service, auth-service or document-service.'
-    required: true
-  vercelToken:
-    description: 'Vercel API token.'
+    description: Backend workspace service to release.
     required: true
   vercelOrgId:
-    description: 'Vercel organisation ID.'
-    required: true
-  projectGateway:
-    description: 'Vercel project ID for gateway.'
-    required: true
-  projectCore:
-    description: 'Vercel project ID for core-service.'
-    required: true
-  projectAuth:
-    description: 'Vercel project ID for auth-service.'
-    required: true
-  projectDocument:
-    description: 'Vercel project ID for document-service.'
-    required: true
-  artifactRetentionDays:
-    description: 'Days the build artifact is kept.'
+    description: Vercel organization ID.
     required: false
-    default: '7'
+  vercelToken:
+    description: Vercel API token.
+    required: false
+  gatewayProjectId:
+    description: Vercel project ID for gateway.
+    required: false
+  coreServiceProjectId:
+    description: Vercel project ID for core-service.
+    required: false
+  authServiceProjectId:
+    description: Vercel project ID for auth-service.
+    required: false
+  documentServiceProjectId:
+    description: Vercel project ID for document-service.
+    required: false
 
 runs:
   using: composite
@@ -49,10 +43,10 @@ runs:
       shell: bash
       env:
         SERVICE: ${{ inputs.service }}
-        PROJECT_GATEWAY: ${{ inputs.projectGateway }}
-        PROJECT_CORE: ${{ inputs.projectCore }}
-        PROJECT_AUTH: ${{ inputs.projectAuth }}
-        PROJECT_DOCUMENT: ${{ inputs.projectDocument }}
+        PROJECT_GATEWAY: ${{ inputs.gatewayProjectId }}
+        PROJECT_CORE: ${{ inputs.coreServiceProjectId }}
+        PROJECT_AUTH: ${{ inputs.authServiceProjectId }}
+        PROJECT_DOCUMENT: ${{ inputs.documentServiceProjectId }}
         ORG: ${{ inputs.vercelOrgId }}
         TOKEN: ${{ inputs.vercelToken }}
       run: |
@@ -97,15 +91,9 @@ runs:
         echo "${HOME}/.vercel-cli/bin" >>"${GITHUB_PATH}"
         "${HOME}/.vercel-cli/bin/vercel" --version
 
-    - name: Pull the production settings
+    - name: Pull production settings
       shell: bash
       run: vercel pull --yes --environment=production
-
-    # `--standalone` inlines workspace deps into `.vercel/output`, so no repo checkout is needed;
-    # `--prod` builds against the production environment the pull above downloaded.
-    - name: Build for production
-      shell: bash
-      run: vercel build --standalone --prod
 
     - name: Typecheck the service
       shell: bash
@@ -116,19 +104,21 @@ runs:
         pnpm_config_verify_deps_before_run=false \
           pnpm exec turbo run typecheck --filter="@pawhaven/${SERVICE}..."
 
-    # Keep the Vercel output in a tar archive: a normal directory upload is expanded into a ZIP
-    # that does not preserve the symlink layout used by pnpm's isolated node_modules.
-    - name: Package the Vercel build
+    - name: Build for production
       shell: bash
+      run: vercel build --standalone --prod
+
+    - name: Deploy to Vercel production
+      id: deploy
+      shell: bash
+      env:
+        SERVICE: ${{ inputs.service }}
       run: |
         set -euo pipefail
-        tar -czf vercel-build.tar.gz -C .vercel output project.json
-
-    - name: Upload the Vercel build
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-      with:
-        name: vercel-build-${{ inputs.service }}
-        path: vercel-build.tar.gz
-        retention-days: ${{ inputs.artifactRetentionDays }}
-        if-no-files-found: error
-        overwrite: true
+        url="$(vercel deploy --prebuilt --prod)"
+        echo "url=${url}" >>"${GITHUB_OUTPUT}"
+        {
+          echo "### ${SERVICE} production"
+          echo
+          echo "${url}"
+        } >>"${GITHUB_STEP_SUMMARY}"

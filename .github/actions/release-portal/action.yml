@@ -1,0 +1,104 @@
+name: Release portal
+description: Download the portal build artifact and deploy it to Cloudflare Pages production.
+
+inputs:
+  cloudflareApiToken:
+    description: Cloudflare API token.
+    required: false
+  cloudflareAccountId:
+    description: Cloudflare account ID.
+    required: false
+  project:
+    description: Cloudflare Pages project name.
+    required: false
+    default: pawhaven-portal
+
+runs:
+  using: composite
+  steps:
+    - name: Verify the Cloudflare credentials
+      shell: bash
+      env:
+        CF_TOKEN: ${{ inputs.cloudflareApiToken }}
+        CF_ACCOUNT: ${{ inputs.cloudflareAccountId }}
+      run: |
+        set -euo pipefail
+        missing=""
+        if [ -z "${CF_TOKEN}" ]; then missing="${missing} CLOUDFLARE_API_TOKEN"; fi
+        if [ -z "${CF_ACCOUNT}" ]; then missing="${missing} CLOUDFLARE_ACCOUNT_ID"; fi
+        if [ -n "${missing}" ]; then
+          echo "::error::Missing repository secrets:${missing}."
+          exit 1
+        fi
+
+    - name: Verify the Pages production branch
+      shell: bash
+      env:
+        CF_TOKEN: ${{ inputs.cloudflareApiToken }}
+        CF_ACCOUNT: ${{ inputs.cloudflareAccountId }}
+        PROJECT: ${{ inputs.project }}
+      run: |
+        set -euo pipefail
+        if ! response="$(curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsS \
+          "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/pages/projects/${PROJECT}" \
+          --header "Authorization: Bearer ${CF_TOKEN}")"; then
+          echo "::error::Could not read the Cloudflare Pages project ${PROJECT}; the deploy cannot confirm which branch is production."
+          exit 1
+        fi
+        branch="$(jq -r '.result.production_branch // empty' <<<"${response}" 2>/dev/null)" || branch=""
+        if [ "${branch}" != "main" ]; then
+          echo "::error::Cloudflare Pages project ${PROJECT} uses '${branch:-<empty>}' as its production branch, not 'main'; the deploy would target the wrong branch."
+          exit 1
+        fi
+
+    - name: Download the portal build
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      with:
+        name: portal-build
+        path: build
+
+    - name: Prepare the Wrangler workspace
+      shell: bash
+      run: mkdir -p "${RUNNER_TEMP}/wrangler"
+
+    - name: Deploy to Cloudflare Pages production
+      id: deploy
+      uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+      env:
+        WRANGLER_SEND_METRICS: false
+      with:
+        apiToken: ${{ inputs.cloudflareApiToken }}
+        accountId: ${{ inputs.cloudflareAccountId }}
+        wranglerVersion: '4.168.0'
+        packageManager: npm
+        workingDirectory: ${{ runner.temp }}/wrangler
+        command: pages deploy ${{ github.workspace }}/build --project-name=${{ inputs.project }} --branch main --commit-hash=${{ github.sha }}
+
+    - name: Record the production deployment
+      shell: bash
+      env:
+        URL: ${{ steps.deploy.outputs.deployment-url }}
+        ALIAS: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
+        ENVIRONMENT: ${{ steps.deploy.outputs.pages-environment }}
+        COMMIT_SHA: ${{ github.sha }}
+      run: |
+        set -euo pipefail
+        if [ -z "${URL}" ]; then
+          echo "::error::wrangler-action reported no deployment-url for the portal production deployment."
+          exit 1
+        fi
+        if [ -n "${ENVIRONMENT}" ] && [ "${ENVIRONMENT}" != "production" ]; then
+          echo "::error::The portal production deployment reported Pages environment '${ENVIRONMENT}', not 'production'."
+          exit 1
+        fi
+        {
+          echo "### portal production"
+          echo
+          echo "Commit \`${COMMIT_SHA}\`"
+          echo
+          echo "${URL}"
+          if [ -n "${ALIAS}" ]; then
+            echo
+            echo "Alias: ${ALIAS}"
+          fi
+        } >>"${GITHUB_STEP_SUMMARY}"
