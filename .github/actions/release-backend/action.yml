@@ -7,22 +7,22 @@ inputs:
     required: true
   vercelOrgId:
     description: Vercel organization ID.
-    required: true
+    required: false
   vercelToken:
     description: Vercel API token.
-    required: true
+    required: false
   gatewayProjectId:
     description: Vercel project ID for gateway.
-    required: true
+    required: false
   coreServiceProjectId:
     description: Vercel project ID for core-service.
-    required: true
+    required: false
   authServiceProjectId:
     description: Vercel project ID for auth-service.
-    required: true
+    required: false
   documentServiceProjectId:
     description: Vercel project ID for document-service.
-    required: true
+    required: false
 
 runs:
   using: composite
