@@ -10,7 +10,6 @@ import {
   ApiResponseEnvelope,
   HeroStats,
   HomeData,
-  PublicAnimalStatusValues,
 } from '@pawhaven/shared/types';
 import { PrismaClient } from '@prismaClient/index.js';
 
@@ -36,10 +35,7 @@ export class HomeService {
     const [totalRescues, adoptedRescues, adoptedPets, totalVolunteers] =
       await Promise.all([
         this.prisma.animalReports.count({
-          where: {
-            deletedAt: { isSet: false },
-            animalStatus: { in: [...PublicAnimalStatusValues] },
-          },
+          where: { deletedAt: { isSet: false } },
         }),
         this.prisma.animalReports.count({
           where: {
