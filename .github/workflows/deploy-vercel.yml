@@ -105,16 +105,60 @@ jobs:
           echo "${HOME}/.vercel-cli/bin" >>"${GITHUB_PATH}"
           "${HOME}/.vercel-cli/bin/vercel" --version
 
-      # The artifact holds `.vercel/output` and `.vercel/project.json` at its root, so downloading it
-      # into `.vercel` restores the prebuilt deployment `vercel deploy --prebuilt` expects.
+      # The tar archive preserves symlinks in Vercel's pnpm-based function output.
       - name: Download the Vercel build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: vercel-build-${{ inputs.service }}
-          path: .vercel
+          path: vercel-artifact
+
+      - name: Restore the Vercel build
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .vercel
+          tar -xzf vercel-artifact/vercel-build.tar.gz -C .vercel
 
       - name: Link the project
         run: vercel pull --yes --environment=production
+
+      - name: Verify the Gateway runtime artifact
+        if: ${{ inputs.service == 'gateway' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          function_dir=".vercel/output/functions/index.func"
+          config_file="${function_dir}/.vc-config.json"
+
+          if [ ! -f "${config_file}" ]; then
+            echo "::error::Vercel Gateway function config is missing: ${config_file}"
+            exit 1
+          fi
+
+          handler="$(node -e "process.stdout.write(require('./${config_file}').handler)")"
+          handler_file="${function_dir}/${handler}"
+          if [ ! -f "${handler_file}" ]; then
+            echo "::error::Vercel Gateway handler is missing: ${handler_file}"
+            exit 1
+          fi
+
+          log_file="$(mktemp)"
+          set +e
+          timeout --signal=TERM --kill-after=5s 20s \
+            env NODE_ENV=uat PORT=3000 node "${handler_file}" >"${log_file}" 2>&1
+          status=$?
+          set -e
+          cat "${log_file}"
+
+          if ! grep -q "Nest application successfully started" "${log_file}"; then
+            echo "::error::Gateway did not complete Nest bootstrap from the downloaded Vercel artifact."
+            exit 1
+          fi
+
+          if [ "${status}" -ne 124 ] && [ "${status}" -ne 143 ]; then
+            echo "::error::Gateway smoke test exited unexpectedly with status ${status}."
+            exit 1
+          fi
 
       - name: Deploy production
         id: deploy
