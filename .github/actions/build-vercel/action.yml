@@ -116,6 +116,12 @@ runs:
         pnpm_config_verify_deps_before_run=false \
           pnpm exec turbo run typecheck --filter="@pawhaven/${SERVICE}..."
 
+    # Validate the raw Vercel output before crossing the GitHub artifact boundary.
+    - name: Smoke test the generated Gateway function
+      if: ${{ inputs.service == 'gateway' }}
+      shell: bash
+      run: bash scripts/smoke-test-vercel-function.sh .vercel/output/functions/index.func
+
     # Keep the Vercel output in a tar archive: a normal directory upload is expanded into a ZIP
     # that does not preserve the symlink layout used by pnpm's isolated node_modules.
     - name: Package the Vercel build
