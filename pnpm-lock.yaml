@@ -821,9 +821,6 @@ importers:
       '@pawhaven/tsconfig':
         specifier: workspace:*
         version: link:../../../libs/tsconfig
-      '@rspack/core':
-        specifier: ^2.2.3
-        version: 2.3.4(@swc/helpers@0.5.24)
       '@swc/core':
         specifier: ^1.16.2
         version: 1.16.22(@swc/helpers@0.5.24)
@@ -860,16 +857,10 @@ importers:
       supertest:
         specifier: ^7.1.4
         version: 7.3.2(supports-color@8.1.1)
-      ts-loader:
-        specifier: ^9.5.4
-        version: 9.6.2(typescript@5.9.3)(webpack@5.113.0(@swc/core@1.16.22(@swc/helpers@0.5.24))(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.33))
       ts-node:
         specifier: ^10.9.2
         version: 10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.13.3)(typescript@5.9.3)
       tsconfig-paths:
-        specifier: ^4.2.0
-        version: 4.2.0
-      tsconfig-paths-webpack-plugin:
         specifier: ^4.2.0
         version: 4.2.0
       typescript:
@@ -881,9 +872,6 @@ importers:
       vitest:
         specifier: ^4.1.11
         version: 4.1.11(@types/node@24.13.3)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@7.3.6(@types/node@24.13.3))
-      webpack-node-externals:
-        specifier: ^3.0.0
-        version: 3.0.0
 
   apps/frontend/portal:
     dependencies:
