@@ -160,6 +160,12 @@ jobs:
             exit 1
           fi
 
+      # Run the same test after the artifact handoff; this catches lost symlinks before release.
+      - name: Verify the downloaded Gateway function
+        if: ${{ inputs.service == 'gateway' }}
+        shell: bash
+        run: bash scripts/smoke-test-vercel-function.sh .vercel/output/functions/index.func
+
       - name: Deploy production
         id: deploy
         shell: bash
