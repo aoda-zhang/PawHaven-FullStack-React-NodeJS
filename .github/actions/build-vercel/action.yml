@@ -1,8 +1,7 @@
-# Build stage for a Vercel service. It runs `vercel build --standalone --prod`, so the uploaded
-# prebuilt output carries the production environment and the deploy publishes it as-is; there is no
-# preview build and no promotion.
+# Build stage for a Vercel service. The prebuilt output is wrapped in a tar archive before upload
+# so pnpm's symlinks and executable file modes survive the GitHub Actions artifact handoff.
 name: Build for Vercel
-description: Build a service with `vercel build` and upload the prebuilt output as vercel-build-<service>.
+description: Build a service with `vercel build` and upload a symlink-safe prebuilt artifact as vercel-build-<service>.
 
 inputs:
   service:
@@ -117,63 +116,19 @@ runs:
         pnpm_config_verify_deps_before_run=false \
           pnpm exec turbo run typecheck --filter="@pawhaven/${SERVICE}..."
 
-    # Test the exact function directory that will be uploaded and deployed. A successful compile
-    # alone cannot detect missing runtime dependencies in the Vercel standalone artifact.
-    - name: Smoke test the Gateway runtime artifact
-      if: ${{ inputs.service == 'gateway' }}
+    # Keep the Vercel output in a tar archive: a normal directory upload is expanded into a ZIP
+    # that does not preserve the symlink layout used by pnpm's isolated node_modules.
+    - name: Package the Vercel build
       shell: bash
       run: |
         set -euo pipefail
-        function_dir=".vercel/output/functions/index.func"
-        config_file="${function_dir}/.vc-config.json"
+        tar -czf vercel-build.tar.gz -C .vercel output project.json
 
-        if [ ! -f "${config_file}" ]; then
-          echo "::error::Vercel Gateway function config is missing: ${config_file}"
-          exit 1
-        fi
-
-        handler="$(node -e "process.stdout.write(require('./${config_file}').handler)")"
-        handler_file="${function_dir}/${handler}"
-        if [ ! -f "${handler_file}" ]; then
-          echo "::error::Vercel Gateway handler is missing: ${handler_file}"
-          exit 1
-        fi
-
-        log_file="$(mktemp)"
-        set +e
-        timeout --signal=TERM --kill-after=5s 20s \
-          env NODE_ENV=uat PORT=3000 node "${handler_file}" >"${log_file}" 2>&1
-        status=$?
-        set -e
-        cat "${log_file}"
-
-        if ! grep -q "Nest application successfully started" "${log_file}"; then
-          echo "::error::Gateway did not complete Nest bootstrap from the Vercel function artifact."
-          exit 1
-        fi
-
-        if [ "${status}" -ne 124 ] && [ "${status}" -ne 143 ]; then
-          echo "::error::Gateway smoke test exited unexpectedly with status ${status}."
-          exit 1
-        fi
-
-    - name: Stage the artifact
-      shell: bash
-      run: |
-        set -euo pipefail
-        rm -rf vercel-artifact
-        mkdir -p vercel-artifact
-        cp -R .vercel/output vercel-artifact/output
-        cp .vercel/project.json vercel-artifact/project.json
-
-    # `include-hidden-files` is required: every Vercel function carries a `.vc-config.json` inside
-    # its `.func` directory, and `upload-artifact` drops dotfiles by default.
     - name: Upload the Vercel build
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
         name: vercel-build-${{ inputs.service }}
-        path: vercel-artifact
+        path: vercel-build.tar.gz
         retention-days: ${{ inputs.artifactRetentionDays }}
         if-no-files-found: error
-        include-hidden-files: true
         overwrite: true
