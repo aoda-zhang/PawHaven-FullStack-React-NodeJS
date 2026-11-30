@@ -1,10 +1,7 @@
 name: Release portal
-description: Build the portal, preserve its artifact handoff, and deploy it to Cloudflare Pages production.
+description: Download the portal build artifact and deploy it to Cloudflare Pages production.
 
 inputs:
-  apiBaseUrl:
-    description: Portal API base URL used by the production build.
-    required: true
   cloudflareApiToken:
     description: Cloudflare API token.
     required: false
@@ -19,14 +16,6 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Build the portal
-      uses: ./.github/actions/build-cloudflare
-      with:
-        service: portal
-        appEnv: prod
-        version: ${{ github.sha }}
-        apiBaseUrl: ${{ inputs.apiBaseUrl }}
-
     - name: Verify the Cloudflare credentials
       shell: bash
       env:
