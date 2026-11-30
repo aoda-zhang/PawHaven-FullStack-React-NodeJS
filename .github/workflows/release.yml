@@ -1,7 +1,7 @@
 name: Release
 run-name: Release-${{ inputs.target }}
 
-# One manual production release workflow for the portal and backend services.
+# One production release workflow for the portal and backend services.
 on:
   workflow_dispatch:
     inputs:
@@ -21,14 +21,9 @@ permissions:
   contents: read
 
 jobs:
-  release:
-    name: Release ${{ inputs.target }} to production
+  precheck:
+    name: Check the release request
     runs-on: ubuntu-latest
-    timeout-minutes: 35
-    environment: prod
-    concurrency:
-      group: production-${{ inputs.target }}
-      cancel-in-progress: false
     steps:
       - name: Verify the dispatching branch
         shell: bash
@@ -39,6 +34,42 @@ jobs:
             exit 1
           fi
 
+  build-portal:
+    name: Build portal
+    if: ${{ inputs.target == 'portal' }}
+    needs: [precheck]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build for Cloudflare Pages
+        uses: ./.github/actions/build-cloudflare
+        with:
+          service: portal
+          appEnv: prod
+          version: ${{ github.sha }}
+          apiBaseUrl: ${{ vars.PAWHAVEN_PORTAL_API_BASE_URL }}
+
+  deploy-portal:
+    name: Release portal to Cloudflare Pages production
+    if: ${{ inputs.target == 'portal' }}
+    needs: [precheck, build-portal]
+    uses: ./.github/workflows/deploy-cloudflare.yml
+    secrets: inherit
+
+  release-backend:
+    name: Build and release ${{ inputs.target }} to Vercel
+    if: ${{ inputs.target != 'portal' }}
+    needs: [precheck]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: prod
+    concurrency:
+      group: vercel-prod-${{ inputs.target }}
+      cancel-in-progress: false
+    steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -54,114 +85,82 @@ jobs:
             turbo-${{ inputs.target }}-${{ hashFiles('pnpm-lock.yaml') }}-
             turbo-${{ inputs.target }}-
 
-      # Keep target-specific operations inside this single step. The Actions pipeline therefore
-      # contains no skipped backend steps when portal is selected (and vice versa).
-      - name: Build and release selected target
+      - name: Resolve the Vercel project
         shell: bash
         env:
-          TARGET: ${{ inputs.target }}
-          SHA: ${{ github.sha }}
-          API_BASE_URL: ${{ vars.PAWHAVEN_PORTAL_API_BASE_URL }}
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          SERVICE: ${{ inputs.target }}
           PROJECT_GATEWAY: ${{ secrets.VERCEL_PROJECT_ID_GATEWAY }}
           PROJECT_CORE: ${{ secrets.VERCEL_PROJECT_ID_CORE_SERVICE }}
           PROJECT_AUTH: ${{ secrets.VERCEL_PROJECT_ID_AUTH_SERVICE }}
           PROJECT_DOCUMENT: ${{ secrets.VERCEL_PROJECT_ID_DOCUMENT_SERVICE }}
+          ORG: ${{ secrets.VERCEL_ORG_ID }}
+          TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           set -euo pipefail
-
-          case "${TARGET}" in
-            portal)
-              missing=""
-              if [ -z "${CF_TOKEN}" ]; then missing="${missing} CLOUDFLARE_API_TOKEN"; fi
-              if [ -z "${CF_ACCOUNT}" ]; then missing="${missing} CLOUDFLARE_ACCOUNT_ID"; fi
-              if [ -z "${API_BASE_URL}" ]; then missing="${missing} PAWHAVEN_PORTAL_API_BASE_URL"; fi
-              if [ -n "${missing}" ]; then
-                echo "::error::Missing release configuration:${missing}."
-                exit 1
-              fi
-
-              case "${API_BASE_URL}" in
-                http://* | https://*) ;;
-                *) echo "::error::PAWHAVEN_PORTAL_API_BASE_URL must start with http:// or https://."; exit 1 ;;
-              esac
-
-              # Confirm this Pages project still publishes main to production.
-              if ! response="$(curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsS \
-                "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/pages/projects/pawhaven-portal" \
-                --header "Authorization: Bearer ${CF_TOKEN}")"; then
-                echo "::error::Could not read the Cloudflare Pages project; refusing to deploy."
-                exit 1
-              fi
-              branch="$(jq -r '.result.production_branch // empty' <<<"${response}" 2>/dev/null)" || branch=""
-              if [ "${branch}" != "main" ]; then
-                echo "::error::Cloudflare Pages production branch is '${branch:-<empty>}', not main."
-                exit 1
-              fi
-
-              cat >apps/frontend/portal/.env.production <<EOF
-          PAWHAVEN_PORTAL_APP_ENV=prod
-          PAWHAVEN_PORTAL_VERSION=${SHA}
-          PAWHAVEN_PORTAL_API_BASE_URL=${API_BASE_URL}
-          EOF
-
-              TURBO_FORCE=true pnpm --filter @pawhaven/portal run turbo:build
-              pnpm_config_verify_deps_before_run=false pnpm exec turbo run typecheck --filter="@pawhaven/portal..."
-
-              export CLOUDFLARE_API_TOKEN="${CF_TOKEN}"
-              export CLOUDFLARE_ACCOUNT_ID="${CF_ACCOUNT}"
-              deploy_output="$(npx --yes wrangler@4.168.0 pages deploy apps/frontend/portal/build \
-                --project-name=pawhaven-portal --branch=main --commit-hash="${SHA}")"
-              echo "${deploy_output}"
-              {
-                echo "### portal production"
-                echo
-                echo "Commit `${SHA}`"
-                echo
-                echo "```text"
-                echo "${deploy_output}"
-                echo "```"
-              } >>"${GITHUB_STEP_SUMMARY}"
-              ;;
-
-            gateway | core-service | auth-service | document-service)
-              case "${TARGET}" in
-                gateway) project="${PROJECT_GATEWAY}" ;;
-                core-service) project="${PROJECT_CORE}" ;;
-                auth-service) project="${PROJECT_AUTH}" ;;
-                document-service) project="${PROJECT_DOCUMENT}" ;;
-              esac
-
-              missing=""
-              if [ -z "${VERCEL_ORG_ID}" ]; then missing="${missing} VERCEL_ORG_ID"; fi
-              if [ -z "${VERCEL_TOKEN}" ]; then missing="${missing} VERCEL_TOKEN"; fi
-              if [ -z "${project}" ]; then missing="${missing} VERCEL_PROJECT_ID (${TARGET})"; fi
-              if [ -n "${missing}" ]; then
-                echo "::error::Missing release configuration:${missing}."
-                exit 1
-              fi
-
-              export VERCEL_PROJECT_ID="${project}"
-              mkdir -p "${HOME}/.vercel-cli"
-              npm install --global --prefix "${HOME}/.vercel-cli" vercel@67.0.0
-              export PATH="${HOME}/.vercel-cli/bin:${PATH}"
-              vercel --version
-
-              vercel pull --yes --environment=production --token="${VERCEL_TOKEN}"
-              pnpm_config_verify_deps_before_run=false \
-                pnpm exec turbo run typecheck --filter="@pawhaven/${TARGET}..."
-              vercel build --standalone --prod --token="${VERCEL_TOKEN}"
-              url="$(vercel deploy --prebuilt --prod --token="${VERCEL_TOKEN}")"
-              echo "### ${TARGET} production" >>"${GITHUB_STEP_SUMMARY}"
-              echo >>"${GITHUB_STEP_SUMMARY}"
-              echo "${url}" >>"${GITHUB_STEP_SUMMARY}"
-              ;;
-
-            *)
-              echo "::error::Unsupported release target: ${TARGET}."
-              exit 1
-              ;;
+          case "${SERVICE}" in
+            gateway) project="${PROJECT_GATEWAY}" ;;
+            core-service) project="${PROJECT_CORE}" ;;
+            auth-service) project="${PROJECT_AUTH}" ;;
+            document-service) project="${PROJECT_DOCUMENT}" ;;
+            *) echo "::error::No Vercel project mapped for ${SERVICE}."; exit 1 ;;
           esac
+          missing=""
+          if [ -z "${ORG}" ]; then missing="${missing} VERCEL_ORG_ID"; fi
+          if [ -z "${TOKEN}" ]; then missing="${missing} VERCEL_TOKEN"; fi
+          if [ -z "${project}" ]; then missing="${missing} VERCEL_PROJECT_ID (${SERVICE})"; fi
+          if [ -n "${missing}" ]; then
+            echo "::error::Missing repository secrets:${missing}."
+            exit 1
+          fi
+          {
+            echo "VERCEL_ORG_ID=${ORG}"
+            echo "VERCEL_PROJECT_ID=${project}"
+            echo "VERCEL_TOKEN=${TOKEN}"
+          } >>"${GITHUB_ENV}"
+
+      - name: Restore the Vercel CLI
+        id: vercel-cli
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.vercel-cli
+          key: vercel-cli-67.0.0-${{ runner.os }}
+
+      - name: Install the Vercel CLI
+        if: ${{ steps.vercel-cli.outputs.cache-hit != 'true' }}
+        shell: bash
+        run: npm install --global --prefix "${HOME}/.vercel-cli" vercel@67.0.0
+
+      - name: Put the Vercel CLI on PATH
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "${HOME}/.vercel-cli/bin" >>"${GITHUB_PATH}"
+          "${HOME}/.vercel-cli/bin/vercel" --version
+
+      - name: Pull production settings
+        run: vercel pull --yes --environment=production
+
+      - name: Typecheck the service
+        shell: bash
+        env:
+          SERVICE: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          pnpm_config_verify_deps_before_run=false \
+            pnpm exec turbo run typecheck --filter="@pawhaven/${SERVICE}..."
+
+      - name: Build for production
+        run: vercel build --standalone --prod
+
+      - name: Deploy to Vercel production
+        id: deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="$(vercel deploy --prebuilt --prod)"
+          echo "url=${url}" >>"${GITHUB_OUTPUT}"
+          {
+            echo "### ${{ inputs.target }} production"
+            echo
+            echo "${url}"
+          } >>"${GITHUB_STEP_SUMMARY}"
