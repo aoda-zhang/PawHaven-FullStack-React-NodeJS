@@ -2,6 +2,7 @@ import { builtinModules, createRequire } from 'node:module';
 import path from 'node:path';
 
 import * as rspackApi from '@rspack/core';
+import nodeExternals from 'webpack-node-externals';
 
 const require = createRequire(import.meta.url);
 const SERVICE_ROOT = import.meta.dirname;
@@ -26,9 +27,6 @@ const LAZY_OPTIONAL_IMPORTS = [
   '@nestjs/microservices/microservices-module',
   '@nestjs/websockets/socket-module',
   '@nestjs/websockets/socket-module.js',
-  '@fastify/static',
-  '@grpc/grpc-js',
-  'amqplib',
   'class-validator',
   'class-transformer',
   'class-transformer/storage',
@@ -56,11 +54,12 @@ const externalizeNodeBuiltins = ({ request }, callback) => {
   const bare = request.startsWith('node:') ? request.slice(5) : request;
 
   return builtinModules.includes(bare)
-    ? callback(null, 'module ' + request)
+    ? callback(null, `module ${request}`)
     : callback();
 };
 
 export const externals = [
+  nodeExternals({ importType: 'module' }),
   externalizeNodeBuiltins,
   { '@prismaClient/index.js': 'module ./prisma/mongodb/client/index.js' },
 ];
