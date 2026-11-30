@@ -1,18 +1,12 @@
 name: Backend Release
-run-name: Backend Release-${{ inputs.target }}
 
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
       target:
         description: 'Backend service to release'
         required: true
-        type: choice
-        options:
-          - gateway
-          - core-service
-          - auth-service
-          - document-service
+        type: string
 
 permissions:
   contents: read
