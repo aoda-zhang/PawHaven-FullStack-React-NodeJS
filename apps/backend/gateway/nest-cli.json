@@ -4,9 +4,10 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "builder": {
-      "type": "rspack",
-      "options": { "configPath": "rspack.config.mjs" }
+      "type": "swc",
+      "options": {}
     },
+    "typeCheck": true,
     "watchAssets": true,
     "assets": [
       {
