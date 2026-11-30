@@ -1,0 +1,51 @@
+name: Backend Release
+run-name: Backend Release-${{ inputs.target }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Backend service to release'
+        required: true
+        type: choice
+        options:
+          - gateway
+          - core-service
+          - auth-service
+          - document-service
+
+permissions:
+  contents: read
+
+jobs:
+  release-backend:
+    name: Release ${{ inputs.target }} to Vercel production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: prod
+    concurrency:
+      group: vercel-prod-${{ inputs.target }}
+      cancel-in-progress: false
+    steps:
+      - name: Verify the dispatching branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
+            echo "::error::Releases run from main only; this run uses ${GITHUB_REF}."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Release backend service
+        uses: ./.github/actions/release-backend
+        with:
+          service: ${{ inputs.target }}
+          vercelOrgId: ${{ secrets.VERCEL_ORG_ID }}
+          vercelToken: ${{ secrets.VERCEL_TOKEN }}
+          gatewayProjectId: ${{ secrets.VERCEL_PROJECT_ID_GATEWAY }}
+          coreServiceProjectId: ${{ secrets.VERCEL_PROJECT_ID_CORE_SERVICE }}
+          authServiceProjectId: ${{ secrets.VERCEL_PROJECT_ID_AUTH_SERVICE }}
+          documentServiceProjectId: ${{ secrets.VERCEL_PROJECT_ID_DOCUMENT_SERVICE }}
