@@ -73,7 +73,7 @@ jobs:
             --header "Authorization: Bearer ${GH_TOKEN}" \
             --header "X-GitHub-Api-Version: 2022-11-28" \
             --header "Content-Type: application/json" \
-            --data "{\"ref\":\"main\",\"inputs\":{\"target\":\"\${TARGET}\"}}")"
+            --data "{\"ref\":\"main\",\"inputs\":{\"target\":\"${TARGET}\"}}")"
           if [ "${response}" != "204" ]; then
             echo "::error::Backend release dispatch failed with HTTP ${response}."
             exit 1
