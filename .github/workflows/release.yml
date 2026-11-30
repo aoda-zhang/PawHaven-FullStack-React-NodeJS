@@ -1,14 +1,13 @@
 name: Release
 run-name: Release-${{ inputs.service }}
 
-# One manual production entry point. The build jobs produce the deploy artifact and the deploy
-# workflows publish it directly to production after the `prod` environment approval; there is no
-# preview deployment and no promotion step.
+# Backend production releases are built and deployed in this single workflow run.
+# The portal has its own Cloudflare deployment workflow.
 on:
   workflow_dispatch:
     inputs:
       service:
-        description: 'Service to release to production'
+        description: 'Backend service to release to Vercel production'
         required: true
         type: choice
         default: gateway
@@ -17,15 +16,19 @@ on:
           - core-service
           - auth-service
           - document-service
-          - portal
 
 permissions:
   contents: read
 
 jobs:
-  precheck:
-    name: Check the release request
+  release:
+    name: Build and release ${{ inputs.service }} to Vercel
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: prod
+    concurrency:
+      group: vercel-prod-${{ inputs.service }}
+      cancel-in-progress: false
     steps:
       - name: Verify the dispatching branch
         shell: bash
@@ -36,61 +39,97 @@ jobs:
             exit 1
           fi
 
-  build-vercel:
-    name: Build ${{ inputs.service }}
-    needs: [precheck]
-    if: inputs.service != 'portal'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build for Vercel
-        uses: ./.github/actions/build-vercel
+      - name: Set up the workspace
+        uses: ./.github/actions/setup
+
+      - name: Restore the Turbo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          service: ${{ inputs.service }}
-          vercelToken: ${{ secrets.VERCEL_TOKEN }}
-          vercelOrgId: ${{ secrets.VERCEL_ORG_ID }}
-          projectGateway: ${{ secrets.VERCEL_PROJECT_ID_GATEWAY }}
-          projectCore: ${{ secrets.VERCEL_PROJECT_ID_CORE_SERVICE }}
-          projectAuth: ${{ secrets.VERCEL_PROJECT_ID_AUTH_SERVICE }}
-          projectDocument: ${{ secrets.VERCEL_PROJECT_ID_DOCUMENT_SERVICE }}
+          path: .turbo
+          key: turbo-${{ inputs.service }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ inputs.service }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            turbo-${{ inputs.service }}-
 
-  build-cloudflare:
-    name: Build portal
-    needs: [precheck]
-    if: inputs.service == 'portal'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve the Vercel project
+        shell: bash
+        env:
+          SERVICE: ${{ inputs.service }}
+          PROJECT_GATEWAY: ${{ secrets.VERCEL_PROJECT_ID_GATEWAY }}
+          PROJECT_CORE: ${{ secrets.VERCEL_PROJECT_ID_CORE_SERVICE }}
+          PROJECT_AUTH: ${{ secrets.VERCEL_PROJECT_ID_AUTH_SERVICE }}
+          PROJECT_DOCUMENT: ${{ secrets.VERCEL_PROJECT_ID_DOCUMENT_SERVICE }}
+          ORG: ${{ secrets.VERCEL_ORG_ID }}
+          TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          case "${SERVICE}" in
+            gateway) project="${PROJECT_GATEWAY}" ;;
+            core-service) project="${PROJECT_CORE}" ;;
+            auth-service) project="${PROJECT_AUTH}" ;;
+            document-service) project="${PROJECT_DOCUMENT}" ;;
+            *) echo "::error::No Vercel project mapped for ${SERVICE}."; exit 1 ;;
+          esac
+          missing=""
+          if [ -z "${ORG}" ]; then missing="${missing} VERCEL_ORG_ID"; fi
+          if [ -z "${TOKEN}" ]; then missing="${missing} VERCEL_TOKEN"; fi
+          if [ -z "${project}" ]; then missing="${missing} VERCEL_PROJECT_ID (${SERVICE})"; fi
+          if [ -n "${missing}" ]; then
+            echo "::error::Missing repository secrets:${missing}."
+            exit 1
+          fi
+          {
+            echo "VERCEL_ORG_ID=${ORG}"
+            echo "VERCEL_PROJECT_ID=${project}"
+            echo "VERCEL_TOKEN=${TOKEN}"
+          } >>"${GITHUB_ENV}"
 
-      - name: Build for Cloudflare Pages
-        uses: ./.github/actions/build-cloudflare
+      - name: Restore the Vercel CLI
+        id: vercel-cli
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          service: ${{ inputs.service }}
-          appEnv: prod
-          version: ${{ github.sha }}
-          apiBaseUrl: ${{ vars.PAWHAVEN_PORTAL_API_BASE_URL }}
+          path: ~/.vercel-cli
+          key: vercel-cli-67.0.0-${{ runner.os }}
 
-  vercel:
-    name: Release ${{ inputs.service }} to Vercel production
-    needs: [precheck, build-vercel]
-    if: inputs.service != 'portal'
-    uses: ./.github/workflows/deploy-vercel.yml
-    with:
-      service: ${{ inputs.service }}
-    secrets: inherit
+      - name: Install the Vercel CLI
+        if: ${{ steps.vercel-cli.outputs.cache-hit != 'true' }}
+        shell: bash
+        run: npm install --global --prefix "${HOME}/.vercel-cli" vercel@67.0.0
 
-  cloudflare:
-    name: Release portal to Cloudflare Pages production
-    needs: [precheck, build-cloudflare]
-    if: inputs.service == 'portal'
-    uses: ./.github/workflows/deploy-cloudflare.yml
-    secrets: inherit
+      - name: Put the Vercel CLI on PATH
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "${HOME}/.vercel-cli/bin" >>"${GITHUB_PATH}"
+          "${HOME}/.vercel-cli/bin/vercel" --version
+
+      - name: Pull production settings
+        run: vercel pull --yes --environment=production
+
+      - name: Typecheck the service
+        shell: bash
+        env:
+          SERVICE: ${{ inputs.service }}
+        run: |
+          set -euo pipefail
+          pnpm_config_verify_deps_before_run=false \
+            pnpm exec turbo run typecheck --filter="@pawhaven/${SERVICE}..."
+
+      - name: Build for production
+        run: vercel build --standalone --prod
+
+      - name: Deploy to Vercel production
+        id: deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="$(vercel deploy --prebuilt --prod)"
+          echo "url=${url}" >>"${GITHUB_OUTPUT}"
+          {
+            echo "### ${{ inputs.service }} production"
+            echo
+            echo "${url}"
+          } >>"${GITHUB_STEP_SUMMARY}"
