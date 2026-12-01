@@ -89,19 +89,19 @@ describe('FollowButton', () => {
   });
 
   it('disables the button while the follow status is loading', () => {
-    renderButton({ isLoading: true });
+    renderButton({ status: 'loading' });
 
     expect(screen.getByRole('button')).toBeDisabled();
   });
 
   it('shows the pending state while a follow action is in flight', () => {
-    const { container } = renderButton({ isPending: true });
+    const { container } = renderButton({ status: 'pending' });
 
     expect(container.querySelector('.animate-spin')).not.toBeNull();
   });
 
   it('surfaces the follow error when the follow action fails', () => {
-    renderButton({ isError: true, errorKey: 'rescueDetail.follow_error' });
+    renderButton({ status: 'error', errorKey: 'rescueDetail.follow_error' });
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'rescueDetail.follow_error',
@@ -111,7 +111,7 @@ describe('FollowButton', () => {
   it('surfaces the unfollow error when the unfollow action fails', () => {
     renderButton({
       isFollowing: true,
-      isError: true,
+      status: 'error',
       errorKey: 'rescueDetail.unfollow_error',
     });
 
