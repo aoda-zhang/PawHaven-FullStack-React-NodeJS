@@ -2,7 +2,6 @@ import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { cn } from '../../utils/cn';
-
 import { Button } from '../button/Button';
 
 import {
