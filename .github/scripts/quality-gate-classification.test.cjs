@@ -25,3 +25,14 @@ test('frontend-only jobs are selected by frontend/UI paths, not generic deps', (
   assert.match(catalogue[1], /outputs\.ui == 'true'/);
   assert.doesNotMatch(catalogue[1].split('runs-on:')[0], /outputs\.deps/);
 });
+
+
+test('code checks lint the diff and use Turbo affected-package filters', () => {
+  assert.match(workflow, /git diff --name-only --diff-filter=ACMR -z/);
+  assert.match(workflow, /pnpm exec eslint .*changed_files/);
+  for (const task of ['typecheck', 'test', 'build']) {
+    assert.ok(workflow.includes('turbo run ' + task + ' --filter="...[${BASE}]"'));
+  }
+  assert.doesNotMatch(workflow, /run: pnpm (lint|typecheck|test|build)\n/);
+  assert.doesNotMatch(workflow, /run: pnpm build:libs/);
+});
