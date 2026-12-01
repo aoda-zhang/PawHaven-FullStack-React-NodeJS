@@ -1,41 +1,4 @@
-const MARKER = '<!-- quality-gate-summary -->';
-
-function renderResult(result, blocking) {
-  if (result === 'success') return '✅ success';
-  if (result === 'failure') return blocking ? '❌ failure' : '⚠️ failure (advisory)';
-  if (result === 'cancelled') return blocking ? '🚫 cancelled' : '🚫 cancelled (advisory)';
-  if (result === 'skipped') return '⏭️ skipped';
-  return `⚠️ ${result || 'unknown'}`;
-}
-
-function buildSummary({ checks, detailLines }) {
-  const rows = checks.map(([name, result, blocking]) =>
-    `| ${name} | ${renderResult(result, blocking)} |`,
-  );
-  const failed = checks
-    .filter(([, result, blocking]) => blocking && (result === 'failure' || result === 'cancelled'))
-    .map(([name]) => name);
-  const conclusion = failed.length === 0
-    ? '**Gate result: ✅ passed**'
-    : `**Gate result: ❌ blocked — ${failed.join(', ')} failed**`;
-
-  return [
-    MARKER,
-    '## Quality Gate',
-    '',
-    '| Check | Result |',
-    '| --- | --- |',
-    ...rows,
-    '',
-    '### Details',
-    '',
-    ...detailLines,
-    '',
-    conclusion,
-  ].join('\\n');
-}
-
-async function publishGateSummary({ github, context, env = process.env, logger = console }) {
+module.exports = async function publishGateSummary({ github, context }) {
   const MARKER = '<!-- quality-gate-summary -->';
   const { owner, repo } = context.repo;
   const sonarRequired = process.env.SONAR_REQUIRED === 'true';
@@ -162,6 +125,4 @@ async function publishGateSummary({ github, context, env = process.env, logger =
       body,
     });
   }
-}
-
-module.exports = { MARKER, renderResult, buildSummary, publishGateSummary };
+};
