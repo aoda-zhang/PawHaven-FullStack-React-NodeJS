@@ -30,7 +30,6 @@ export class HealthController {
 
   @Get('ready')
   @HealthCheck()
-  @SkipRateLimit()
   ready() {
     return this.health.check([processHealth, ...this.readinessChecks]);
   }
