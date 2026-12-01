@@ -109,5 +109,5 @@ test('Gate treats React Doctor as blocking and leaves OSV/Sonar advisory', () =>
     /\['react-doctor', process\.env\.REACT_DOCTOR, true\]/,
   );
   assert.match(workflow, /"react-doctor:\$\{REACT_DOCTOR\}"; do/);
-  assert.match(workflow, /\['osv', process\.env\.OSV, false\]/);
+  assert.match(gateSummaryScript, /\['osv', process\.env\.OSV, false\]/);
 });
