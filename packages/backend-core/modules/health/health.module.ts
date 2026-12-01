@@ -1,4 +1,5 @@
 import { DynamicModule, Module } from '@nestjs/common';
+import type { Provider } from '@nestjs/common';
 import {
   PrismaHealthIndicator,
   TerminusModule,
@@ -18,38 +19,42 @@ export interface HealthModuleOptions {
   };
 }
 
+const createReadinessProvider = (
+  prisma: HealthModuleOptions['prisma'],
+): Provider => {
+  if (!prisma) {
+    return {
+      provide: HEALTH_READINESS_CHECKS,
+      useValue: [],
+    };
+  }
+
+  return {
+    provide: HEALTH_READINESS_CHECKS,
+    useFactory: (
+      indicator: PrismaHealthIndicator,
+      client: Parameters<PrismaHealthIndicator['pingCheck']>[1],
+    ): HealthIndicatorFunction[] => [
+      () =>
+        indicator
+          .pingCheck(prisma.indicatorName ?? prisma.databaseEngine, client)
+          .withFailureData({ message: 'unhealthy' }),
+    ],
+    inject: [
+      PrismaHealthIndicator,
+      getPrismaInjectionToken(prisma.databaseEngine),
+    ],
+  };
+};
+
 @Module({})
 export class HealthModule {
-  static register(options: HealthModuleOptions = {}): DynamicModule {
-    const prisma = options.prisma;
-
+  static register({ prisma }: HealthModuleOptions = {}): DynamicModule {
     return {
       module: HealthModule,
       imports: [TerminusModule],
       controllers: [HealthController],
-      providers: [
-        prisma
-          ? {
-              provide: HEALTH_READINESS_CHECKS,
-              useFactory: (
-                indicator: PrismaHealthIndicator,
-                client: Parameters<PrismaHealthIndicator['pingCheck']>[1],
-              ): HealthIndicatorFunction[] => [
-                () =>
-                  indicator
-                    .pingCheck(prisma.indicatorName ?? prisma.databaseEngine, client)
-                    .withFailureData({ message: 'unhealthy' }),
-              ],
-              inject: [
-                PrismaHealthIndicator,
-                getPrismaInjectionToken(prisma.databaseEngine),
-              ],
-            }
-          : {
-              provide: HEALTH_READINESS_CHECKS,
-              useValue: [],
-            },
-      ],
+      providers: [createReadinessProvider(prisma)],
     };
   }
 }

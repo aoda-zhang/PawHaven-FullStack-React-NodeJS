@@ -11,9 +11,13 @@ export const EnvVariables = {
   prod: 'prod',
 } as const;
 
+const getCurrentEnv = () => {
+  const currentEnv = import.meta.env.PAWHAVEN_PORTAL_APP_ENV;
+  return currentEnv === 'test' ? EnvVariables.dev : currentEnv;
+};
+
 const loadEnvContent = () => {
-  const environmentVariables = import.meta.env;
-  const currentEnv = environmentVariables.PAWHAVEN_PORTAL_APP_ENV;
+  const currentEnv = getCurrentEnv();
   switch (currentEnv) {
     case EnvVariables.dev:
       return devConfig;
@@ -28,7 +32,7 @@ const loadEnvContent = () => {
 
 export const loadConfig = (): ConfigType => {
   const environmentVariables = import.meta.env;
-  const currentEnv = environmentVariables.PAWHAVEN_PORTAL_APP_ENV;
+  const currentEnv = getCurrentEnv();
 
   if (!currentEnv || !(currentEnv in EnvVariables)) {
     throw new Error(`Invalid or missing environment mode: ${currentEnv}`);

@@ -60,11 +60,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     // its status/info/error/details payload intact instead of converting it to
     // the application's normal error envelope.
     if (this.isHealthCheckException(exception, host, ctxType)) {
-      const response = host.switchToHttp().getResponse();
-      if (traceId && typeof response.setHeader === 'function') {
-        response.setHeader(httpHeaders.traceId, traceId);
-      }
-      response.status(exception.getStatus()).json(exception.getResponse());
+      this.sendHealthCheckResponse(exception, host, traceId);
       return;
     }
 
@@ -91,6 +87,18 @@ export class HttpExceptionFilter implements ExceptionFilter {
       errorResponse,
       details.traceId,
     );
+  }
+
+  private sendHealthCheckResponse(
+    exception: HttpException,
+    host: ArgumentsHost,
+    traceId: string | undefined,
+  ): void {
+    const response = host.switchToHttp().getResponse();
+    if (traceId && typeof response.setHeader === 'function') {
+      response.setHeader(httpHeaders.traceId, traceId);
+    }
+    response.status(exception.getStatus()).json(exception.getResponse());
   }
 
   private isHealthCheckException(
