@@ -1,0 +1,41 @@
+name: ui-package-contract
+description: Verify the UI package and Portal build contract.
+runs:
+  using: composite
+  steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Set up the workspace
+      uses: ./.github/actions/setup
+
+    - name: Build the UI package and its workspace dependencies
+      shell: bash
+      run: pnpm --filter @pawhaven/ui... build
+
+    - name: Verify the UI package contract (exports map, build output, sideEffects)
+      shell: bash
+      run: pnpm --filter @pawhaven/ui verify:package
+
+    - name: Build the Portal and its workspace dependencies
+      shell: bash
+      run: pnpm --filter @pawhaven/portal... build
+
+    - name: Verify the Portal CSS keeps its design tokens and UI utilities
+      shell: bash
+      run: |
+        set -euo pipefail
+        CSS_DIR=apps/frontend/portal/build
+        if ! find "${CSS_DIR}" -type f -name '*.css' -print -quit | grep -q .; then
+          echo "Portal production build emitted no CSS files." >&2
+          exit 1
+        fi
+        if ! grep -R -qE --include='*.css' -- '--color-(primary|text)|--font-sans' "${CSS_DIR}"; then
+          echo "Expected design-system CSS tokens were not found in the Portal bundle." >&2
+          exit 1
+        fi
+        if ! grep -R -qF --include='*.css' -- '.animate-spin' "${CSS_DIR}"; then
+          echo "Expected UI-library animation utility was not found in the Portal bundle." >&2
+          exit 1
+        fi
+
