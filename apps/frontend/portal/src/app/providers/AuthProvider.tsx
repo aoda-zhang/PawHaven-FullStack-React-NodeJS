@@ -1,11 +1,6 @@
 import { storageTool } from '@pawhaven/frontend-core';
 import type { AuthUser, CredentialsDto } from '@pawhaven/shared/types';
-import {
-  createContext,
-  useContext,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import { useLogin, useLogout } from '@/pages/auth/api/auth.mutations';
 import { StorageKeys } from '@/shared/constants/storageKeys';
@@ -45,10 +40,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     storageTool.remove(StorageKeys.userInfo);
   };
 
-  const login = (
-    credentials: CredentialsDto,
-    callbacks?: AuthCallbacks,
-  ) => {
+  const login = (credentials: CredentialsDto, callbacks?: AuthCallbacks) => {
     loginMutation.mutate(credentials, {
       onSuccess: (session) => {
         storeUserInfo(session.user);
