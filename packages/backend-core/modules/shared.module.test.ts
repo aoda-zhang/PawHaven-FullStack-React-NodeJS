@@ -1,6 +1,6 @@
 import type { DynamicModule } from '@nestjs/common';
 import { PrismaHealthIndicator } from '@nestjs/terminus';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { databaseEngines } from '../common/constants/database.js';
 import { HEALTH_READINESS_CHECKS } from './health/health.constants.js';
@@ -39,6 +39,14 @@ const getReadinessProvider = (healthModule: DynamicModule) => {
 };
 
 describe('SharedModule health registration', () => {
+  beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'uat');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('registers process-only health checks when Prisma is not configured', () => {
     const sharedModule = SharedModule.forRoot({
       serviceRoot: '/services/gateway',
