@@ -149,14 +149,16 @@ jobs:
         shell: bash
         run: pnpm token-check
 
-      # ESLint keeps a per-package `.eslintcache`; restoring it turns lint from a full rescan into
-      # an incremental one. The key covers the config, so a rule change invalidates it.
+      # Cache the changed-file ESLint run. The key includes the root and shared lint configuration,
+      # so a rule change invalidates the cache.
       - name: Restore the ESLint cache
         if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: '**/.eslintcache'
-          key: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.eslintignore', 'libs/eslint-config/**') }}
+          path: |
+            .eslintcache
+            **/.eslintcache
+          key: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.eslintrc.cjs', '.eslintignore', 'libs/eslint-config/**') }}
           restore-keys: |
             eslint-${{ runner.os }}-
 
