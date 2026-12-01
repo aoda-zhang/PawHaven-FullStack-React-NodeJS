@@ -31,7 +31,14 @@ const animalId = 'PAW-0001';
 const renderButton = (
   props: Partial<React.ComponentProps<typeof FollowButton>> = {},
 ) =>
-  render(<FollowButton animalId={animalId} isFollowing={false} {...props} />);
+  render(
+    <FollowButton
+      animalId={animalId}
+      isFollowing={false}
+      status="idle"
+      {...props}
+    />,
+  );
 
 describe('FollowButton', () => {
   beforeEach(() => {
