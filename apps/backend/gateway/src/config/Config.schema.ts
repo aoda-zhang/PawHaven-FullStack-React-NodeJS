@@ -5,7 +5,6 @@ import {
   microServiceConfigSchema,
   requiredInternalJwtSigningSchema,
   swaggerConfigSchema,
-  throttleConfigSchema,
   z,
 } from '@pawhaven/backend-core/config-module';
 
@@ -18,7 +17,6 @@ export const gatewayConfigSchema = z.object({
     minimumRefreshWindowSeconds: z.number().int().positive(),
   }),
   internalJwt: requiredInternalJwtSigningSchema,
-  throttle: throttleConfigSchema,
   microServices: z.array(microServiceConfigSchema).min(1),
   cors: corsConfigSchema,
 });
