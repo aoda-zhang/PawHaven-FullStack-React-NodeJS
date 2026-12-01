@@ -1,0 +1,18 @@
+name: Quality gate - react-doctor
+description: Encapsulated react-doctor checks for the pull-request quality gate.
+runs:
+  using: composite
+  steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+
+    - name: Scan
+      uses: millionco/react-doctor@695e46eee203a5d1855020191aa7e9c010a1250e # v2.4.0
+      with:
+        version: '0.9.12'
+        project: ''
+        scope: full
+        blocking: error
+        commit-status: 'false'
