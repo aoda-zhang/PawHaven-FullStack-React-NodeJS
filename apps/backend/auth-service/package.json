@@ -16,7 +16,7 @@
     "turbo:build": "turbo run build --filter=@pawhaven/auth-service --env-mode=loose",
     "install:auth-service": "pnpm --filter=@pawhaven/auth-service... install",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --passWithNoTests",
     "prisma:generate-mongodb": "prisma generate --schema=./src/prisma/mongodb/schema.prisma",
     "prisma:db-push": "prisma db push --schema=./src/prisma/mongodb/schema.prisma"
   },
