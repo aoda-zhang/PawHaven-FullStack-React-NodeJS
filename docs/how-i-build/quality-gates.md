@@ -184,9 +184,9 @@ still run in CI.
 
 | Workflow                       | Purpose                                                                                                                                                                                                                                                                                                      | Also called by     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| `pull-request.yml`              | Event-triggered entry point for PRs, pushes to `develop`/`main`, and manual runs; calls the composite-action quality gate | —                  |
-| `quality-gate.yml`             | Reusable workflow: classifies the diff, runs the parallel checks, then aggregates them and posts the sticky PR summary | `pull-request.yml` |
-| `sonar.yml`                    | SonarQube Cloud analysis; blocking only when the `SONAR_REQUIRED` variable is `true`                                                                                                                                                                                                                         | `quality-gate.yml` |
+| `pull-request.yml`              | Event-triggered entry point and parallel quality-gate orchestration | —                  |
+| `.github/actions/*`             | Focused composite actions implementing each quality-gate job | `pull-request.yml` |
+| `sonar.yml`                    | SonarQube Cloud analysis; blocking only when the `SONAR_REQUIRED` variable is `true` | `pull-request.yml` |
 | `opencode-review.yml.disabled` | Disabled, preserved PR reviewer definition — no triggers                                                                                                                                                                                                                                                     | —                  |
 
 The gate is triggered by `pull-request.yml` on pull requests and pushes to `develop`/`main`; `release.yml` does not re-run
