@@ -41,7 +41,7 @@ summary comment.
 
 ## Quality Gate jobs
 
-`pull-request.yml` is the event-triggered entry point shown in Actions. It calls the reusable `quality-gate.yml` workflow, which owns the parallel check jobs and the single required `Gate` check. The reusable workflow is not independently triggered. Its jobs are named after the
+`pull-request.yml` is the event-triggered entry point shown in Actions. It calls the reusable `quality-gate.yml` workflow, which owns the parallel check jobs and their `Aggregate results` fan-in. The caller then exposes a normal, standalone `Gate` job so the required status-check name remains exactly `Gate`. The reusable workflow is not independently triggered. Its jobs are named after the
 invariant they prove, and the `changes` job decides which of them run:
 
 | Job                                    | Runs when                                                                                                                                                          | Proves                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -73,8 +73,10 @@ branch-protection change and no workflow edit.
 
 ### Required check and summary comment
 
-`Gate` is the only required status check in the `main` ruleset, so a pull request stays blocked until
-it reports success; skipped checks never leave a PR pending.
+`Gate` is the only required status check in the `main` ruleset. It is a normal job in
+`pull-request.yml`, not inside the reusable workflow, so GitHub reports the exact check name `Gate`
+without a reusable-workflow caller prefix. It waits for `PR checks` and fails if that reusable
+workflow does not succeed.
 
 `Gate` also posts a sticky comment on the pull request (marker `<!-- quality-gate-summary -->`): it
 creates the comment on the first run and updates the same comment afterwards. The table lists every
@@ -114,7 +116,8 @@ consume it. Unrelated packages are not included.
 - `Classify changed areas` runs first and publishes one output per path bucket.
 - Every other check declares `needs: [changes]` and runs in parallel: no check waits for another.
   `PR title` is the exception — a push has no title, so it depends only on the event.
-- `Gate` needs every job and runs with `if: always()`, so it reports whatever the checks did.
+- `Aggregate results` inside the reusable workflow needs every check and runs with `if: always()`, so it reports whatever the checks did and publishes the PR summary.
+- The caller's standalone `Gate` job needs only the reusable `checks` job and runs with `if: always()`; this preserves the exact required status-check name.
 - There is no sequential "gate order". The order in `Gate`'s `needs` list — `changes`, `title`,
   `static`, `unit`, `build`, `workflow-lint`, `a11y`, `catalogue`, `ui-package`, `react-doctor`,
   `security`, `osv`, then the advisory `sonar` — is display-only, as is the order of jobs in the
@@ -135,9 +138,9 @@ consume it. Unrelated packages are not included.
 | `deps`     | `pnpm-workspace.yaml`, `turbo.json` (root `package.json` and `pnpm-lock.yaml` do not fan out checks) |
 | `ci`       | `.github/**`                                                                                       |
 
-Because unrelated jobs are skipped, branch protection requires **`Gate` only**. A skipped job is
-irrelevant to the diff and `Gate` treats it as passing; a missing required check could never be
-distinguished from a pending one, which is why the fan-in job exists.
+Because unrelated jobs are skipped, branch protection requires **`Gate` only**. The reusable
+workflow's `Aggregate results` job treats skipped checks as irrelevant; the caller's standalone
+`Gate` reports the aggregate outcome under the exact required check name.
 
 ## What `quality-check` owns
 
@@ -184,7 +187,7 @@ still run in CI.
 | Workflow                       | Purpose                                                                                                                                                                                                                                                                                                      | Also called by     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
 | `pull-request.yml`              | Event-triggered entry point for PRs, pushes to `develop`/`main`, and manual runs; calls the reusable quality gate | —                  |
-| `quality-gate.yml`             | Reusable workflow: classifies the diff, runs `Lint, typecheck and repository rules`, `Unit tests`, `Workspace build`, `Workflow lint`, `Accessibility`, `Component catalogue`, `UI package contract`, `React Doctor`, `Dependency review`, `Dependency CVEs (OSV)` and `SonarQube analysis (advisory)`, then reports one `Gate` | —                  |
+| `quality-gate.yml`             | Reusable workflow: classifies the diff, runs the parallel checks, then aggregates them and posts the sticky PR summary | `pull-request.yml` |
 | `sonar.yml`                    | SonarQube Cloud analysis; blocking only when the `SONAR_REQUIRED` variable is `true`                                                                                                                                                                                                                         | `quality-gate.yml` |
 | `opencode-review.yml.disabled` | Disabled, preserved PR reviewer definition — no triggers                                                                                                                                                                                                                                                     | —                  |
 
