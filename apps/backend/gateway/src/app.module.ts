@@ -8,7 +8,6 @@ import {
 } from '@pawhaven/backend-core';
 import { microServiceNames } from '@pawhaven/backend-core/constants';
 import { MiddlewareModule } from '@pawhaven/backend-core/middlewares';
-import { HealthModule } from '@pawhaven/backend-core/health';
 
 import { gatewayConfigSchema } from './config/Config.schema.js';
 import { ProxyModule } from './proxy/proxy.module.js';
@@ -30,7 +29,6 @@ const configContext = import.meta.webpackContext('./config', {
       modules: [],
     }),
     MiddlewareModule,
-    HealthModule.register(),
     ProxyModule,
   ],
   providers: [

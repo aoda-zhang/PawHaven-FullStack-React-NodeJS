@@ -56,12 +56,7 @@
       "import": "./dist/common/utils/index.js",
       "default": "./dist/common/utils/index.js"
     },
-    "./package.json": "./package.json",
-    "./health": {
-      "types": "./dist/modules/health/index.d.ts",
-      "import": "./dist/modules/health/index.js",
-      "default": "./dist/modules/health/index.js"
-    }
+    "./package.json": "./package.json"
   },
   "scripts": {
     "build": "tsc",
@@ -79,7 +74,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
     "cookie-parser": "^1.4.7",
-    "crypto-js": "^4.2.0",
+    "crypto-js": "^4.2.2",
     "csurf": "^1.11.0",
     "dayjs": "^1.11.18",
     "express": "5.2.1",
@@ -106,27 +101,13 @@
     "rxjs": "^7.8.0"
   },
   "peerDependenciesMeta": {
-    "@nestjs/swagger": {
-      "optional": true
-    },
-    "@nestjs/passport": {
-      "optional": true
-    },
-    "@nestjs/jwt": {
-      "optional": true
-    },
-    "dotenv": {
-      "optional": true
-    },
-    "passport": {
-      "optional": true
-    },
-    "passport-jwt": {
-      "optional": true
-    },
-    "passport-local": {
-      "optional": true
-    }
+    "@nestjs/swagger": { "optional": true },
+    "@nestjs/passport": { "optional": true },
+    "@nestjs/jwt": { "optional": true },
+    "dotenv": { "optional": true },
+    "passport": { "optional": true },
+    "passport-jwt": { "optional": true },
+    "passport-local": { "optional": true }
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",

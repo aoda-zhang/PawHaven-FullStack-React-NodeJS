@@ -10,7 +10,6 @@ import { EmailModule } from '@Email/email.module.js';
 import { FilesModule } from '@Files/files.module.js';
 import { PDFModule } from '@PDF/pdf.module.js';
 import { microServiceNames } from '@pawhaven/backend-core/constants';
-import { HealthModule } from '@pawhaven/backend-core/health';
 
 import { documentServiceConfigSchema } from './config/Config.schema.js';
 
@@ -32,7 +31,6 @@ const configContext = import.meta.webpackContext('./config', {
         },
       ],
     }),
-    HealthModule.register(),
     EmailModule,
     PDFModule,
     FilesModule,

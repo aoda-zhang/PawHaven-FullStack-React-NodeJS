@@ -11,7 +11,6 @@ import {
   databaseEngines,
   microServiceNames,
 } from '@pawhaven/backend-core/constants';
-import { HealthModule } from '@pawhaven/backend-core/health';
 import { PrismaClient } from '@prismaClient/index.js';
 
 import { authServiceConfigSchema } from './config/Config.schema.js';
@@ -40,9 +39,6 @@ const configContext = import.meta.webpackContext('./config', {
           module: SharedModuleFeatures.SwaggerModule,
         },
       ],
-    }),
-    HealthModule.register({
-      prisma: { databaseEngine: databaseEngines.mongodb },
     }),
     AuthModule,
   ],

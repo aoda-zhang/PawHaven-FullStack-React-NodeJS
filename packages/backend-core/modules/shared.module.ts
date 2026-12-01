@@ -18,35 +18,21 @@ import { ConfigsModule } from './config/configs.module.js';
 import type { ServiceConfigSchema } from './config/configSchema.js';
 import type { ServiceConfigSource } from './config/serviceConfig.js';
 import { HttpClientModule } from './http-client/httpClient.module.js';
-import { PrismaModule } from './prisma/prisma.module.js';
+import { PrismaModule, type PrismaModuleOptions } from './prisma/prisma.module.js';
+import { HealthModule } from './health/health.module.js';
 import { SharedModuleFeatures, SharedModuleItem } from './SharedModule.type.js';
 
-/**
- * SharedModule configuration options
- * Only accepts predefined shared modules, not custom providers or modules
- */
 interface SharedModuleForRootOptions {
   serviceRoot: string;
   serviceName: string;
   configSources?: ServiceConfigSource;
-  /**
-   * Zod schema every resolved config value must satisfy before the app boots
-   */
   configSchema?: ServiceConfigSchema;
-  /**
-   * Optional predefined shared modules to load
-   * Only accepts modules from SharedModuleFeatures enum
-   */
   modules?: SharedModuleItem[];
 }
 
 @Global()
 @Module({})
 export class SharedModule {
-  /**
-   * Configure SharedModule with predefined modules only
-   * For service-specific modules or providers, import them directly in your AppModule
-   */
   static forRoot(options: SharedModuleForRootOptions): DynamicModule {
     const {
       serviceRoot,
@@ -56,35 +42,42 @@ export class SharedModule {
       configSchema,
     } = options;
 
+    const prismaOptions = modules.find(
+      (item): item is Extract<SharedModuleItem, { module: typeof SharedModuleFeatures.PrismaModule }> =>
+        item.module === SharedModuleFeatures.PrismaModule,
+    )?.options;
+
     const defaultModules = this.getDefaultModules({
       serviceRoot,
       serviceName,
       configSources,
       configSchema,
+      prismaOptions,
     });
     const optionalModules = this.loadOptionalModules(modules);
-    const sharedProviders = this.getSharedProviders();
 
     return {
       module: SharedModule,
       imports: [...defaultModules, ...optionalModules],
       exports: [...defaultModules, ...optionalModules],
-      providers: sharedProviders,
+      providers: this.getSharedProviders(),
     };
   }
 
-  /**
-   * Core modules required by all services
-   * - ConfigsModule: Environment configuration
-   * - HttpClientModule: HTTP client utilities
-   */
   private static getDefaultModules(options: {
     serviceRoot: string;
     serviceName: string;
     configSources?: ServiceConfigSource;
     configSchema?: ServiceConfigSchema;
+    prismaOptions?: PrismaModuleOptions;
   }): Array<Type<any> | DynamicModule> {
-    const { serviceRoot, serviceName, configSources, configSchema } = options;
+    const {
+      serviceRoot,
+      serviceName,
+      configSources,
+      configSchema,
+      prismaOptions,
+    } = options;
 
     return [
       ConfigsModule.forRoot({
@@ -95,27 +88,25 @@ export class SharedModule {
       }),
       HttpClientModule,
       InternalJwtModule.forRoot(serviceName, configSources),
+      HealthModule.register({
+        prisma: prismaOptions
+          ? { databaseEngine: prismaOptions.databaseEngine }
+          : undefined,
+      }),
     ];
   }
 
-  /**
-   * Load optional predefined shared modules
-   * Only modules defined in SharedModuleFeatures are allowed
-   */
   private static loadOptionalModules(
     items: SharedModuleItem[],
   ): Array<Type<any> | DynamicModule> {
     return items.map((item) => {
       switch (item.module) {
         case SharedModuleFeatures.PrismaModule:
-          return PrismaModule.forRoot(item?.options);
-
+          return PrismaModule.forRoot(item.options);
         case SharedModuleFeatures.SwaggerModule:
           return SwaggerModule;
-
         case SharedModuleFeatures.MonitoringModule:
           return MiddlewareModule;
-
         default: {
           const _exhaustiveCheck: never = item;
           throw new Error(
@@ -126,12 +117,6 @@ export class SharedModule {
     });
   }
 
-  /**
-   * Global providers applied to all services
-   * - HttpExceptionFilter: Standardizes error responses
-   * - HttpSuccessInterceptor: Standardizes success responses
-   * - StandardSchemaValidationPipe: Validates route params that declare a schema
-   */
   private static getSharedProviders(): Provider[] {
     return [
       { provide: APP_FILTER, useClass: HttpExceptionFilter },
