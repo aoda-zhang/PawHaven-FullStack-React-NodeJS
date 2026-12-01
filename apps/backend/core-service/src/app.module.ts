@@ -18,14 +18,14 @@ import {
   databaseEngines,
   microServiceNames,
 } from '@pawhaven/backend-core/constants';
+import { HealthModule } from '@pawhaven/backend-core/health';
 import { PrismaClient } from '@prismaClient/index.js';
 
 import { coreServiceConfigSchema } from './config/Config.schema.js';
-import { HealthModule } from './health/health.module.js';
 
 const configContext = import.meta.webpackContext('./config', {
   recursive: true,
-  regExp: /\/env\/index\.json$/,
+  regExp: /\\/env\\/index\\.json$/,
 });
 
 @Module({
@@ -48,7 +48,9 @@ const configContext = import.meta.webpackContext('./config', {
         },
       ],
     }),
-    HealthModule,
+    HealthModule.register({
+      prisma: { databaseEngine: databaseEngines.mongodb },
+    }),
     HomeModule,
     GeocodeModule,
     BootstrapModule,

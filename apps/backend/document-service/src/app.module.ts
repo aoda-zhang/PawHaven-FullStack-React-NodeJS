@@ -10,13 +10,13 @@ import { EmailModule } from '@Email/email.module.js';
 import { FilesModule } from '@Files/files.module.js';
 import { PDFModule } from '@PDF/pdf.module.js';
 import { microServiceNames } from '@pawhaven/backend-core/constants';
+import { HealthModule } from '@pawhaven/backend-core/health';
 
 import { documentServiceConfigSchema } from './config/Config.schema.js';
-import { HealthModule } from './health/health.module.js';
 
 const configContext = import.meta.webpackContext('./config', {
   recursive: true,
-  regExp: /\/env\/index\.json$/,
+  regExp: /\\/env\\/index\\.json$/,
 });
 
 @Module({
@@ -32,7 +32,7 @@ const configContext = import.meta.webpackContext('./config', {
         },
       ],
     }),
-    HealthModule,
+    HealthModule.register(),
     EmailModule,
     PDFModule,
     FilesModule,

@@ -1,6 +1,10 @@
 # Backend health checks
 
-All four backend services expose two unauthenticated Terminus health endpoints. The controller and endpoint implementation are shared through `@pawhaven/backend-core/health`; each service only registers its service-specific readiness checks.
+All four backend services use the shared health module from
+`@pawhaven/backend-core/health`. The shared module owns the controller,
+liveness behavior, and readiness-check implementation. Services only pass
+configuration for dependencies that are required to serve traffic.
+
 The configured HTTP prefix remains in effect:
 
 | Service | Liveness | Readiness |
@@ -16,8 +20,9 @@ The configured HTTP prefix remains in effect:
   can respond. It must not check MongoDB; a database incident must not trigger
   healthy application processes to restart.
 - **Readiness** indicates whether the service can accept traffic. Core-service
-  and auth-service execute MongoDB's `ping` command through their existing
-  Prisma clients. A failed ping returns HTTP 503 and identifies the
+  and auth-service pass their MongoDB Prisma database-engine configuration to
+  the shared module. It executes MongoDB's `ping` command through the
+  existing Prisma client. A failed ping returns HTTP 503 and identifies the
   `mongodb` indicator without exposing driver errors, connection strings or
   credentials.
 - Gateway readiness is deliberately independent of core-service and

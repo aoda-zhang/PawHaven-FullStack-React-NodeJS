@@ -3,10 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { InternalJwtGuard } from '@pawhaven/backend-core';
+import { databaseEngines } from '@pawhaven/backend-core/constants';
+import { HealthModule } from '@pawhaven/backend-core/health';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HealthModule } from './health.module.js';
 
-const prismaToken = 'Symbol(PRISMA_CLIENT):core-service';
+const prismaToken = 'Symbol(PRISMA_CLIENT):mongodb';
 
 function createHealthTestModule(prisma: {
   $runCommandRaw: ReturnType<typeof vi.fn>;
@@ -19,7 +20,9 @@ function createHealthTestModule(prisma: {
         providers: [{ provide: prismaToken, useValue: prisma }],
         exports: [prismaToken],
       },
-      HealthModule,
+      HealthModule.register({
+        prisma: { databaseEngine: databaseEngines.mongodb },
+      }),
     ],
     providers: [
       { provide: APP_GUARD, useClass: InternalJwtGuard },

@@ -8,16 +8,16 @@ import {
 } from '@pawhaven/backend-core';
 import { microServiceNames } from '@pawhaven/backend-core/constants';
 import { MiddlewareModule } from '@pawhaven/backend-core/middlewares';
+import { HealthModule } from '@pawhaven/backend-core/health';
 
 import { gatewayConfigSchema } from './config/Config.schema.js';
-import { HealthModule } from './health/health.module.js';
 import { ProxyModule } from './proxy/proxy.module.js';
 import { GatewayThrottleGuard } from './throttle/gatewayThrottle.guard.js';
 import { ThrottleConfigValidator } from './throttle/throttleConfig.validator.js';
 
 const configContext = import.meta.webpackContext('./config', {
   recursive: true,
-  regExp: /\/env\/index\.json$/,
+  regExp: /\\/env\\/index\\.json$/,
 });
 
 @Module({
@@ -30,7 +30,7 @@ const configContext = import.meta.webpackContext('./config', {
       modules: [],
     }),
     MiddlewareModule,
-    HealthModule,
+    HealthModule.register(),
     ProxyModule,
   ],
   providers: [

@@ -3,8 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { InternalJwtGuard } from '@pawhaven/backend-core';
+import { HealthModule } from '@pawhaven/backend-core/health';
 import { afterEach, describe, expect, it } from 'vitest';
-import { HealthModule } from './health.module.js';
 
 describe('document-service health endpoints', () => {
   let app: INestApplication | undefined;
@@ -16,7 +16,7 @@ describe('document-service health endpoints', () => {
 
   it('serves liveness and readiness without authentication', async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [HealthModule],
+      imports: [HealthModule.register()],
       providers: [
         { provide: APP_GUARD, useClass: InternalJwtGuard },
         {
@@ -31,7 +31,7 @@ describe('document-service health endpoints', () => {
                 'internalJwt.audience': 'test-service',
                 'internalJwt.ttlSeconds': 45,
                 'internalJwt.clockSkewSeconds': 30,
-              })[key],
+              }),
           },
         },
       ],
