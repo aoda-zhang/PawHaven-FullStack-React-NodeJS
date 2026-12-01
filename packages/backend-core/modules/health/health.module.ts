@@ -1,9 +1,9 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import {
-  HealthIndicatorFunction,
   PrismaHealthIndicator,
   TerminusModule,
 } from '@nestjs/terminus';
+import type { HealthIndicatorFunction } from '@nestjs/terminus';
 
 import type { DatabaseEngine } from '../../common/constants/database.js';
 import { getPrismaInjectionToken } from '../prisma/getPrismaInjectionToken.js';

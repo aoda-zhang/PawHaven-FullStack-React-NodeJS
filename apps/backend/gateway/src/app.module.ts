@@ -17,7 +17,7 @@ import { ThrottleConfigValidator } from './throttle/throttleConfig.validator.js'
 
 const configContext = import.meta.webpackContext('./config', {
   recursive: true,
-  regExp: /\\/env\\/index\\.json$/,
+  regExp: /\/env\/index\.json$/,
 });
 
 @Module({

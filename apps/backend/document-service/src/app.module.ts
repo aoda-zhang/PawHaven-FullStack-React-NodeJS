@@ -16,7 +16,7 @@ import { documentServiceConfigSchema } from './config/Config.schema.js';
 
 const configContext = import.meta.webpackContext('./config', {
   recursive: true,
-  regExp: /\\/env\\/index\\.json$/,
+  regExp: /\/env\/index\.json$/,
 });
 
 @Module({
