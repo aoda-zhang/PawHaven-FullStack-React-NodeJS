@@ -90,10 +90,10 @@ test('React Doctor action scans every configured project and blocks on errors', 
     `project override must be empty, got ${projectValue}`,
   );
   // `changed` hid the new findings; `full` keeps the whole rule set visible.
-  assert.match(reactDoctorJob[0], /scope:\s*['"]?full['"]?/);
-  assert.match(reactDoctorJob[0], /blocking:\s*['"]?error['"]?/);
+  assert.match(reactDoctorJob, /scope:\s*['"]?full['"]?/);
+  assert.match(reactDoctorJob, /blocking:\s*['"]?error['"]?/);
   assert.doesNotMatch(
-    reactDoctorJob[0],
+    reactDoctorJob,
     /blocking:\s*['"]?(?:none|warning)['"]?/,
   );
 });
