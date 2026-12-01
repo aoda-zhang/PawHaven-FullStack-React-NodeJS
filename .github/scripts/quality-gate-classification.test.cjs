@@ -33,14 +33,14 @@ test('frontend-only jobs are selected by frontend/UI paths, not generic deps', (
 });
 
 test('code checks lint the diff and use Turbo affected-package filters', () => {
-  const staticAction = readAction('quality-static');
+  const staticAction = readAction('quality-gate-static');
   assert.match(staticAction, /git diff --name-only --diff-filter=ACMR -z/);
   assert.match(staticAction, /pnpm exec eslint .*changed_files/);
   for (const task of ['typecheck', 'test', 'build']) {
-    const action = task === 'typecheck' ? staticAction : readAction(task === 'test' ? 'quality-unit' : 'quality-build');
+    const action = task === 'typecheck' ? staticAction : readAction(task === 'test' ? 'quality-gate-unit' : 'quality-gate-build');
     assert.ok(action.includes('turbo run ' + task + ' --filter="...[${BASE}]"'));
   }
-  for (const action of ['quality-static', 'quality-unit', 'quality-build']) assert.doesNotMatch(readAction(action), /pnpm build:libs/);
+  for (const action of ['quality-gate-static', 'quality-gate-unit', 'quality-gate-build']) assert.doesNotMatch(readAction(action), /pnpm build:libs/);
 });
 
 test('the workflow orchestrates jobs through composite actions and keeps the exact Gate check', () => {
