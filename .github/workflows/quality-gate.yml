@@ -121,11 +121,6 @@ jobs:
       - name: Set up the workspace
         uses: ./.github/actions/setup
 
-      - name: Build shared packages
-        if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
-        shell: bash
-        run: pnpm build:libs
-
       # Architecture and repository rules hold for every change, whatever the file type.
       - name: Architecture boundaries
         shell: bash
@@ -165,16 +160,48 @@ jobs:
           restore-keys: |
             eslint-${{ runner.os }}-
 
-      - name: Lint
+      - name: Lint changed source files
         if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
         shell: bash
-        run: pnpm lint
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          FULL_WORKSPACE: ${{ needs.changes.outputs.deps }}
+        run: |
+          set -euo pipefail
 
-      - name: Typecheck
+          # A lint configuration change can affect every source file, so retain full lint in that case.
+          if [ "${FULL_WORKSPACE}" = "true" ] || [ -z "${BASE}" ] || ! git diff --quiet "${BASE}...HEAD" -- .eslintrc.cjs .eslintignore libs/eslint-config; then
+            pnpm lint
+            exit 0
+          fi
+
+          mapfile -d '' changed_files < <(
+            git diff --name-only --diff-filter=ACMR -z "${BASE}...HEAD" -- \
+              '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs'
+          )
+
+          if [ "${#changed_files[@]}" -eq 0 ]; then
+            echo "No changed source files need ESLint."
+            exit 0
+          fi
+
+          printf 'Linting %s changed source file(s):\n' "${#changed_files[@]}"
+          printf '  %s\n' "${changed_files[@]}"
+          pnpm exec eslint --cache --cache-location .eslintcache --ignore-path .eslintignore "${changed_files[@]}"
+
+      - name: Typecheck affected workspace packages
         if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
         shell: bash
-        run: pnpm typecheck
-
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          FULL_WORKSPACE: ${{ needs.changes.outputs.deps }}
+        run: |
+          set -euo pipefail
+          if [ "${FULL_WORKSPACE}" = "true" ] || [ -z "${BASE}" ]; then
+            pnpm exec turbo run typecheck
+          else
+            pnpm exec turbo run typecheck --filter="...[${BASE}]"
+          fi
   unit:
     name: Unit tests
     needs: [changes]
@@ -184,17 +211,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Set up the workspace
         uses: ./.github/actions/setup
 
-      - name: Build shared packages
+      - name: Tests for affected workspace packages
         shell: bash
-        run: pnpm build:libs
-
-      - name: Tests
-        shell: bash
-        run: pnpm test
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          FULL_WORKSPACE: ${{ needs.changes.outputs.deps }}
+        run: |
+          set -euo pipefail
+          if [ "${FULL_WORKSPACE}" = "true" ] || [ -z "${BASE}" ]; then
+            pnpm exec turbo run test
+          else
+            pnpm exec turbo run test --filter="...[${BASE}]"
+          fi
 
   build:
     name: Workspace build
@@ -205,17 +239,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Set up the workspace
         uses: ./.github/actions/setup
 
-      - name: Build shared packages
+      - name: Build affected workspace packages
         shell: bash
-        run: pnpm build:libs
-
-      - name: Build
-        shell: bash
-        run: pnpm build
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          FULL_WORKSPACE: ${{ needs.changes.outputs.deps }}
+        run: |
+          set -euo pipefail
+          if [ "${FULL_WORKSPACE}" = "true" ] || [ -z "${BASE}" ]; then
+            pnpm exec turbo run build
+          else
+            pnpm exec turbo run build --filter="...[${BASE}]"
+          fi
 
   workflow-lint:
     name: Workflow lint
