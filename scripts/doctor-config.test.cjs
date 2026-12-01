@@ -15,7 +15,7 @@ const workflow = readFileSync(
   'utf8',
 );
 const reactDoctorAction = readFileSync(
-  join(repoRoot, '.github/actions/react-doctor/action.yml'),
+  join(repoRoot, '.github/actions/quality-gate-react-doctor/action.yml'),
   'utf8',
 );
 const changesAction = readFileSync(
