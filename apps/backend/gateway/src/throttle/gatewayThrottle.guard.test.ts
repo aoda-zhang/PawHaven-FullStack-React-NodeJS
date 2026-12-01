@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { GatewayThrottleGuard } from './gatewayThrottle.guard.js';
 
 describe('GatewayThrottleGuard health routes', () => {
@@ -11,7 +12,7 @@ describe('GatewayThrottleGuard health routes', () => {
           limit: 1,
           authTtlMs: 60_000,
           authLimit: 1,
-      }),
+        }),
       };
       const guard = new GatewayThrottleGuard(configService as never);
       const context = {
@@ -21,12 +22,12 @@ describe('GatewayThrottleGuard health routes', () => {
             ip: '127.0.0.1',
             socket: { remoteAddress: '127.0.0.1' },
           }),
-      }),
-    } as never;
+        }),
+      } as never;
 
       for (let index = 0; index < 10; index += 1) {
         expect(guard.canActivate(context)).toBe(true);
-    }
+      }
     },
   );
 });
