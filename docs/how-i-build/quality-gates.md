@@ -41,7 +41,7 @@ summary comment.
 
 ## Quality Gate jobs
 
-`pull-request.yml` is the event-triggered entry point and owns the parallel job graph, conditions, permissions, and `Gate` required check. Each job delegates implementation to a focused composite action under `.github/actions/`. `Aggregate results` fans in the jobs and publishes the sticky PR summary. The reusable workflow is not independently triggered. Its jobs are named after the
+`pull-request.yml` is the event-triggered entry point and owns the parallel job graph, conditions, permissions, and `Gate` required check. Each job delegates implementation to a focused composite action under `.github/actions/`. `Aggregate results` fans in the jobs and publishes the sticky PR summary. Jobs are named after the
 invariant they prove, and the `changes` job decides which of them run:
 
 | Job                                    | Runs when                                                                                                                                                          | Proves                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -60,7 +60,7 @@ invariant they prove, and the `changes` job decides which of them run:
 | `Dependency CVEs (OSV)`                | pull requests, or any run with `deps`                                                                                                                              | Lockfile CVE scan against OSV, uploaded as SARIF; report-only while the tree has open advisories                                                                                                                                                                                                                                                                                                         |
 | `SonarQube analysis (advisory)`        | always                                                                                                                                                             | Platform analysis; blocking only when `SONAR_REQUIRED=true`                                                                                                                                                                                                                                                                                                                                              |
 | `Aggregate results` | always (`if: always()`) | Fails if any relevant check failed or was cancelled and posts the sticky summary |
-| `Gate` | always (`if: always()`) in `pull-request.yml` | Exposes the exact required check name and fails if the reusable `PR checks` workflow fails |
+| `Gate` | always (`if: always()`) in `pull-request.yml` | Exposes the exact required check name and fails if `Aggregate results` fails |
 
 The repository variable `SONAR_REQUIRED` decides whether Sonar's verdict is binding:
 
@@ -136,9 +136,7 @@ consume it. Unrelated packages are not included.
 | `deps`     | `pnpm-workspace.yaml`, `turbo.json` (root `package.json` and `pnpm-lock.yaml` do not fan out checks) |
 | `ci`       | `.github/**`                                                                                       |
 
-Because unrelated jobs are skipped, branch protection requires **`Gate` only**. The reusable
-workflow's `Aggregate results` job treats skipped checks as irrelevant; the caller's standalone
-`Gate` reports the aggregate outcome under the exact required check name.
+Because unrelated jobs are skipped, branch protection requires **`Gate` only**. The `Aggregate results` job treats skipped checks as irrelevant; the standalone `Gate` reports the aggregate outcome under the exact required check name.
 
 ## What `quality-check` owns
 
