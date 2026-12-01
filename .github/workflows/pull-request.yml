@@ -40,14 +40,14 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      code: ${{ steps.classify.outputs.code || steps.classify.outputs.code }}
-      backend: ${{ steps.classify.outputs.backend || steps.classify.outputs.backend }}
-      frontend: ${{ steps.classify.outputs.frontend || steps.classify.outputs.frontend }}
-      ui: ${{ steps.classify.outputs.ui || steps.classify.outputs.ui }}
-      i18n: ${{ steps.classify.outputs.i18n || steps.classify.outputs.i18n }}
-      css: ${{ steps.classify.outputs.css || steps.classify.outputs.css }}
-      deps: ${{ steps.classify.outputs.deps || steps.classify.outputs.deps }}
-      ci: ${{ steps.classify.outputs.ci || steps.classify.outputs.ci }}
+      code: ${{ steps.classify.outputs.code }}
+      backend: ${{ steps.classify.outputs.backend }}
+      frontend: ${{ steps.classify.outputs.frontend }}
+      ui: ${{ steps.classify.outputs.ui }}
+      i18n: ${{ steps.classify.outputs.i18n }}
+      css: ${{ steps.classify.outputs.css }}
+      deps: ${{ steps.classify.outputs.deps }}
+      ci: ${{ steps.classify.outputs.ci }}
     steps:
       - name: Classify changed areas
         id: classify
