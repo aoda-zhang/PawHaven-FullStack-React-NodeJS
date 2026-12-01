@@ -474,8 +474,8 @@ jobs:
     uses: ./.github/workflows/sonar.yml
     secrets: inherit
 
-  gate:
-    name: Gate
+  aggregate:
+    name: Aggregate results
     needs:
       [
         changes,
@@ -499,6 +499,9 @@ jobs:
       contents: read
       pull-requests: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Publish gate summary
         if: ${{ always() && github.event_name == 'pull_request' }}
         continue-on-error: true
@@ -520,7 +523,7 @@ jobs:
           SONAR_REQUIRED: ${{ vars.SONAR_REQUIRED }}
         with:
           script: |
-            const { publishGateSummary } = require('./.github/scripts/publish-gate-summary.cjs');
+            const publishGateSummary = require('./.github/scripts/publish-gate-summary.cjs');
             await publishGateSummary({ github, context });
 
       - name: Fail when any relevant check failed or was cancelled
