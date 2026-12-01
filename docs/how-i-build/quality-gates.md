@@ -48,9 +48,9 @@ invariant they prove, and the `changes` job decides which of them run:
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Classify changed areas`               | always (pull request, push, manual dispatch; a manual dispatch sets every bucket true)                                                                             | Path filters decide which checks the diff can affect                                                                                                                                                                                                                                                                                                                                                     |
 | `PR title`                             | pull requests only; a push skips it                                                                                                                                | The title matches `[PW-<issue>] <type>(<scope>): <subject>`                                                                                                                                                                                                                                                                                                                                              |
-| `Lint, typecheck and repository rules` | always; architecture and repository rules always, i18n keys on `i18n` (including `packages/shared/types`), tokens on `css`, lint and typecheck on `code` or `deps` | Architecture boundaries, repository rules, translation keys/duplicates, design tokens, lint, typecheck                                                                                                                                                                                                                                                                                                   |
-| `Unit tests`                           | `code` or `deps`                                                                                                                                                   | Vitest across every workspace package                                                                                                                                                                                                                                                                                                                                                                    |
-| `Workspace build`                      | `code` or `deps`                                                                                                                                                   | `turbo run build` for every package                                                                                                                                                                                                                                                                                                                                                                      |
+| `Lint, typecheck and repository rules` | always; architecture and repository rules always, i18n keys on `i18n` (including `packages/shared/types`), tokens on `css`, code checks on `code` or `deps` | Architecture boundaries, repository rules, translation keys/duplicates, design tokens, changed-file ESLint, affected-package typecheck |
+| `Unit tests` | `code` or `deps` | Vitest in Turbo-affected packages (changed packages plus workspace dependents; all packages for `deps` changes) |
+| `Workspace build` | `code` or `deps` | Turbo build of affected packages and their workspace dependencies/dependents; all packages for `deps` changes |
 | `Workflow lint`                        | `ci` or `deps`                                                                                                                                                     | actionlint (pinned version and checksum) over every workflow, shellcheck findings included                                                                                                                                                                                                                                                                                                               |
 | `Accessibility`                        | `frontend`                                                                                                                                               | axe over every portal route through `e2e/a11y.spec.ts`; story-axe lives in `Component catalogue`                                                                                                                                                                                                                                                                                                         |
 | `Component catalogue`                  | `ui`                                                                                                                                                     | Chromium → `test-storybook` over every story → Storybook build → required-story check                                                                                                                                                                                                                                                                                                                    |
@@ -90,6 +90,24 @@ produced no file annotations, it says so and points at the failing check log ins
   `SONAR_REQUIRED=true`.
 - **Advisory:** `osv`, and `sonar` unless required — reported with ⚠️ and never block a merge on
   their own.
+
+### Diff-scoped code checks
+
+The code checks use the base-to-HEAD diff from the change classifier:
+
+- **ESLint** runs on added, modified, or renamed source files only. If the ESLint configuration
+  (`.eslintrc.cjs`, `.eslintignore`, or `libs/eslint-config/`) changes, full workspace lint runs
+  because the rule set may affect every file.
+- **Typecheck, unit tests, and build** use Turbo's `...[BASE]` filter. Turbo selects packages changed
+  by the diff and their downstream workspace dependents. Task dependencies build required upstream
+  packages through the existing `dependsOn: ["^build"]` graph.
+- A change in the existing `deps` bucket, or a manual dispatch, runs the full workspace tasks.
+- Architecture and repository-quality checks remain repository-wide because they validate global
+  invariants rather than individual source files.
+
+For example, adding a model and its tests under `packages/backend-core` lints only those changed
+source files, then typechecks/tests/builds `@pawhaven/backend-core` and workspace packages that
+consume it. Unrelated packages are not included.
 
 ### Execution model
 
