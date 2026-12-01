@@ -14,7 +14,6 @@ const CHECK_DEFINITIONS = [
   { name: 'security', env: 'SECURITY' },
   { name: 'react-doctor', env: 'REACT_DOCTOR' },
   { name: 'osv', env: 'OSV', advisory: true },
-  { name: 'sonar', env: 'SONAR', requiredWhen: 'SONAR_REQUIRED' },
 ];
 
 function readCheckResults(environment = process.env) {
