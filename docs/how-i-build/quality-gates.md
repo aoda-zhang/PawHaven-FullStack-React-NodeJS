@@ -59,7 +59,7 @@ invariant they prove, and the `changes` job decides which of them run:
 | `Dependency review`                    | pull requests only                                                                                                                                                 | `dependency-review` blocks a PR that introduces a high-severity advisory; push runs skip it                                                                                                                                                                                                                                                                                                              |
 | `Dependency CVEs (OSV)`                | pull requests, or any run with `deps`                                                                                                                              | Lockfile CVE scan against OSV, uploaded as SARIF; report-only while the tree has open advisories                                                                                                                                                                                                                                                                                                         |
 | `SonarQube analysis (advisory)`        | always                                                                                                                                                             | Platform analysis; blocking only when `SONAR_REQUIRED=true`                                                                                                                                                                                                                                                                                                                                              |
-| `Gate`                                 | always (`if: always()`)                                                                                                                                            | Fails if any relevant job failed or was cancelled                                                                                                                                                                                                                                                                                                                                                        |
+| `Aggregate results` | always (`if: always()`) | Fails if any relevant check failed or was cancelled and posts the sticky summary |
 
 The repository variable `SONAR_REQUIRED` decides whether Sonar's verdict is binding:
 
@@ -78,7 +78,7 @@ branch-protection change and no workflow edit.
 without a reusable-workflow caller prefix. It waits for `PR checks` and fails if that reusable
 workflow does not succeed.
 
-`Gate` also posts a sticky comment on the pull request (marker `<!-- quality-gate-summary -->`): it
+`Aggregate results` also posts a sticky comment on the pull request (marker `<!-- quality-gate-summary -->`): it
 creates the comment on the first run and updates the same comment afterwards. The table lists every
 job result and ends with `Gate result: ✅ passed` or `Gate result: ❌ blocked — <jobs> failed`.
 
@@ -118,11 +118,11 @@ consume it. Unrelated packages are not included.
   `PR title` is the exception — a push has no title, so it depends only on the event.
 - `Aggregate results` inside the reusable workflow needs every check and runs with `if: always()`, so it reports whatever the checks did and publishes the PR summary.
 - The caller's standalone `Gate` job needs only the reusable `checks` job and runs with `if: always()`; this preserves the exact required status-check name.
-- There is no sequential "gate order". The order in `Gate`'s `needs` list — `changes`, `title`,
+- There is no sequential "gate order". The order in `Aggregate results`'s `needs` list — `changes`, `title`,
   `static`, `unit`, `build`, `workflow-lint`, `a11y`, `catalogue`, `ui-package`, `react-doctor`,
   `security`, `osv`, then the advisory `sonar` — is display-only, as is the order of jobs in the
   file.
-- Skipped checks are ignored by `Gate`; a `failure` or `cancelled` result in a job that ran fails
+- Skipped checks are ignored by `Aggregate results`; a `failure` or `cancelled` result in a job that ran fails
   it. Sonar only counts when `SONAR_REQUIRED=true`.
 - Path buckets: `code`, `backend`, `frontend`, `ui`, `i18n`, `css`, `deps`, `ci` — the table below
   lists the globs each owns. A manual dispatch treats every bucket as changed.
