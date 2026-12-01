@@ -2,34 +2,43 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const publishGateSummary = require('./publish-gate-summary.cjs');
 
-function makeGithub({ comments = [], failedChecks = [] } = {}) {
+function createGithubClient({ comments = [], failedChecks = [] } = {}) {
   const calls = { created: [], updated: [], annotations: [] };
-  const listForRef = async () => {};
-  const listAnnotations = async () => {};
-  const listComments = async () => {};
+  const methods = {
+    listForRef: async () => {},
+    listAnnotations: async () => {},
+    listComments: async () => {},
+  };
   const github = {
     rest: {
-      checks: { listForRef, listAnnotations },
+      checks: {
+        listForRef: methods.listForRef,
+        listAnnotations: methods.listAnnotations,
+      },
       issues: {
-        listComments,
+        listComments: methods.listComments,
         createComment: async (args) => calls.created.push(args),
         updateComment: async (args) => calls.updated.push(args),
       },
     },
     paginate: async (method, args) => {
-      if (method === listForRef) return failedChecks;
-      if (method === listAnnotations) {
+      if (method === methods.listForRef) return failedChecks;
+      if (method === methods.listAnnotations) {
         calls.annotations.push(args);
-        return [{ path: 'apps/backend/example.ts', start_line: 12, message: 'Example failure' }];
+        return [{
+          path: 'apps/backend/example.ts',
+          start_line: 12,
+          message: 'Example failure',
+        }];
       }
-      if (method === listComments) return comments;
+      if (method === methods.listComments) return comments;
       throw new Error('Unexpected GitHub API method');
     },
   };
   return { github, calls };
 }
 
-function makeContext() {
+function createPullRequestContext() {
   return {
     repo: { owner: 'aoda-zhang', repo: 'PawHaven-FullStack-React-NodeJS' },
     payload: { pull_request: { head: { sha: 'head-sha' } } },
@@ -38,8 +47,8 @@ function makeContext() {
   };
 }
 
-function setResults(overrides = {}) {
-  const values = {
+function setCheckResults(overrides = {}) {
+  const defaults = {
     CHANGES: 'success',
     TITLE: 'success',
     STATIC: 'success',
@@ -54,18 +63,19 @@ function setResults(overrides = {}) {
     OSV: 'failure',
     SONAR: 'failure',
     SONAR_REQUIRED: 'false',
-    ...overrides,
   };
-  for (const [key, value] of Object.entries(values)) process.env[key] = value;
+  for (const [name, value] of Object.entries({ ...defaults, ...overrides })) {
+    process.env[name] = value;
+  }
 }
 
-test('creates a sticky PR summary and keeps advisory failures non-blocking', async () => {
-  setResults({ STATIC: 'failure' });
-  const { github, calls } = makeGithub({
+test('creates a sticky summary and treats advisory failures as non-blocking', async () => {
+  setCheckResults({ STATIC: 'failure' });
+  const { github, calls } = createGithubClient({
     failedChecks: [{ id: 44, name: 'Lint', conclusion: 'failure' }],
   });
 
-  await publishGateSummary({ github, context: makeContext() });
+  await publishGateSummary({ github, context: createPullRequestContext() });
 
   assert.equal(calls.created.length, 1);
   assert.equal(calls.updated.length, 0);
@@ -79,14 +89,38 @@ test('creates a sticky PR summary and keeps advisory failures non-blocking', asy
 });
 
 test('updates the existing sticky summary instead of creating a duplicate', async () => {
-  setResults();
-  const existing = [{ id: 987, body: 'previous <!-- quality-gate-summary --> comment' }];
-  const { github, calls } = makeGithub({ comments: existing });
+  setCheckResults();
+  const existingComment = [{ id: 987, body: 'previous <!-- quality-gate-summary --> comment' }];
+  const { github, calls } = createGithubClient({ comments: existingComment });
 
-  await publishGateSummary({ github, context: makeContext() });
+  await publishGateSummary({ github, context: createPullRequestContext() });
 
   assert.equal(calls.created.length, 0);
   assert.equal(calls.updated.length, 1);
   assert.equal(calls.updated[0].comment_id, 987);
   assert.match(calls.updated[0].body, /Gate result: ✅ passed/);
+});
+
+test('makes SonarQube failures blocking only when explicitly required', async () => {
+  setCheckResults({ SONAR: 'failure', SONAR_REQUIRED: 'true' });
+  const { github, calls } = createGithubClient();
+
+  await publishGateSummary({ github, context: createPullRequestContext() });
+
+  assert.match(calls.created[0].body, /sonar \| ❌ failure/);
+  assert.match(calls.created[0].body, /Gate result: ❌ blocked — sonar failed/);
+});
+
+test('reports annotation lookup errors without preventing summary publication', async () => {
+  setCheckResults();
+  const { github, calls } = createGithubClient();
+  github.paginate = async (method) => {
+    if (method === github.rest.checks.listForRef) throw new Error('Checks API unavailable');
+    return [];
+  };
+
+  await publishGateSummary({ github, context: createPullRequestContext() });
+
+  assert.equal(calls.created.length, 1);
+  assert.match(calls.created[0].body, /Unable to load file annotations/);
 });
