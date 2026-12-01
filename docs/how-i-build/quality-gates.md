@@ -41,7 +41,7 @@ summary comment.
 
 ## Quality Gate jobs
 
-`pull-request.yml` is the event-triggered entry point shown in Actions. It calls the reusable `quality-gate.yml` workflow, which owns the parallel check jobs and their `Aggregate results` fan-in. The caller then exposes a normal, standalone `Gate` job so the required status-check name remains exactly `Gate`. The reusable workflow is not independently triggered. Its jobs are named after the
+`pull-request.yml` is the event-triggered entry point and owns the parallel job graph, conditions, permissions, and `Gate` required check. Each job delegates implementation to a focused composite action under `.github/actions/`. `Aggregate results` fans in the jobs and publishes the sticky PR summary. The reusable workflow is not independently triggered. Its jobs are named after the
 invariant they prove, and the `changes` job decides which of them run:
 
 | Job                                    | Runs when                                                                                                                                                          | Proves                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -74,10 +74,7 @@ branch-protection change and no workflow edit.
 
 ### Required check and summary comment
 
-`Gate` is the only required status check in the `main` ruleset. It is a normal job in
-`pull-request.yml`, not inside the reusable workflow, so GitHub reports the exact check name `Gate`
-without a reusable-workflow caller prefix. It waits for `PR checks` and fails if that reusable
-workflow does not succeed.
+`Gate` is the only required status check in the `main` ruleset. It is a normal job in `pull-request.yml`, so GitHub reports the exact check name `Gate`. It waits for `aggregate` and fails if the aggregate quality gate does not succeed.
 
 `Aggregate results` also posts a sticky comment on the pull request (marker `<!-- quality-gate-summary -->`): it
 creates the comment on the first run and updates the same comment afterwards. The table lists every
@@ -114,11 +111,11 @@ consume it. Unrelated packages are not included.
 
 ### Execution model
 
-- `Classify changed areas` runs first and publishes one output per path bucket.
-- Every other check declares `needs: [changes]` and runs in parallel: no check waits for another.
+- `Classify changed areas` runs first through `.github/actions/classify-changes` and publishes one output per path bucket.
+- Every other check declares `needs: [changes]` and runs in parallel: no check waits for another. Each job delegates its implementation to a focused composite action under `.github/actions/`.
   `PR title` is the exception — a push has no title, so it depends only on the event.
-- `Aggregate results` inside the reusable workflow needs every check and runs with `if: always()`, so it reports whatever the checks did and publishes the PR summary.
-- The caller's standalone `Gate` job needs only the reusable `checks` job and runs with `if: always()`; this preserves the exact required status-check name.
+- `Aggregate results` needs every check and runs with `if: always()`, so it reports whatever the checks did and publishes the PR summary.
+- The standalone `Gate` job needs only `aggregate` and runs with `if: always()`; this preserves the exact required status-check name.
 - There is no sequential "gate order". The order in `Aggregate results`'s `needs` list — `changes`, `title`,
   `static`, `unit`, `build`, `workflow-lint`, `a11y`, `catalogue`, `ui-package`, `react-doctor`,
   `security`, `osv`, then the advisory `sonar` — is display-only, as is the order of jobs in the
@@ -187,7 +184,7 @@ still run in CI.
 
 | Workflow                       | Purpose                                                                                                                                                                                                                                                                                                      | Also called by     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| `pull-request.yml`              | Event-triggered entry point for PRs, pushes to `develop`/`main`, and manual runs; calls the reusable quality gate | —                  |
+| `pull-request.yml`              | Event-triggered entry point for PRs, pushes to `develop`/`main`, and manual runs; calls the composite-action quality gate | —                  |
 | `quality-gate.yml`             | Reusable workflow: classifies the diff, runs the parallel checks, then aggregates them and posts the sticky PR summary | `pull-request.yml` |
 | `sonar.yml`                    | SonarQube Cloud analysis; blocking only when the `SONAR_REQUIRED` variable is `true`                                                                                                                                                                                                                         | `quality-gate.yml` |
 | `opencode-review.yml.disabled` | Disabled, preserved PR reviewer definition — no triggers                                                                                                                                                                                                                                                     | —                  |
@@ -203,7 +200,7 @@ checked, so the checks that matter are the merge-time gates.
 
 1. Put the logic in `scripts/` as one focused Node script with `exit 0 = clean, 1 = finding`.
 2. Add a root `package.json` script; never let a gate be invoked ad hoc only.
-3. Wire it into the reusable `quality-gate.yml` workflow (and `quality-check` if it is a repository-health concern), or
+3. Wire it into the relevant composite action under `.github/actions/` and keep job orchestration in `pull-request.yml` (and `quality-check` if it is a repository-health concern), or
    into the hook that needs it. Gates that share mutable resources stay sequential.
 4. Never add a bypass flag. If a gate is wrong, fix the gate in its own change.
 
