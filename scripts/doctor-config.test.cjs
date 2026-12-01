@@ -14,6 +14,10 @@ const workflow = readFileSync(
   join(repoRoot, '.github/workflows/quality-gate.yml'),
   'utf8',
 );
+const gateSummaryScript = readFileSync(
+  join(repoRoot, '.github/scripts/publish-gate-summary.cjs'),
+  'utf8',
+);
 
 const reactDoctorJob = workflow.match(
   /\n {2}react-doctor:\n[\s\S]*?(?=\n {2}[a-z][a-zA-Z-]*:\n)/,
@@ -101,7 +105,7 @@ test('a config-only change still runs React Doctor', () => {
 
 test('Gate treats React Doctor as blocking and leaves OSV/Sonar advisory', () => {
   assert.match(
-    workflow,
+    gateSummaryScript,
     /\['react-doctor', process\.env\.REACT_DOCTOR, true\]/,
   );
   assert.match(workflow, /"react-doctor:\$\{REACT_DOCTOR\}"; do/);
