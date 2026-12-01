@@ -25,3 +25,4 @@ jobs:
   checks:
     name: PR checks
     uses: ./.github/workflows/quality-gate.yml
+    secrets: inherit
