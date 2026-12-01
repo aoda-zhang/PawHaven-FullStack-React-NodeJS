@@ -1,9 +1,8 @@
 # Relevance-based merge gate.
 #
-# A `changes` job classifies the diff, each check declares the paths it owns, unrelated checks are
-# skipped instead of burning a runner, and a single `Gate` job fans the results in. The `main`
-# ruleset requires only `Gate`, so a skipped check can never leave a pull request pending. The Gate
-# job also posts a sticky summary comment on the pull request with every job result.
+# A `changes` job classifies the diff, each check declares the paths it owns, and unrelated checks
+# are skipped instead of burning a runner. `Aggregate results` fans the jobs in and posts the sticky
+# summary. The caller workflow exposes the single bare `Gate` check required by the main ruleset.
 name: Quality Gate
 
 on:
