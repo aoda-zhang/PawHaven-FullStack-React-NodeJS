@@ -32,9 +32,6 @@ jobs:
 
   changes:
     name: Classify changed areas
-    permissions:
-      contents: read
-      pull-requests: read
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -116,8 +113,6 @@ jobs:
 
   workflow-lint:
     name: Workflow lint
-    permissions:
-      contents: read
     needs: [changes]
     if: ${{ needs.changes.outputs.ci == 'true' || needs.changes.outputs.deps == 'true' }}
     runs-on: ubuntu-latest
