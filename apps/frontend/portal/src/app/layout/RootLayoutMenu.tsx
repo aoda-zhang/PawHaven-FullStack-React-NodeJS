@@ -36,7 +36,7 @@ export const RootLayoutMenu = ({
   });
 
   const authItems = resolvedItems.filter(isAuthItem);
-  const navItems = resolvedItems.filter((item) => !authItems.includes(item));
+  const navItems = resolvedItems.filter((item) => !isAuthItem(item));
 
   return (
     <nav aria-label="Main navigation">
