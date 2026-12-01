@@ -27,6 +27,13 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const isFollowing = isAuthenticated && (status?.isFollowing ?? false);
   const isPending = followMutation.isPending || unfollowMutation.isPending;
   const isError = followMutation.isError || unfollowMutation.isError;
+  const status = isLoading
+    ? 'loading'
+    : isPending
+      ? 'pending'
+      : isError
+        ? 'error'
+        : 'idle';
   const errorKey = followMutation.isError
     ? 'rescueDetail.follow_error'
     : 'rescueDetail.unfollow_error';
@@ -53,9 +60,7 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
         <FollowButton
           animalId={animalId}
           isFollowing={isFollowing}
-          isLoading={isLoading}
-          isPending={isPending}
-          isError={isError}
+          status={status}
           errorKey={errorKey}
           onFollow={handleFollow}
           onUnfollow={handleUnfollow}
