@@ -158,7 +158,7 @@ const buildComment = (issues, ruleNames) => {
 
   const rows = issues.map((issue) => {
     const path = issue.component.split(':').slice(1).join(':') || issue.component;
-    const location = `${path}${issue.line ? `:${issue.line}` : ''}`.replace(/\x60/g, '\\`');
+    const location = formatInlineCode(`${path}${issue.line ? `:${issue.line}` : ''}`);
     const issueUrl = new URL('https://sonarcloud.io/project/issues');
     issueUrl.search = new URLSearchParams({
       id: sonarProjectKey,
