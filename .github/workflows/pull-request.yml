@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run title checks
         id: action
-        uses: ./.github/actions/pr-title
+        uses: ./.github/actions/quality-gate-title
 
   changes:
     name: Classify changed areas
@@ -69,7 +69,7 @@ jobs:
           fetch-depth: 0
       - name: Run static checks
         id: action
-        uses: ./.github/actions/quality-static
+        uses: ./.github/actions/quality-gate-static
         with:
           code: ${{ needs.changes.outputs.code }}
           deps: ${{ needs.changes.outputs.deps }}
@@ -89,7 +89,7 @@ jobs:
           fetch-depth: 0
       - name: Run unit checks
         id: action
-        uses: ./.github/actions/quality-unit
+        uses: ./.github/actions/quality-gate-unit
         with:
           code: ${{ needs.changes.outputs.code }}
           deps: ${{ needs.changes.outputs.deps }}
@@ -107,7 +107,7 @@ jobs:
           fetch-depth: 0
       - name: Run build checks
         id: action
-        uses: ./.github/actions/quality-build
+        uses: ./.github/actions/quality-gate-build
         with:
           code: ${{ needs.changes.outputs.code }}
           deps: ${{ needs.changes.outputs.deps }}
@@ -125,7 +125,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run workflow-lint checks
         id: action
-        uses: ./.github/actions/workflow-lint
+        uses: ./.github/actions/quality-gate-workflow-lint
 
   a11y:
     name: Accessibility
@@ -138,7 +138,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run a11y checks
         id: action
-        uses: ./.github/actions/accessibility
+        uses: ./.github/actions/quality-gate-a11y
 
   react-doctor:
     name: React Doctor
@@ -155,7 +155,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run react-doctor checks
         id: action
-        uses: ./.github/actions/react-doctor
+        uses: ./.github/actions/quality-gate-react-doctor
 
   security:
     name: Dependency review
@@ -173,7 +173,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run security checks
         id: action
-        uses: ./.github/actions/dependency-review
+        uses: ./.github/actions/quality-gate-security
 
   catalogue:
     name: Component catalogue
@@ -186,7 +186,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run catalogue checks
         id: action
-        uses: ./.github/actions/component-catalogue
+        uses: ./.github/actions/quality-gate-catalogue
 
   ui-package:
     name: UI package contract
@@ -199,7 +199,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run ui-package checks
         id: action
-        uses: ./.github/actions/ui-package-contract
+        uses: ./.github/actions/quality-gate-ui-package
 
   osv:
     name: Dependency CVEs (OSV)
