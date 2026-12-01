@@ -11,7 +11,15 @@ const config = JSON.parse(
 );
 const pkg = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
 const workflow = readFileSync(
-  join(repoRoot, '.github/workflows/quality-gate.yml'),
+  join(repoRoot, '.github/workflows/pull-request.yml'),
+  'utf8',
+);
+const reactDoctorAction = readFileSync(
+  join(repoRoot, '.github/actions/react-doctor/action.yml'),
+  'utf8',
+);
+const changesAction = readFileSync(
+  join(repoRoot, '.github/actions/classify-changes/action.yml'),
   'utf8',
 );
 const gateSummaryScript = readFileSync(
@@ -19,17 +27,9 @@ const gateSummaryScript = readFileSync(
   'utf8',
 );
 
-const reactDoctorJob = workflow.match(
-  /\n {2}react-doctor:\n[\s\S]*?(?=\n {2}[a-z][a-zA-Z-]*:\n)/,
-);
+const reactDoctorJob = reactDoctorAction;
 
-const changesJob = workflow.match(
-  /\n {2}changes:\n[\s\S]*?(?=\n {2}[a-z][a-zA-Z-]*:\n)/,
-);
-
-const frontendFilter = changesJob
-  ? changesJob[0].match(/\n {12}frontend:\n((?: {14}- '[^']*'\n)+)/)
-  : null;
+const frontendFilter = changesAction.match(/\n {10}frontend:\n((?: {12}- '[^']*'\n)+)/);
 
 test('doctor.config.json declares a non-empty project list', () => {
   assert.ok(Array.isArray(config.projects), 'projects must be an array');
@@ -79,7 +79,7 @@ test('package.json doctor:react defers projects to doctor.config.json', () => {
 
 test('React Doctor action scans every configured project and blocks on errors', () => {
   assert.ok(reactDoctorJob, 'react-doctor job not found in the workflow');
-  const project = reactDoctorJob[0].match(/^\s+project:\s*(.*)$/m);
+  const project = reactDoctorJob.match(/^\s+project:\s*(.*)$/m);
   assert.ok(
     project,
     "the action must set `project: ''` — omitting it applies the input default `*`",
