@@ -52,7 +52,8 @@ test('the caller exposes the exact standalone Gate required by branch protection
   assert.match(gate[1], /needs: \[checks\]/);
   assert.ok(gate[1].includes('if: ${{ always() }}'));
   assert.match(gate[1], /needs\.checks\.result/);
-  assert.match(gate[1], /CHECKS_RESULT.*success/);
+  assert.ok(gate[1].includes('CHECKS_RESULT'));
+  assert.ok(gate[1].includes('!= "success"'));
 });
 
 test('the reusable aggregate checks out the helper and loads its default export', () => {
