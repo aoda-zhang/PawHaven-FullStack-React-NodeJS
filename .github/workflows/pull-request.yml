@@ -9,13 +9,6 @@ on:
     branches: [develop, main]
   workflow_dispatch:
 
-permissions:
-  actions: read
-  checks: read
-  contents: read
-  issues: write
-  pull-requests: write
-  security-events: write
 
 concurrency:
   group: pull-request-${{ github.event.pull_request.number || github.ref }}
@@ -24,6 +17,8 @@ concurrency:
 jobs:
   title:
     name: PR title
+    permissions:
+      contents: read
     # Only a pull request has a title to check; a push skips this job and the gate ignores it.
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
@@ -37,6 +32,9 @@ jobs:
 
   changes:
     name: Classify changed areas
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -58,6 +56,8 @@ jobs:
         uses: ./.github/actions/classify-changes
 
   static:
+    permissions:
+      contents: read
     name: Lint, typecheck and repository rules
     needs: [changes]
     runs-on: ubuntu-latest
@@ -77,6 +77,8 @@ jobs:
           css: ${{ needs.changes.outputs.css }}
 
   unit:
+    permissions:
+      contents: read
     name: Unit tests
     needs: [changes]
     if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
@@ -94,6 +96,8 @@ jobs:
           deps: ${{ needs.changes.outputs.deps }}
 
   build:
+    permissions:
+      contents: read
     name: Workspace build
     needs: [changes]
     if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
@@ -112,6 +116,8 @@ jobs:
 
   workflow-lint:
     name: Workflow lint
+    permissions:
+      contents: read
     needs: [changes]
     if: ${{ needs.changes.outputs.ci == 'true' || needs.changes.outputs.deps == 'true' }}
     runs-on: ubuntu-latest
@@ -126,6 +132,8 @@ jobs:
         uses: ./.github/actions/quality-gate-workflow-lint
 
   a11y:
+    permissions:
+      contents: read
     name: Accessibility
     needs: [changes]
     if: ${{ needs.changes.outputs.frontend == 'true' }}
@@ -146,8 +154,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      pull-requests: write
-      issues: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -165,7 +171,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -174,6 +180,8 @@ jobs:
         uses: ./.github/actions/quality-gate-security
 
   catalogue:
+    permissions:
+      contents: read
     name: Component catalogue
     needs: [changes]
     if: ${{ needs.changes.outputs.ui == 'true' }}
@@ -187,6 +195,8 @@ jobs:
         uses: ./.github/actions/quality-gate-catalogue
 
   ui-package:
+    permissions:
+      contents: read
     name: UI package contract
     needs: [changes]
     if: ${{ needs.changes.outputs.frontend == 'true' }}
@@ -209,8 +219,7 @@ jobs:
     # Report-only until the dependency tree is clean (46 open advisories today).
     if: ${{ github.event_name == 'pull_request' || needs.changes.outputs.deps == 'true' }}
     permissions:
-      # SARIF upload to CodeQL needs both of these; the called workflow cannot grant more
-      # than the caller allows.
+      # SARIF upload to CodeQL needs these permissions.
       actions: read
       contents: read
       security-events: write
@@ -243,7 +252,7 @@ jobs:
     permissions:
       checks: read
       contents: read
-      pull-requests: write
+      issues: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
