@@ -48,7 +48,8 @@ export class GatewayThrottleGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request>();
 
     // Probes must remain reliable during bursts of normal traffic.
-    if (HEALTH_PATHS.some((path) => request.path.endsWith(path))) {
+    const requestPath = request.path.replace(/\\/+$/, '');
+    if (HEALTH_PATHS.some((path) => requestPath.endsWith(path))) {
       return true;
     }
 

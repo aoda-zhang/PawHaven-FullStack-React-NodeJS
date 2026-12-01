@@ -39,7 +39,10 @@ export class HealthModule {
                 indicator: PrismaHealthIndicator,
                 client: MongoPrismaClient,
               ): HealthIndicatorFunction[] => [
-                () => indicator.pingCheck(prisma.indicatorName ?? prisma.databaseEngine, client),
+                () =>
+                  indicator
+                    .pingCheck(prisma.indicatorName ?? prisma.databaseEngine, client)
+                    .withFailureData({ message: 'unhealthy' }),
               ],
               inject: [
                 PrismaHealthIndicator,

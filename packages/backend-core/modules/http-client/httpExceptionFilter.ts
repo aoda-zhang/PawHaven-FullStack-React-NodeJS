@@ -107,7 +107,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       typeof httpContext.getRequest === 'function'
         ? httpContext.getRequest<{ path?: string }>()
         : undefined;
-    const path = request?.path ?? '';
+    const path = (request?.path ?? '').replace(/\\/+$/, '');
     if (!HEALTH_CHECK_PATHS.some((suffix) => path.endsWith(suffix))) {
       return false;
     }

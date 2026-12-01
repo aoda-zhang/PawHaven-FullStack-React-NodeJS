@@ -79,6 +79,24 @@ describe('Terminus health response integration', () => {
     });
   });
 
+  it('preserves the standard Terminus success payload for trailing-slash routes', async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [TerminusHealthProbeController],
+      providers: [
+        { provide: APP_FILTER, useClass: HttpExceptionFilter },
+        { provide: APP_INTERCEPTOR, useClass: HttpSuccessInterceptor },
+      ],
+    }).compile();
+
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    await app.init();
+
+    const response = await request(app.getHttpServer()).get('/health/live/');
+
+    expect(response.status).toBe(HttpStatus.OK);
+    expect(response.body.status).toBe('ok');
+  });
+
   it('preserves the standard Terminus failure payload and 503 status', async () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [TerminusHealthProbeController],
@@ -92,6 +110,24 @@ describe('Terminus health response integration', () => {
     await app.init();
 
     const response = await request(app.getHttpServer()).get('/health/ready');
+
+    expect(response.status).toBe(HttpStatus.SERVICE_UNAVAILABLE);
+    expect(response.body).toEqual(terminusResult);
+  });
+
+  it('preserves the 503 Terminus failure payload for trailing-slash routes', async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [TerminusHealthProbeController],
+      providers: [
+        { provide: APP_FILTER, useClass: HttpExceptionFilter },
+        { provide: APP_INTERCEPTOR, useClass: HttpSuccessInterceptor },
+      ],
+    }).compile();
+
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    await app.init();
+
+    const response = await request(app.getHttpServer()).get('/health/ready/');
 
     expect(response.status).toBe(HttpStatus.SERVICE_UNAVAILABLE);
     expect(response.body).toEqual(terminusResult);
