@@ -9,13 +9,6 @@ on:
     branches: [develop, main]
   workflow_dispatch:
 
-permissions:
-  actions: read
-  checks: read
-  contents: read
-  issues: write
-  pull-requests: write
-  security-events: write
 
 concurrency:
   group: pull-request-${{ github.event.pull_request.number || github.ref }}
@@ -24,6 +17,8 @@ concurrency:
 jobs:
   title:
     name: PR title
+    permissions:
+      contents: read
     # Only a pull request has a title to check; a push skips this job and the gate ignores it.
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
@@ -58,6 +53,8 @@ jobs:
         uses: ./.github/actions/classify-changes
 
   static:
+    permissions:
+      contents: read
     name: Lint, typecheck and repository rules
     needs: [changes]
     runs-on: ubuntu-latest
@@ -77,6 +74,8 @@ jobs:
           css: ${{ needs.changes.outputs.css }}
 
   unit:
+    permissions:
+      contents: read
     name: Unit tests
     needs: [changes]
     if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
@@ -94,6 +93,8 @@ jobs:
           deps: ${{ needs.changes.outputs.deps }}
 
   build:
+    permissions:
+      contents: read
     name: Workspace build
     needs: [changes]
     if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
@@ -126,6 +127,8 @@ jobs:
         uses: ./.github/actions/quality-gate-workflow-lint
 
   a11y:
+    permissions:
+      contents: read
     name: Accessibility
     needs: [changes]
     if: ${{ needs.changes.outputs.frontend == 'true' }}
@@ -146,8 +149,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      pull-requests: write
-      issues: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -165,7 +166,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -174,6 +175,8 @@ jobs:
         uses: ./.github/actions/quality-gate-security
 
   catalogue:
+    permissions:
+      contents: read
     name: Component catalogue
     needs: [changes]
     if: ${{ needs.changes.outputs.ui == 'true' }}
@@ -187,6 +190,8 @@ jobs:
         uses: ./.github/actions/quality-gate-catalogue
 
   ui-package:
+    permissions:
+      contents: read
     name: UI package contract
     needs: [changes]
     if: ${{ needs.changes.outputs.frontend == 'true' }}
@@ -209,8 +214,7 @@ jobs:
     # Report-only until the dependency tree is clean (46 open advisories today).
     if: ${{ github.event_name == 'pull_request' || needs.changes.outputs.deps == 'true' }}
     permissions:
-      # SARIF upload to CodeQL needs both of these; the called workflow cannot grant more
-      # than the caller allows.
+      # SARIF upload to CodeQL needs these permissions.
       actions: read
       contents: read
       security-events: write
@@ -219,18 +223,6 @@ jobs:
       scan-args: |-
         --lockfile=pnpm-lock.yaml
       fail-on-vuln: false
-
-
-  sonar:
-    name: SonarQube analysis (advisory)
-    needs: [changes]
-    # A called workflow can only narrow the caller's token, so the scope Sonar needs for PR
-    # decoration has to be granted here.
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: ./.github/workflows/sonar.yml
-    secrets: inherit
 
 
   aggregate:
@@ -249,14 +241,13 @@ jobs:
         react-doctor,
         security,
         osv,
-        sonar,
       ]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions:
       checks: read
       contents: read
-      pull-requests: write
+      issues: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -278,8 +269,6 @@ jobs:
           REACT_DOCTOR: ${{ needs.react-doctor.result }}
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
-          SONAR: ${{ needs.sonar.result }}
-          SONAR_REQUIRED: ${{ vars.SONAR_REQUIRED }}
         with:
           script: |
             const publishGateSummary = require('./.github/scripts/publish-gate-summary.cjs');
@@ -300,8 +289,6 @@ jobs:
           REACT_DOCTOR: ${{ needs.react-doctor.result }}
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
-          SONAR: ${{ needs.sonar.result }}
-          SONAR_REQUIRED: ${{ vars.SONAR_REQUIRED }}
         run: |
           set -euo pipefail
           failed=0
@@ -324,18 +311,8 @@ jobs:
               failure|cancelled) failed=1 ;;
             esac
           done
-          # OSV and Sonar are advisory: they are reported but only Sonar with
-          # SONAR_REQUIRED=true can block a merge.
+          # OSV remains advisory and is reported without blocking the merge.
           echo "osv: ${OSV} (advisory)"
-          # Sonar reports on every run; only `SONAR_REQUIRED=true` makes its verdict binding.
-          if [ "${SONAR_REQUIRED}" = "true" ]; then
-            echo "sonar: ${SONAR} (required)"
-            case "${SONAR}" in
-              failure|cancelled) failed=1 ;;
-            esac
-          else
-            echo "sonar: ${SONAR} (report only — set SONAR_REQUIRED=true to make it blocking)"
-          fi
           if [ "${failed}" -ne 0 ]; then
             echo "::error::A required check failed; see the jobs above."
             exit 1

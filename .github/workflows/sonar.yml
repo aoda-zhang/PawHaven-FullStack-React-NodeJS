@@ -1,21 +1,20 @@
 # SonarQube Cloud analysis — code smells, duplication, complexity and the maintainability rating.
 #
-# Called by the Quality Gate, so it always reports on the same runs. Whether a failure blocks the
-# merge is decided by the repository variable `SONAR_REQUIRED`:
-#   unset / "false" -> report only, the gate ignores this job's result
-#   "true"          -> a failed or cancelled scan fails the gate
-# Flip it in Settings -> Secrets and variables -> Actions -> Variables; no branch-protection change
-# is needed either way.
+# Runs independently from the Quality Gate and publishes new PR findings in a dedicated comment.
 name: Sonar
 run-name: Sonar · ${{ github.head_ref || github.ref_name }}
 
 on:
-  workflow_call:
-  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
 
 permissions:
   contents: read
   pull-requests: write
+  issues: write
 
 concurrency:
   group: sonar-${{ github.event.pull_request.number || github.ref }}
@@ -64,3 +63,11 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: Publish SonarCloud issues on the pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        run: node scripts/sonar/publish-issues.mjs
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: aoda-zhang_PawHaven-FullStack-React-NodeJS
+          GITHUB_TOKEN: ${{ github.token }}
