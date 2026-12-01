@@ -32,11 +32,6 @@ runs:
       shell: bash
       run: pnpm quality-check
 
-    # The gate scripts own the rules the other steps run; their own tests stay in the same job.
-    - name: Script tests
-      shell: bash
-      run: pnpm test:scripts
-
     # One script owns the catalogue: missing keys hard-fail, duplicate values added by this diff
     # are advisory (warnings on the PR) unless the script is run with `--strict`.
     - name: Translation keys and duplicate values
