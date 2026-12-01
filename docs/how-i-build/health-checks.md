@@ -1,6 +1,6 @@
 # Backend health checks
 
-All four backend services expose two unauthenticated Terminus health endpoints.
+All four backend services expose two unauthenticated Terminus health endpoints. The controller and endpoint implementation are shared through `@pawhaven/backend-core/health`; each service only registers its service-specific readiness checks.
 The configured HTTP prefix remains in effect:
 
 | Service | Liveness | Readiness |

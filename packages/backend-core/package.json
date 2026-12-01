@@ -56,7 +56,12 @@
       "import": "./dist/common/utils/index.js",
       "default": "./dist/common/utils/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./health": {
+      "types": "./dist/modules/health/index.d.ts",
+      "import": "./dist/modules/health/index.js",
+      "default": "./dist/modules/health/index.js"
+    }
   },
   "scripts": {
     "build": "tsc",

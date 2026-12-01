@@ -1,52 +1,7 @@
-import { Controller, Get, Module } from '@nestjs/common';
-import {
-  HealthCheck,
-  HealthCheckService,
-  PrismaHealthIndicator,
-  TerminusModule,
-} from '@nestjs/terminus';
-import { InjectPrisma } from '@pawhaven/backend-core';
-import { microServiceNames } from '@pawhaven/backend-core/constants';
-import { Public } from '@pawhaven/backend-core/decorators';
+import { HealthModule as SharedHealthModule } from '@pawhaven/backend-core/health';
 
-type MongoCommand = { [Key in string]?: number };
+import { PrismaReadinessCheck } from './prismaReadinessCheck.provider.js';
 
-interface MongoPrismaClient {
-  $runCommandRaw(command: MongoCommand): Promise<unknown>;
-}
-
-const processHealth = async () => ({
-  process: { status: 'up' as const },
+export const HealthModule = SharedHealthModule.register({
+  readinessChecks: [PrismaReadinessCheck],
 });
-
-@Public()
-@Controller('health')
-class HealthController {
-  constructor(
-    private readonly health: HealthCheckService,
-    private readonly prismaHealth: PrismaHealthIndicator,
-    @InjectPrisma(microServiceNames.AUTH)
-    private readonly prisma: MongoPrismaClient,
-  ) {}
-
-  @Get('live')
-  @HealthCheck()
-  live() {
-    // Liveness is intentionally independent of MongoDB.
-    return this.health.check([processHealth]);
-  }
-
-  @Get('ready')
-  @HealthCheck()
-  ready() {
-    return this.health.check([
-      () => this.prismaHealth.pingCheck('mongodb', this.prisma),
-    ]);
-  }
-}
-
-@Module({
-  imports: [TerminusModule],
-  controllers: [HealthController],
-})
-export class HealthModule {}
