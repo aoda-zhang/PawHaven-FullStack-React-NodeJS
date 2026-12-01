@@ -1,0 +1,114 @@
+name: Quality gate - static
+description: Encapsulated static checks for the pull-request quality gate.
+inputs:
+  code:
+    description: Changed-area flag for code
+    required: false
+    default: 'false'
+  deps:
+    description: Changed-area flag for deps
+    required: false
+    default: 'false'
+  i18n:
+    description: Changed-area flag for i18n
+    required: false
+    default: 'false'
+  css:
+    description: Changed-area flag for css
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        # The duplicate-value check diffs the translation bundles against the base commit.
+        fetch-depth: 0
+
+    - name: Set up the workspace
+      uses: ./.github/actions/setup
+
+    # Architecture and repository rules hold for every change, whatever the file type.
+    - name: Architecture boundaries
+      shell: bash
+      run: pnpm architecture-check
+
+    - name: Repository quality
+      shell: bash
+      run: pnpm quality-check
+
+    # The gate scripts own the rules the other steps run; their own tests stay in the same job.
+    - name: Script tests
+      shell: bash
+      run: pnpm test:scripts
+
+    # One script owns the catalogue: missing keys hard-fail, duplicate values added by this diff
+    # are advisory (warnings on the PR) unless the script is run with `--strict`.
+    - name: Translation keys and duplicate values
+      if: ${{ inputs.i18n == 'true' || inputs.deps == 'true' }}
+      shell: bash
+      env:
+        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      run: pnpm check:i18n -- --base "${BASE:-HEAD~1}"
+
+    - name: Design token audit
+      if: ${{ inputs.css == 'true' || inputs.deps == 'true' }}
+      shell: bash
+      run: pnpm token-check
+
+    # Cache the changed-file ESLint run. The key includes the root and shared lint configuration,
+    # so a rule change invalidates the cache.
+    - name: Restore the ESLint cache
+      if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          .eslintcache
+          **/.eslintcache
+        key: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.eslintrc.cjs', '.eslintignore', 'libs/eslint-config/**') }}
+        restore-keys: |
+          eslint-${{ runner.os }}-
+
+    - name: Lint changed source files
+      if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
+      shell: bash
+      env:
+        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        FULL_WORKSPACE: ${{ inputs.deps }}
+      run: |
+        set -euo pipefail
+
+        # A lint configuration change can affect every source file, so retain full lint in that case.
+        if [ "${FULL_WORKSPACE}" = "true" ] || [ -z "${BASE}" ] || ! git diff --quiet "${BASE}...HEAD" -- .eslintrc.cjs .eslintignore libs/eslint-config; then
+          pnpm lint
+          exit 0
+        fi
+
+        mapfile -d '' changed_files < <(
+          git diff --name-only --diff-filter=ACMR -z "${BASE}...HEAD" -- \
+            '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs'
+        )
+
+        if [ "${#changed_files[@]}" -eq 0 ]; then
+          echo "No changed source files need ESLint."
+          exit 0
+        fi
+
+        printf 'Linting %s changed source file(s):\n' "${#changed_files[@]}"
+        printf '  %s\n' "${changed_files[@]}"
+        pnpm exec eslint --cache --cache-location .eslintcache --ignore-path .eslintignore "${changed_files[@]}"
+
+    - name: Typecheck affected workspace packages
+      if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
+      shell: bash
+      env:
+        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        FULL_WORKSPACE: ${{ inputs.deps }}
+      run: |
+        set -euo pipefail
+        if [ "${FULL_WORKSPACE}" = "true" ] || [ -z "${BASE}" ]; then
+          pnpm exec turbo run typecheck
+        else
+          pnpm exec turbo run typecheck --filter="...[${BASE}]"
+        fi
