@@ -29,7 +29,7 @@ const RouteErrorBoundary = () => {
 
 const RouteHydrateFallback = () => <Loading />;
 
-export const rootRoute = {
+const rootRoute = {
   path: routePaths.home,
   Component: RootLayout,
   ErrorBoundary: RouteErrorBoundary,
