@@ -43,7 +43,7 @@ export const RootLayoutSidebar = ({
   if (!isSidebarOpen) return null;
 
   const authItems = resolvedItems.filter(isAuthItem);
-  const navItems = resolvedItems.filter((item) => !authItems.includes(item));
+  const navItems = resolvedItems.filter((item) => !isAuthItem(item));
 
   return (
     <div className="border-border bg-background border-t shadow-lg md:hidden">
