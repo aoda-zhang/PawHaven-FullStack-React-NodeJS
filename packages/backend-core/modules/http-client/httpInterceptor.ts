@@ -12,7 +12,7 @@ export class HttpSuccessInterceptor<T> implements NestInterceptor<T, any> {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     if (context.getType() === 'http') {
       const request = context.switchToHttp().getRequest<{ path?: string }>();
-      const path = (request?.path ?? '').replace(/\\/+$/, '');
+      const path = (request?.path ?? '').replace(/\/+$/, '');
       if (
         path.endsWith('/health/live') ||
         path.endsWith('/health/ready')
