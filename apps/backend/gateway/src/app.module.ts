@@ -1,7 +1,6 @@
 import { join } from 'path';
 
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
 import {
   collectServiceConfigSources,
   SharedModule,
@@ -29,6 +28,5 @@ const configContext = import.meta.webpackContext('./config', {
     MiddlewareModule,
     ProxyModule,
   ],
-  providers: [],
 })
 export class AppModule {}
