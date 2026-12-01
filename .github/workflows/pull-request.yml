@@ -91,7 +91,6 @@ jobs:
         id: action
         uses: ./.github/actions/quality-gate-unit
         with:
-          code: ${{ needs.changes.outputs.code }}
           deps: ${{ needs.changes.outputs.deps }}
 
   build:
@@ -109,7 +108,6 @@ jobs:
         id: action
         uses: ./.github/actions/quality-gate-build
         with:
-          code: ${{ needs.changes.outputs.code }}
           deps: ${{ needs.changes.outputs.deps }}
 
   workflow-lint:
