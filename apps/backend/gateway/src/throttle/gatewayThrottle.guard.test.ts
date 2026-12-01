@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { GatewayThrottleGuard } from './gatewayThrottle.guard.js';
 
 describe('GatewayThrottleGuard health routes', () => {
-  it('does not rate-limit liveness or readiness probes', () => {
+  it.each(['/api/health/ready', '/api/health/ready/'])(
+    'does not rate-limit readiness probes at %s',
+    (path) => {
     const configService = {
       getOrThrow: () => ({
         ttlMs: 60_000,
@@ -15,7 +17,7 @@ describe('GatewayThrottleGuard health routes', () => {
     const context = {
       switchToHttp: () => ({
         getRequest: () => ({
-          path: '/api/health/ready',
+          path,
           ip: '127.0.0.1',
           socket: { remoteAddress: '127.0.0.1' },
         }),
@@ -25,5 +27,6 @@ describe('GatewayThrottleGuard health routes', () => {
     for (let index = 0; index < 10; index += 1) {
       expect(guard.canActivate(context)).toBe(true);
     }
-  });
+    },
+  );
 });
