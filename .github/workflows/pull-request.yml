@@ -22,27 +22,315 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: PR checks
-    uses: ./.github/workflows/quality-gate.yml
+  title:
+    name: PR title
+    # Only a pull request has a title to check; a push skips this job and the gate ignores it.
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run title checks
+        id: action
+        uses: ./.github/actions/pr-title
+
+  changes:
+    name: Classify changed areas
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.classify.outputs.code || steps.classify.outputs.code }}
+      backend: ${{ steps.classify.outputs.backend || steps.classify.outputs.backend }}
+      frontend: ${{ steps.classify.outputs.frontend || steps.classify.outputs.frontend }}
+      ui: ${{ steps.classify.outputs.ui || steps.classify.outputs.ui }}
+      i18n: ${{ steps.classify.outputs.i18n || steps.classify.outputs.i18n }}
+      css: ${{ steps.classify.outputs.css || steps.classify.outputs.css }}
+      deps: ${{ steps.classify.outputs.deps || steps.classify.outputs.deps }}
+      ci: ${{ steps.classify.outputs.ci || steps.classify.outputs.ci }}
+    steps:
+      - name: Classify changed areas
+        id: classify
+        uses: ./.github/actions/classify-changes
+
+  static:
+    name: Lint, typecheck and repository rules
+    needs: [changes]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Run static checks
+        id: action
+        uses: ./.github/actions/quality-static
+        with:
+          code: ${{ needs.changes.outputs.code }}
+          deps: ${{ needs.changes.outputs.deps }}
+          i18n: ${{ needs.changes.outputs.i18n }}
+          css: ${{ needs.changes.outputs.css }}
+
+  unit:
+    name: Unit tests
+    needs: [changes]
+    if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Run unit checks
+        id: action
+        uses: ./.github/actions/quality-unit
+        with:
+          code: ${{ needs.changes.outputs.code }}
+          deps: ${{ needs.changes.outputs.deps }}
+
+  build:
+    name: Workspace build
+    needs: [changes]
+    if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Run build checks
+        id: action
+        uses: ./.github/actions/quality-build
+        with:
+          code: ${{ needs.changes.outputs.code }}
+          deps: ${{ needs.changes.outputs.deps }}
+
+  workflow-lint:
+    name: Workflow lint
+    needs: [changes]
+    if: ${{ needs.changes.outputs.ci == 'true' || needs.changes.outputs.deps == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Run workflow-lint checks
+        id: action
+        uses: ./.github/actions/workflow-lint
+
+  a11y:
+    name: Accessibility
+    needs: [changes]
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Run a11y checks
+        id: action
+        uses: ./.github/actions/accessibility
+
+  react-doctor:
+    name: React Doctor
+    needs: [changes]
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Run react-doctor checks
+        id: action
+        uses: ./.github/actions/react-doctor
+
+  security:
+    name: Dependency review
+    needs: [changes]
+    # Dependency review diffs a pull request against its base, so a push has nothing for it to
+    # compare.
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Run security checks
+        id: action
+        uses: ./.github/actions/dependency-review
+
+  catalogue:
+    name: Component catalogue
+    needs: [changes]
+    if: ${{ needs.changes.outputs.ui == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Run catalogue checks
+        id: action
+        uses: ./.github/actions/component-catalogue
+
+  ui-package:
+    name: UI package contract
+    needs: [changes]
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Run ui-package checks
+        id: action
+        uses: ./.github/actions/ui-package-contract
+
+  osv:
+    name: Dependency CVEs (OSV)
+    needs: [changes]
+    # Lockfile-level CVE scan against OSV (GHSA and friends). Free, no token.
+    # The reusable workflow is required, not optional: the scanner action itself declares only
+    # `scan-args`, so a `fail-on-vuln` input passed to it is ignored and findings fail the job.
+    # The workflow honours it, and still fails when a scan produces no results (a real error).
+    # Report-only until the dependency tree is clean (46 open advisories today).
+    if: ${{ github.event_name == 'pull_request' || needs.changes.outputs.deps == 'true' }}
+    permissions:
+      # SARIF upload to CodeQL needs both of these; the called workflow cannot grant more
+      # than the caller allows.
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      scan-args: |-
+        --lockfile=pnpm-lock.yaml
+      fail-on-vuln: false
+
+
+  sonar:
+    name: SonarQube analysis (advisory)
+    needs: [changes]
+    # A called workflow can only narrow the caller's token, so the scope Sonar needs for PR
+    # decoration has to be granted here.
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/sonar.yml
     secrets: inherit
 
-  # Keep this as a normal caller-workflow job: reusable-workflow checks are prefixed with
-  # the caller job name ("PR checks / ..."), but the ruleset requires the exact bare name "Gate".
+
+  aggregate:
+    name: Aggregate results
+    needs:
+      [
+        changes,
+        title,
+        static,
+        unit,
+        build,
+        workflow-lint,
+        a11y,
+        catalogue,
+        ui-package,
+        react-doctor,
+        security,
+        osv,
+        sonar,
+      ]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Publish gate summary
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          TITLE: ${{ needs.title.result }}
+          STATIC: ${{ needs.static.result }}
+          UNIT: ${{ needs.unit.result }}
+          BUILD: ${{ needs.build.result }}
+          WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
+          A11Y: ${{ needs.a11y.result }}
+          CATALOGUE: ${{ needs.catalogue.result }}
+          UI_PACKAGE: ${{ needs.ui-package.result }}
+          REACT_DOCTOR: ${{ needs.react-doctor.result }}
+          SECURITY: ${{ needs.security.result }}
+          OSV: ${{ needs.osv.result }}
+          SONAR: ${{ needs.sonar.result }}
+          SONAR_REQUIRED: ${{ vars.SONAR_REQUIRED }}
+        with:
+          script: |
+            const publishGateSummary = require('./.github/scripts/publish-gate-summary.cjs');
+            await publishGateSummary({ github, context });
+
+      - name: Fail when any relevant check failed or was cancelled
+        shell: bash
+        env:
+          TITLE: ${{ needs.title.result }}
+          CHANGES: ${{ needs.changes.result }}
+          STATIC: ${{ needs.static.result }}
+          UNIT: ${{ needs.unit.result }}
+          BUILD: ${{ needs.build.result }}
+          WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
+          A11Y: ${{ needs.a11y.result }}
+          CATALOGUE: ${{ needs.catalogue.result }}
+          UI_PACKAGE: ${{ needs.ui-package.result }}
+          REACT_DOCTOR: ${{ needs.react-doctor.result }}
+          SECURITY: ${{ needs.security.result }}
+          OSV: ${{ needs.osv.result }}
+          SONAR: ${{ needs.sonar.result }}
+          SONAR_REQUIRED: ${{ vars.SONAR_REQUIRED }}
+        run: |
+          set -euo pipefail
+          failed=0
+          for entry in \
+            "changes:${CHANGES}" \
+            "title:${TITLE}" \
+            "static:${STATIC}" \
+            "unit:${UNIT}" \
+            "build:${BUILD}" \
+            "workflow-lint:${WORKFLOW_LINT}" \
+            "a11y:${A11Y}" \
+            "catalogue:${CATALOGUE}" \
+            "ui-package:${UI_PACKAGE}" \
+            "security:${SECURITY}" \
+            "react-doctor:${REACT_DOCTOR}"; do
+            name="${entry%%:*}"
+            result="${entry#*:}"
+            echo "${name}: ${result}"
+            case "${result}" in
+              failure|cancelled) failed=1 ;;
+            esac
+          done
+          # OSV and Sonar are advisory: they are reported but only Sonar with
+          # SONAR_REQUIRED=true can block a merge.
+          echo "osv: ${OSV} (advisory)"
+          # Sonar reports on every run; only `SONAR_REQUIRED=true` makes its verdict binding.
+          if [ "${SONAR_REQUIRED}" = "true" ]; then
+            echo "sonar: ${SONAR} (required)"
+            case "${SONAR}" in
+              failure|cancelled) failed=1 ;;
+            esac
+          else
+            echo "sonar: ${SONAR} (report only — set SONAR_REQUIRED=true to make it blocking)"
+          fi
+          if [ "${failed}" -ne 0 ]; then
+            echo "::error::A required check failed; see the jobs above."
+            exit 1
+          fi
+          echo "Every relevant check passed (skipped checks are irrelevant to this diff)."
+
+  # This is the only required status check. It waits for the aggregate job, which fans in every check.
   gate:
     name: Gate
-    needs: [checks]
+    needs: [aggregate]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
-      - name: Require the reusable quality workflow to succeed
+      - name: Require the aggregate quality gate to succeed
         shell: bash
         env:
-          CHECKS_RESULT: ${{ needs.checks.result }}
+          AGGREGATE_RESULT: ${{ needs.aggregate.result }}
         run: |
           set -euo pipefail
-          echo "PR checks: ${CHECKS_RESULT}"
-          if [ "${CHECKS_RESULT}" != "success" ]; then
-            echo "::error::The reusable quality workflow did not succeed."
+          echo "Aggregate result: ${AGGREGATE_RESULT}"
+          if [ "${AGGREGATE_RESULT}" != "success" ]; then
+            echo "::error::The quality gate did not succeed."
             exit 1
           fi
