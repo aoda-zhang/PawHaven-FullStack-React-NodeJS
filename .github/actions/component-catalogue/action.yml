@@ -1,0 +1,32 @@
+name: component-catalogue
+description: Run component catalogue accessibility and build checks.
+runs:
+  using: composite
+  steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Set up the workspace
+      uses: ./.github/actions/setup
+
+    - name: Build shared packages
+      shell: bash
+      run: pnpm build:libs
+
+    # vitest's browser mode uses the Playwright version pinned in packages/ui.
+    - name: Install Chromium
+      shell: bash
+      run: pnpm --filter @pawhaven/ui exec playwright install --with-deps chromium
+
+    - name: Storybook accessibility tests (axe over every story)
+      shell: bash
+      run: pnpm --filter @pawhaven/ui test-storybook
+
+    - name: Build Storybook
+      shell: bash
+      run: pnpm --filter @pawhaven/ui build-storybook
+
+    - name: Verify the required stories exist
+      shell: bash
+      run: node packages/ui/scripts/verify-stories.mjs
+
