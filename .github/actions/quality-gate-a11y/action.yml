@@ -1,0 +1,24 @@
+name: Quality gate - a11y
+description: Encapsulated a11y checks for the pull-request quality gate.
+runs:
+  using: composite
+  steps:
+    - name: Set up the workspace
+      uses: ./.github/actions/setup
+
+    - name: Build shared packages
+      shell: bash
+      run: pnpm build:libs
+
+    - name: Install Chromium
+      shell: bash
+      run: pnpm exec playwright install --with-deps chromium
+
+    # The portal refuses to boot without PAWHAVEN_PORTAL_APP_ENV, and `.env` is gitignored.
+    - name: Provide the portal environment
+      shell: bash
+      run: cp apps/frontend/portal/.env.example apps/frontend/portal/.env
+
+    - name: Portal pages (axe over every route)
+      shell: bash
+      run: pnpm exec playwright test e2e/a11y.spec.ts

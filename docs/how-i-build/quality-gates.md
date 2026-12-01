@@ -13,14 +13,14 @@ Nothing here grades code — the gates are binary: pass or fail, warning or find
 
 | Command                                      | Owns                                                          | Runs in                                                 |
 | -------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------- |
-| `pnpm quality-check`                         | Repository health scan (below); delegates the two named gates | CI (`quality-gate.yml`), local                          |
+| `pnpm quality-check`                         | Repository health scan (below); delegates the two named gates | CI (PR checks), local                          |
 | `pnpm architecture-check`                    | Import boundaries A1–A5                                       | CI, local                                               |
 | `pnpm token-check`                           | Design-token drift (CSS + source)                             | pre-commit, CI (`Lint, typecheck and repository rules`) |
 | `pnpm check:i18n`                            | Translation key naming, usage and JSON validity               | CI (`Lint, typecheck and repository rules`), local      |
 | `pnpm check:links`                           | Relative doc links and anchors                                | CI (via `quality-check`), local                         |
 | `pnpm agent-workflow-check`                  | Agent/command/skill harness invariants                        | local, review                                           |
-| `pnpm doctor:react`                          | React Doctor over the projects listed in `doctor.config.json` | CI (`quality-gate.yml`, `React Doctor`), local          |
-| `pnpm lint` / `typecheck` / `test` / `build` | Per-package checks via Turborepo                              | CI (`quality-gate.yml`), local                          |
+| `pnpm doctor:react`                          | React Doctor over the projects listed in `doctor.config.json` | CI (PR checks, React Doctor), local          |
+| `pnpm lint` / `typecheck` / `test` / `build` | Per-package checks via Turborepo                              | CI (PR checks), local                          |
 
 ### `check:i18n`
 
@@ -41,25 +41,26 @@ summary comment.
 
 ## Quality Gate jobs
 
-`quality-gate.yml` is the merge gate and the only required check. Its jobs are named after the
+`pull-request.yml` is the event-triggered entry point and owns the parallel job graph, conditions, permissions, and `Gate` required check. Each job delegates implementation to a focused composite action under `.github/actions/`. `Aggregate results` fans in the jobs and publishes the sticky PR summary. Jobs are named after the
 invariant they prove, and the `changes` job decides which of them run:
 
 | Job                                    | Runs when                                                                                                                                                          | Proves                                                                                                                                                                                                                                                                                                                                                                                                   |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Classify changed areas`               | always (pull request, push, manual dispatch; a manual dispatch sets every bucket true)                                                                             | Path filters decide which checks the diff can affect                                                                                                                                                                                                                                                                                                                                                     |
 | `PR title`                             | pull requests only; a push skips it                                                                                                                                | The title matches `[PW-<issue>] <type>(<scope>): <subject>`                                                                                                                                                                                                                                                                                                                                              |
-| `Lint, typecheck and repository rules` | always; architecture and repository rules always, i18n keys on `i18n` (including `packages/shared/types`), tokens on `css`, lint and typecheck on `code` or `deps` | Architecture boundaries, repository rules, translation keys/duplicates, design tokens, lint, typecheck                                                                                                                                                                                                                                                                                                   |
-| `Unit tests`                           | `code` or `deps`                                                                                                                                                   | Vitest across every workspace package                                                                                                                                                                                                                                                                                                                                                                    |
-| `Workspace build`                      | `code` or `deps`                                                                                                                                                   | `turbo run build` for every package                                                                                                                                                                                                                                                                                                                                                                      |
+| `Lint, typecheck and repository rules` | always; architecture and repository rules always, i18n keys on `i18n` (including `packages/shared/types`), tokens on `css`, code checks on `code` or `deps` | Architecture boundaries, repository rules, translation keys/duplicates, design tokens, changed-file ESLint, affected-package typecheck |
+| `Unit tests` | `code` or `deps` | Vitest in Turbo-affected packages (changed packages plus workspace dependents; all packages for `deps` changes) |
+| `Workspace build` | `code` or `deps` | Turbo build of affected packages and their workspace dependencies/dependents; all packages for `deps` changes |
 | `Workflow lint`                        | `ci` or `deps`                                                                                                                                                     | actionlint (pinned version and checksum) over every workflow, shellcheck findings included                                                                                                                                                                                                                                                                                                               |
-| `Accessibility`                        | `frontend` or `deps`                                                                                                                                               | axe over every portal route through `e2e/a11y.spec.ts`; story-axe lives in `Component catalogue`                                                                                                                                                                                                                                                                                                         |
-| `Component catalogue`                  | `ui` or `deps`                                                                                                                                                     | Chromium → `test-storybook` over every story → Storybook build → required-story check                                                                                                                                                                                                                                                                                                                    |
-| `UI package contract`                  | `frontend` or `deps`                                                                                                                                               | `@pawhaven/ui` + workspace build → `verify:package` → Portal bundle CSS contract                                                                                                                                                                                                                                                                                                                         |
-| `React Doctor`                         | `frontend` or `deps`; `doctor.config.json` is a `frontend` path, so a config-only PR runs it                                                                       | The full rule set (`scope: full`) over the project list in `doctor.config.json`; error-severity findings fail the job. Rule severity comes from that config and nothing is implied: `no-array-index-as-key` is not an error unless it is added there. No CLI `--project` override — the workflow passes `project: ''` so the action omits the flag, and `pnpm doctor:react` passes no `--project` either |
+| `Accessibility`                        | `frontend`                                                                                                                                               | axe over every portal route through `e2e/a11y.spec.ts`; story-axe lives in `Component catalogue`                                                                                                                                                                                                                                                                                                         |
+| `Component catalogue`                  | `ui`                                                                                                                                                     | Chromium → `test-storybook` over every story → Storybook build → required-story check                                                                                                                                                                                                                                                                                                                    |
+| `UI package contract`                  | `frontend`                                                                                                                                               | `@pawhaven/ui` + workspace build → `verify:package` → Portal bundle CSS contract                                                                                                                                                                                                                                                                                                                         |
+| `React Doctor`                         | `frontend`; `doctor.config.json` is a `frontend` path, so a config-only PR runs it                                                                       | The full rule set (`scope: full`) over the project list in `doctor.config.json`; error-severity findings fail the job. Rule severity comes from that config and nothing is implied: `no-array-index-as-key` is not an error unless it is added there. No CLI `--project` override — the workflow passes `project: ''` so the action omits the flag, and `pnpm doctor:react` passes no `--project` either |
 | `Dependency review`                    | pull requests only                                                                                                                                                 | `dependency-review` blocks a PR that introduces a high-severity advisory; push runs skip it                                                                                                                                                                                                                                                                                                              |
 | `Dependency CVEs (OSV)`                | pull requests, or any run with `deps`                                                                                                                              | Lockfile CVE scan against OSV, uploaded as SARIF; report-only while the tree has open advisories                                                                                                                                                                                                                                                                                                         |
 | `SonarQube analysis (advisory)`        | always                                                                                                                                                             | Platform analysis; blocking only when `SONAR_REQUIRED=true`                                                                                                                                                                                                                                                                                                                                              |
-| `Gate`                                 | always (`if: always()`)                                                                                                                                            | Fails if any relevant job failed or was cancelled                                                                                                                                                                                                                                                                                                                                                        |
+| `Aggregate results` | always (`if: always()`) | Fails if any relevant check failed or was cancelled and posts the sticky summary |
+| `Gate` | always (`if: always()`) in `pull-request.yml` | Exposes the exact required check name and fails if `Aggregate results` fails |
 
 The repository variable `SONAR_REQUIRED` decides whether Sonar's verdict is binding:
 
@@ -73,10 +74,9 @@ branch-protection change and no workflow edit.
 
 ### Required check and summary comment
 
-`Gate` is the only required status check in the `main` ruleset, so a pull request stays blocked until
-it reports success; skipped checks never leave a PR pending.
+`Gate` is the only required status check in the `main` ruleset. It is a normal job in `pull-request.yml`, so GitHub reports the exact check name `Gate`. It waits for `aggregate` and fails if the aggregate quality gate does not succeed.
 
-`Gate` also posts a sticky comment on the pull request (marker `<!-- quality-gate-summary -->`): it
+`Aggregate results` also posts a sticky comment on the pull request (marker `<!-- quality-gate-summary -->`): it
 creates the comment on the first run and updates the same comment afterwards. The table lists every
 job result and ends with `Gate result: ✅ passed` or `Gate result: ❌ blocked — <jobs> failed`.
 
@@ -91,17 +91,36 @@ produced no file annotations, it says so and points at the failing check log ins
 - **Advisory:** `osv`, and `sonar` unless required — reported with ⚠️ and never block a merge on
   their own.
 
+### Diff-scoped code checks
+
+The code checks use the base-to-HEAD diff from the change classifier:
+
+- **ESLint** runs on added, modified, or renamed source files only. If the ESLint configuration
+  (`.eslintrc.cjs`, `.eslintignore`, or `libs/eslint-config/`) changes, full workspace lint runs
+  because the rule set may affect every file.
+- **Typecheck, unit tests, and build** use Turbo's `...[BASE]` filter. Turbo selects packages changed
+  by the diff and their downstream workspace dependents. Task dependencies build required upstream
+  packages through the existing `dependsOn: ["^build"]` graph.
+- A change in the existing `deps` bucket, or a manual dispatch, runs the full workspace tasks.
+- Architecture and repository-quality checks remain repository-wide because they validate global
+  invariants rather than individual source files.
+
+For example, adding a model and its tests under `packages/backend-core` lints only those changed
+source files, then typechecks/tests/builds `@pawhaven/backend-core` and workspace packages that
+consume it. Unrelated packages are not included.
+
 ### Execution model
 
-- `Classify changed areas` runs first and publishes one output per path bucket.
-- Every other check declares `needs: [changes]` and runs in parallel: no check waits for another.
+- `Classify changed areas` runs first through `.github/actions/classify-changes` and publishes one output per path bucket.
+- Every other check declares `needs: [changes]` and runs in parallel: no check waits for another. Each job delegates its implementation to a focused composite action under `.github/actions/`.
   `PR title` is the exception — a push has no title, so it depends only on the event.
-- `Gate` needs every job and runs with `if: always()`, so it reports whatever the checks did.
-- There is no sequential "gate order". The order in `Gate`'s `needs` list — `changes`, `title`,
+- `Aggregate results` needs every check and runs with `if: always()`, so it reports whatever the checks did and publishes the PR summary.
+- The standalone `Gate` job needs only `aggregate` and runs with `if: always()`; this preserves the exact required status-check name.
+- There is no sequential "gate order". The order in `Aggregate results`'s `needs` list — `changes`, `title`,
   `static`, `unit`, `build`, `workflow-lint`, `a11y`, `catalogue`, `ui-package`, `react-doctor`,
   `security`, `osv`, then the advisory `sonar` — is display-only, as is the order of jobs in the
   file.
-- Skipped checks are ignored by `Gate`; a `failure` or `cancelled` result in a job that ran fails
+- Skipped checks are ignored by `Aggregate results`; a `failure` or `cancelled` result in a job that ran fails
   it. Sonar only counts when `SONAR_REQUIRED=true`.
 - Path buckets: `code`, `backend`, `frontend`, `ui`, `i18n`, `css`, `deps`, `ci` — the table below
   lists the globs each owns. A manual dispatch treats every bucket as changed.
@@ -114,12 +133,10 @@ produced no file annotations, it says so and points at the failing check log ins
 | `ui`       | `packages/ui/**`, `packages/design-system/**`, `**/*.stories.*`                                    |
 | `i18n`     | `packages/i18n/**`, `apps/frontend/**/*.ts`, `apps/frontend/**/*.tsx`, `packages/frontend-core/**` |
 | `css`      | `**/*.css`                                                                                         |
-| `deps`     | `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`                              |
+| `deps`     | `pnpm-workspace.yaml`, `turbo.json` (root `package.json` and `pnpm-lock.yaml` do not fan out checks) |
 | `ci`       | `.github/**`                                                                                       |
 
-Because unrelated jobs are skipped, branch protection requires **`Gate` only**. A skipped job is
-irrelevant to the diff and `Gate` treats it as passing; a missing required check could never be
-distinguished from a pending one, which is why the fan-in job exists.
+Because unrelated jobs are skipped, branch protection requires **`Gate` only**. The `Aggregate results` job treats skipped checks as irrelevant; the standalone `Gate` reports the aggregate outcome under the exact required check name.
 
 ## What `quality-check` owns
 
@@ -165,11 +182,12 @@ still run in CI.
 
 | Workflow                       | Purpose                                                                                                                                                                                                                                                                                                      | Also called by     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| `quality-gate.yml`             | Classifies the diff, runs `Lint, typecheck and repository rules`, `Unit tests`, `Workspace build`, `Workflow lint`, `Accessibility`, `Component catalogue`, `UI package contract`, `React Doctor`, `Dependency review`, `Dependency CVEs (OSV)` and `SonarQube analysis (advisory)`, then reports one `Gate` | —                  |
-| `sonar.yml`                    | SonarQube Cloud analysis; blocking only when the `SONAR_REQUIRED` variable is `true`                                                                                                                                                                                                                         | `quality-gate.yml` |
+| `pull-request.yml`              | Event-triggered entry point and parallel quality-gate orchestration | —                  |
+| `.github/actions/*`             | Focused composite actions implementing each quality-gate job | `pull-request.yml` |
+| `sonar.yml`                    | SonarQube Cloud analysis; blocking only when the `SONAR_REQUIRED` variable is `true` | `pull-request.yml` |
 | `opencode-review.yml.disabled` | Disabled, preserved PR reviewer definition — no triggers                                                                                                                                                                                                                                                     | —                  |
 
-The gate runs on pull requests and pushes to `develop`/`main`, and `release.yml` does not re-run
+The gate is triggered by `pull-request.yml` on pull requests and pushes to `develop`/`main`; `release.yml` does not re-run
 it: a release builds the chosen service and publishes that artifact straight to production after
 the `prod` environment approval.
 
@@ -180,7 +198,7 @@ checked, so the checks that matter are the merge-time gates.
 
 1. Put the logic in `scripts/` as one focused Node script with `exit 0 = clean, 1 = finding`.
 2. Add a root `package.json` script; never let a gate be invoked ad hoc only.
-3. Wire it into `quality-gate.yml` (and `quality-check` if it is a repository-health concern), or
+3. Wire it into the relevant composite action under `.github/actions/` and keep job orchestration in `pull-request.yml` (and `quality-check` if it is a repository-health concern), or
    into the hook that needs it. Gates that share mutable resources stay sequential.
 4. Never add a bypass flag. If a gate is wrong, fix the gate in its own change.
 

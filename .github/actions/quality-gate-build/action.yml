@@ -1,0 +1,25 @@
+name: Quality gate - build
+description: Encapsulated build checks for the pull-request quality gate.
+inputs:
+  deps:
+    description: Changed-area flag for deps
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Set up the workspace
+      uses: ./.github/actions/setup
+
+    - name: Build affected workspace packages
+      shell: bash
+      env:
+        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        FULL_WORKSPACE: ${{ inputs.deps }}
+      run: |
+        set -euo pipefail
+        if [ "${FULL_WORKSPACE}" = "true" ] || [ -z "${BASE}" ]; then
+          pnpm exec turbo run build
+        else
+          pnpm exec turbo run build --filter="...[${BASE}]"
+        fi
