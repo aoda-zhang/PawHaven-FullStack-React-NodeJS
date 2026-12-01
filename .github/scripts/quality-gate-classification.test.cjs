@@ -50,7 +50,7 @@ test('the caller exposes the exact standalone Gate required by branch protection
   assert.ok(gate, 'caller Gate job should exist');
   assert.match(gate[1], /name: Gate/);
   assert.match(gate[1], /needs: \[checks\]/);
-  assert.match(gate[1], /if: \\$\\{\\{ always\\(\\) \\}\\}/);
+  assert.ok(gate[1].includes('if: ${{ always() }}'));
   assert.match(gate[1], /needs\.checks\.result/);
   assert.match(gate[1], /CHECKS_RESULT.*success/);
 });
@@ -59,7 +59,7 @@ test('the reusable aggregate checks out the helper and loads its default export'
   const aggregate = workflow.match(/^  aggregate:([\\s\\S]*?)(?=^  [a-z][a-z0-9-]*:|^$)/m);
   assert.ok(aggregate, 'reusable aggregate job should exist');
   assert.match(aggregate[1], /name: Aggregate results/);
-  assert.match(aggregate[1], /uses: actions\\/checkout@/);
-  assert.match(aggregate[1], /const publishGateSummary = require\\(/);
-  assert.doesNotMatch(aggregate[1], /const \\{ publishGateSummary \\} = require/);
+  assert.ok(aggregate[1].includes('uses: actions/checkout@'));
+  assert.ok(aggregate[1].includes("const publishGateSummary = require('./.github/scripts/publish-gate-summary.cjs');"));
+  assert.ok(!aggregate[1].includes('const { publishGateSummary } = require'));
 });
