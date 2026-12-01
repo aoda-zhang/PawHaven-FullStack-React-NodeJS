@@ -25,6 +25,7 @@ const MAX_TRACKED_CLIENTS = 10_000;
 const TOO_MANY_REQUESTS = 'Too Many Requests';
 const UNKNOWN_CLIENT = 'unknown';
 const AUTH_LIMITER = 'auth';
+const HEALTH_PATHS = ['/health/live', '/health/ready'];
 @Injectable()
 export class GatewayThrottleGuard implements CanActivate {
   private readonly buckets = new Map<string, Window>();
@@ -45,6 +46,12 @@ export class GatewayThrottleGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<Request>();
+
+    // Probes must remain reliable during bursts of normal traffic.
+    if (HEALTH_PATHS.some((path) => request.path.endsWith(path))) {
+      return true;
+    }
+
     const client =
       request.ip || request.socket?.remoteAddress || UNKNOWN_CLIENT;
     const isAuthPath = isSensitiveAuthPath(context);

@@ -61,17 +61,23 @@ spec:
                   name: pawhaven-secrets
                   key: BLOB_PUBLIC_BASE_URL
           startupProbe:
-            tcpSocket:
+            httpGet:
+              path: /core-service/health/live
               port: http
+              scheme: HTTP
             periodSeconds: 5
             failureThreshold: 36
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /core-service/health/ready
               port: http
+              scheme: HTTP
             periodSeconds: 5
           livenessProbe:
-            tcpSocket:
+            httpGet:
+              path: /core-service/health/live
               port: http
+              scheme: HTTP
             periodSeconds: 10
           resources:
             requests:

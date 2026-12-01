@@ -21,6 +21,7 @@ import {
 import { PrismaClient } from '@prismaClient/index.js';
 
 import { coreServiceConfigSchema } from './config/Config.schema.js';
+import { HealthModule } from './health/health.module.js';
 
 const configContext = import.meta.webpackContext('./config', {
   recursive: true,
@@ -47,6 +48,7 @@ const configContext = import.meta.webpackContext('./config', {
         },
       ],
     }),
+    HealthModule,
     HomeModule,
     GeocodeModule,
     BootstrapModule,

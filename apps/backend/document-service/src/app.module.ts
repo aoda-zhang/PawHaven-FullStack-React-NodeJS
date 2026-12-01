@@ -12,6 +12,7 @@ import { PDFModule } from '@PDF/pdf.module.js';
 import { microServiceNames } from '@pawhaven/backend-core/constants';
 
 import { documentServiceConfigSchema } from './config/Config.schema.js';
+import { HealthModule } from './health/health.module.js';
 
 const configContext = import.meta.webpackContext('./config', {
   recursive: true,
@@ -31,6 +32,7 @@ const configContext = import.meta.webpackContext('./config', {
         },
       ],
     }),
+    HealthModule,
     EmailModule,
     PDFModule,
     FilesModule,

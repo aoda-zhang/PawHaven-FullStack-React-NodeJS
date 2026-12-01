@@ -19,6 +19,7 @@ import {
 import { mapPrismaError } from './prismaError.js';
 
 const BUSINESS_CODES = new Set<string>(Object.values(httpBusinessMappingCodes));
+const HEALTH_CHECK_PATHS = ['/health/live', '/health/ready'];
 
 interface ExceptionDetails {
   message: string;
@@ -53,7 +54,21 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
   catch(exception: any, host: ArgumentsHost): void {
     const ctxType = host.getType();
-    const details = this.resolveException(exception, ctxType, getTraceId());
+    const traceId = getTraceId();
+
+    // Terminus already provides its own public health response contract. Keep
+    // its status/info/error/details payload intact instead of converting it to
+    // the application's normal error envelope.
+    if (this.isHealthCheckException(exception, host, ctxType)) {
+      const response = host.switchToHttp().getResponse();
+      if (traceId && typeof response.setHeader === 'function') {
+        response.setHeader(httpHeaders.traceId, traceId);
+      }
+      response.status(exception.getStatus()).json(exception.getResponse());
+      return;
+    }
+
+    const details = this.resolveException(exception, ctxType, traceId);
     const code = BUSINESS_CODES.has(details.message) ? details.message : '';
 
     const errorResponse: HttpResType = createHttpErrorResponse(
@@ -75,6 +90,35 @@ export class HttpExceptionFilter implements ExceptionFilter {
       details.status,
       errorResponse,
       details.traceId,
+    );
+  }
+
+  private isHealthCheckException(
+    exception: unknown,
+    host: ArgumentsHost,
+    ctxType: string,
+  ): exception is HttpException {
+    if (!(exception instanceof HttpException) || ctxType !== 'http') {
+      return false;
+    }
+
+    const httpContext = host.switchToHttp();
+    const request =
+      typeof httpContext.getRequest === 'function'
+        ? httpContext.getRequest<{ path?: string }>()
+        : undefined;
+    const path = request?.path ?? '';
+    if (!HEALTH_CHECK_PATHS.some((suffix) => path.endsWith(suffix))) {
+      return false;
+    }
+
+    const response = exception.getResponse();
+    return (
+      typeof response === 'object' &&
+      response !== null &&
+      'status' in response &&
+      'details' in response &&
+      typeof (response as { status?: unknown }).status === 'string'
     );
   }
 

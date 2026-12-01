@@ -422,6 +422,9 @@ importers:
       unplugin-swc:
         specifier: ^1.6.0
         version: 1.6.0(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@swc/core@1.16.22(@swc/helpers@0.5.24))(esbuild@0.28.2)(rollup@4.68.8)(vite@7.3.6(@types/node@24.13.3)(lightningcss@1.33.0))(webpack@5.113.0(@swc/core@1.16.22(@swc/helpers@0.5.24))(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.33))
+      vitest:
+        specifier: ^4.1.11
+        version: 4.1.11(@types/node@24.13.3)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@7.3.6(@types/node@24.13.3))
       webpack-node-externals:
         specifier: ^3.0.0
         version: 3.0.0
@@ -603,6 +606,9 @@ importers:
       '@nestjs/platform-express':
         specifier: ^12.6.3
         version: 12.6.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/terminus':
+        specifier: ^12.0.0
+        version: 12.2.0(efb2052a4d4f53c526b3898fe9e45945)
       '@pawhaven/backend-core':
         specifier: workspace:*
         version: link:../../../packages/backend-core
@@ -673,6 +679,9 @@ importers:
       '@nestjs/schematics':
         specifier: ^12.0.0
         version: 12.0.17(chokidar@5.0.0)(prettier@3.10.1)(typescript@5.9.3)
+      '@nestjs/testing':
+        specifier: ^12.6.3
+        version: 12.6.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(@nestjs/microservices@12.6.3)(@nestjs/platform-express@12.6.3)
       '@pawhaven/eslint-config':
         specifier: workspace:*
         version: link:../../../libs/eslint-config

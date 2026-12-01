@@ -10,6 +10,7 @@ import { microServiceNames } from '@pawhaven/backend-core/constants';
 import { MiddlewareModule } from '@pawhaven/backend-core/middlewares';
 
 import { gatewayConfigSchema } from './config/Config.schema.js';
+import { HealthModule } from './health/health.module.js';
 import { ProxyModule } from './proxy/proxy.module.js';
 import { GatewayThrottleGuard } from './throttle/gatewayThrottle.guard.js';
 import { ThrottleConfigValidator } from './throttle/throttleConfig.validator.js';
@@ -29,6 +30,7 @@ const configContext = import.meta.webpackContext('./config', {
       modules: [],
     }),
     MiddlewareModule,
+    HealthModule,
     ProxyModule,
   ],
   providers: [
