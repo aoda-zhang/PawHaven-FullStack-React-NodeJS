@@ -6,6 +6,8 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
+import { RATE_LIMIT_METADATA_KEY } from '@pawhaven/backend-core/decorators';
 import type { Request } from 'express';
 
 import { isSensitiveAuthPath, type ThrottleConfig } from './gatewayThrottle.js';
@@ -25,14 +27,17 @@ const MAX_TRACKED_CLIENTS = 10_000;
 const TOO_MANY_REQUESTS = 'Too Many Requests';
 const UNKNOWN_CLIENT = 'unknown';
 const AUTH_LIMITER = 'auth';
-const HEALTH_PATHS = ['/health/live', '/health/ready'];
+
 @Injectable()
 export class GatewayThrottleGuard implements CanActivate {
   private readonly buckets = new Map<string, Window>();
 
   private readonly limiters: Limiter[];
 
-  constructor(configService: ConfigService) {
+  constructor(
+    configService: ConfigService,
+    private readonly reflector: Reflector,
+  ) {
     const throttle = configService.getOrThrow<ThrottleConfig>('throttle');
     this.limiters = [
       { name: 'default', ttlMs: throttle.ttlMs, limit: throttle.limit },
@@ -45,14 +50,15 @@ export class GatewayThrottleGuard implements CanActivate {
   }
 
   canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest<Request>();
-
-    // Probes must remain reliable during bursts of normal traffic.
-    const requestPath = request.path.replace(/\/+$/, '');
-    if (HEALTH_PATHS.some((path) => requestPath.endsWith(path))) {
+    const skipRateLimit = this.reflector.getAllAndOverride<boolean>(
+      RATE_LIMIT_METADATA_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (skipRateLimit) {
       return true;
     }
 
+    const request = context.switchToHttp().getRequest<Request>();
     const client =
       request.ip || request.socket?.remoteAddress || UNKNOWN_CLIENT;
     const isAuthPath = isSensitiveAuthPath(context);
