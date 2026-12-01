@@ -26,3 +26,23 @@ jobs:
     name: PR checks
     uses: ./.github/workflows/quality-gate.yml
     secrets: inherit
+
+  # Keep this as a normal caller-workflow job: reusable-workflow checks are prefixed with
+  # the caller job name ("PR checks / ..."), but the ruleset requires the exact bare name "Gate".
+  gate:
+    name: Gate
+    needs: [checks]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the reusable quality workflow to succeed
+        shell: bash
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+        run: |
+          set -euo pipefail
+          echo "PR checks: ${CHECKS_RESULT}"
+          if [ "${CHECKS_RESULT}" != "success" ]; then
+            echo "::error::The reusable quality workflow did not succeed."
+            exit 1
+          fi
