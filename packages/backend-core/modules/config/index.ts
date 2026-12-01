@@ -12,7 +12,6 @@ export {
   requiredInternalJwtSigningSchema,
   requiredInternalJwtVerifyingSchema,
   swaggerConfigSchema,
-  throttleConfigSchema,
 } from './configSchema.js';
 export type { ServiceConfigSchema, EmailConfig } from './configSchema.js';
 /** @deprecated use @pawhaven/shared/utils instead */

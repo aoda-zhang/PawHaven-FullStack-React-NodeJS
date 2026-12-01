@@ -5,7 +5,7 @@ import {
   type HealthIndicatorFunction,
 } from '@nestjs/terminus';
 
-import { Public, SkipRateLimit } from '../../common/decorators/index.js';
+import { Public } from '../../common/decorators/index.js';
 import { HEALTH_READINESS_CHECKS } from './health.constants.js';
 
 const processHealth = async () => ({
@@ -23,7 +23,6 @@ export class HealthController {
 
   @Get('live')
   @HealthCheck()
-  @SkipRateLimit()
   live() {
     // Liveness must not depend on external services such as MongoDB.
     return this.health.check([processHealth]);
