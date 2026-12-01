@@ -34,5 +34,9 @@ test('code checks lint the diff and use Turbo affected-package filters', () => {
     assert.ok(workflow.includes('turbo run ' + task + ' --filter="...[${BASE}]"'));
   }
   assert.doesNotMatch(workflow, /run: pnpm (lint|typecheck|test|build)\n/);
-  assert.doesNotMatch(workflow, /run: pnpm build:libs/);
+  for (const job of ['static', 'unit', 'build']) {
+    const match = workflow.match(new RegExp('^  ' + job + ':([\\s\\S]*?)(?=^  [a-z][a-z0-9-]*:|^$)', 'm'));
+    assert.ok(match, job + ' job should exist');
+    assert.doesNotMatch(match[1], /pnpm build:libs/);
+  }
 });
