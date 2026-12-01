@@ -1,6 +1,7 @@
 import type { ExecutionContext } from '@nestjs/common';
 import { HttpException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
+import type { Reflector } from '@nestjs/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { isSensitiveAuthPath, type ThrottleConfig } from './gatewayThrottle.js';
@@ -19,9 +20,14 @@ const config: ThrottleConfig = {
 };
 
 const buildGuard = (overrides: Partial<ThrottleConfig> = {}) =>
-  new GatewayThrottleGuard({
-    getOrThrow: () => ({ ...config, ...overrides }),
-  } as unknown as ConfigService);
+  new GatewayThrottleGuard(
+    {
+      getOrThrow: () => ({ ...config, ...overrides }),
+    } as unknown as ConfigService,
+    {
+      getAllAndOverride: () => false,
+    } as unknown as Reflector,
+  );
 
 const hit = (
   guard: GatewayThrottleGuard,
