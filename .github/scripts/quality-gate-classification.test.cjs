@@ -46,7 +46,7 @@ test('code checks lint the diff and use Turbo affected-package filters', () => {
 test('the workflow orchestrates jobs through composite actions and keeps the exact Gate check', () => {
   assert.doesNotMatch(workflow, /quality-gate\.yml/);
   assert.match(workflow, /uses: \.\/\.github\/actions\/classify-changes/);
-  assert.match(workflow, /uses: \.\/\.github\/actions\/quality-static/);
+  assert.match(workflow, /uses: \.\/\.github\/actions\/quality-gate-static/);
   const gate = getJob('gate');
   assert.match(gate, /name: Gate/);
   assert.match(gate, /needs: \[aggregate\]/);
