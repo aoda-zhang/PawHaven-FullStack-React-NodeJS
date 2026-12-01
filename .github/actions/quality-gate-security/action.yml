@@ -3,9 +3,6 @@ description: Encapsulated security checks for the pull-request quality gate.
 runs:
   using: composite
   steps:
-    - name: Checkout
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
     # Blocks a pull request that introduces a dependency with a known advisory.
     - name: Dependency review
       uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
