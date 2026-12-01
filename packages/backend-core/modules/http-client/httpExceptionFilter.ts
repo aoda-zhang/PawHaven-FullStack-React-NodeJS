@@ -21,6 +21,14 @@ import { mapPrismaError } from './prismaError.js';
 const BUSINESS_CODES = new Set<string>(Object.values(httpBusinessMappingCodes));
 const HEALTH_CHECK_PATHS = ['/health/live', '/health/ready'];
 
+const stripTrailingSlashes = (value: string): string => {
+  let normalized = value;
+  while (normalized.endsWith('/')) {
+    normalized = normalized.slice(0, -1);
+  }
+  return normalized;
+};
+
 interface ExceptionDetails {
   message: string;
   status: number;
@@ -115,7 +123,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       typeof httpContext.getRequest === 'function'
         ? httpContext.getRequest<{ path?: string }>()
         : undefined;
-    const path = (request?.path ?? '').replace(/\/+$/, '');
+    const path = stripTrailingSlashes(request?.path ?? '');
     if (!HEALTH_CHECK_PATHS.some((suffix) => path.endsWith(suffix))) {
       return false;
     }

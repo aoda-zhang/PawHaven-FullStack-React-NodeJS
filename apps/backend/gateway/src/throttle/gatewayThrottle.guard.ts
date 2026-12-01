@@ -54,38 +54,38 @@ export class GatewayThrottleGuard implements CanActivate {
       RATE_LIMIT_METADATA_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (skipRateLimit) {
-      return true;
-    }
-
     const request = context.switchToHttp().getRequest<Request>();
     const client =
       request.ip || request.socket?.remoteAddress || UNKNOWN_CLIENT;
-    const isAuthPath = isSensitiveAuthPath(context);
+    const isAuthPath = !skipRateLimit && isSensitiveAuthPath(context);
 
-    this.limiters
-      .filter((limiter) => limiter.name !== AUTH_LIMITER || isAuthPath)
-      .forEach((limiter) => {
-        this.consume(`${limiter.name}:${client}`, limiter);
-      });
+    const allowed = this.limiters
+      .filter(
+        (limiter) =>
+          !skipRateLimit &&
+          (limiter.name !== AUTH_LIMITER || isAuthPath),
+      )
+      .every((limiter) => this.consume(`${limiter.name}:${client}`, limiter));
 
-    return true;
+    if (!allowed) {
+      throw new HttpException(TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    return allowed;
   }
 
-  private consume(key: string, limiter: Limiter): void {
+  private consume(key: string, limiter: Limiter): boolean {
     const now = Date.now();
     const current = this.buckets.get(key);
 
     if (!current || current.resetAt <= now) {
       this.sweep(now);
       this.buckets.set(key, { count: 1, resetAt: now + limiter.ttlMs });
-      return;
+      return true;
     }
 
     current.count += 1;
-    if (current.count > limiter.limit) {
-      throw new HttpException(TOO_MANY_REQUESTS, HttpStatus.TOO_MANY_REQUESTS);
-    }
+    return current.count <= limiter.limit;
   }
 
   private sweep(now: number): void {
