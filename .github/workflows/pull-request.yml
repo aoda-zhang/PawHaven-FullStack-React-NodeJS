@@ -29,6 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run title checks
         id: action
         uses: ./.github/actions/pr-title
@@ -49,6 +51,8 @@ jobs:
       deps: ${{ steps.classify.outputs.deps }}
       ci: ${{ steps.classify.outputs.ci }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Classify changed areas
         id: classify
         uses: ./.github/actions/classify-changes
@@ -59,6 +63,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run static checks
         id: action
         uses: ./.github/actions/quality-static
@@ -75,6 +81,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run unit checks
         id: action
         uses: ./.github/actions/quality-unit
@@ -89,6 +97,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run build checks
         id: action
         uses: ./.github/actions/quality-build
@@ -105,6 +115,8 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run workflow-lint checks
         id: action
         uses: ./.github/actions/workflow-lint
@@ -116,6 +128,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run a11y checks
         id: action
         uses: ./.github/actions/accessibility
@@ -131,6 +145,8 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run react-doctor checks
         id: action
         uses: ./.github/actions/react-doctor
@@ -147,6 +163,8 @@ jobs:
       contents: read
       pull-requests: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run security checks
         id: action
         uses: ./.github/actions/dependency-review
@@ -158,6 +176,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run catalogue checks
         id: action
         uses: ./.github/actions/component-catalogue
@@ -169,6 +189,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run ui-package checks
         id: action
         uses: ./.github/actions/ui-package-contract
