@@ -1,12 +1,6 @@
 import { storageTool } from '@pawhaven/frontend-core';
 import type { AuthUser, CredentialsDto } from '@pawhaven/shared/types';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import { useLogin, useLogout } from '@/pages/auth/api/auth.mutations';
 import { StorageKeys } from '@/shared/constants/storageKeys';
@@ -37,40 +31,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const loginMutation = useLogin();
   const logoutMutation = useLogout();
 
-  const storeUserInfo = useCallback((nextUserInfo: AuthUser | null) => {
+  const storeUserInfo = (nextUserInfo: AuthUser | null) => {
     setUserInfo(nextUserInfo);
     if (nextUserInfo) {
       storageTool.set(StorageKeys.userInfo, nextUserInfo);
       return;
     }
     storageTool.remove(StorageKeys.userInfo);
-  }, []);
+  };
 
-  const login = useCallback(
-    (credentials: CredentialsDto, callbacks?: AuthCallbacks) => {
-      loginMutation.mutate(credentials, {
-        onSuccess: (session) => {
-          storeUserInfo(session.user);
-          callbacks?.onSuccess?.();
-        },
-        onError: callbacks?.onError,
-      });
-    },
-    [loginMutation, storeUserInfo],
-  );
+  const login = (credentials: CredentialsDto, callbacks?: AuthCallbacks) => {
+    loginMutation.mutate(credentials, {
+      onSuccess: (session) => {
+        storeUserInfo(session.user);
+        callbacks?.onSuccess?.();
+      },
+      onError: callbacks?.onError,
+    });
+  };
 
-  const logout = useCallback(
-    (callbacks?: AuthCallbacks) => {
-      logoutMutation.mutate(undefined, {
-        onSuccess: () => {
-          storeUserInfo(null);
-          callbacks?.onSuccess?.();
-        },
-        onError: callbacks?.onError,
-      });
-    },
-    [logoutMutation, storeUserInfo],
-  );
+  const logout = (callbacks?: AuthCallbacks) => {
+    logoutMutation.mutate(undefined, {
+      onSuccess: () => {
+        storeUserInfo(null);
+        callbacks?.onSuccess?.();
+      },
+      onError: callbacks?.onError,
+    });
+  };
 
   return (
     <AuthContext.Provider

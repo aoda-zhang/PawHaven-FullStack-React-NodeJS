@@ -18,10 +18,10 @@ export const AnimalCountStepper = ({ label }: AnimalCountStepperProps) => {
   const update = (next: number) => field.onChange(Math.max(1, next));
 
   return (
-    <div>
-      <label className="text-foreground mb-3 block text-sm font-medium">
+    <div role="group" aria-label={label}>
+      <span className="text-foreground mb-3 block text-sm font-medium">
         {label}
-      </label>
+      </span>
       <div className="flex items-center gap-3">
         <Button
           type="button"

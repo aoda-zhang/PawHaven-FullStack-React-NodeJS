@@ -15,18 +15,36 @@ import { FollowerCount } from './FollowerCount';
 import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { routePaths } from '@/app/router/routePaths';
 
+type FollowButtonStatus = 'idle' | 'loading' | 'pending' | 'error';
+
+const getFollowButtonStatus = (
+  isLoading: boolean,
+  isPending: boolean,
+  isError: boolean,
+): FollowButtonStatus => {
+  if (isLoading) return 'loading';
+  if (isPending) return 'pending';
+  if (isError) return 'error';
+  return 'idle';
+};
+
 export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated } = useGlobalContext();
-  const { data: status, isLoading } = useFollowStatus(animalId);
+  const { data: followStatus, isLoading } = useFollowStatus(animalId);
   const followMutation = useFollowAnimal();
   const unfollowMutation = useUnfollowAnimal();
   const [isPromptOpen, setIsPromptOpen] = useState(false);
 
-  const isFollowing = isAuthenticated && (status?.isFollowing ?? false);
+  const isFollowing = isAuthenticated && (followStatus?.isFollowing ?? false);
   const isPending = followMutation.isPending || unfollowMutation.isPending;
   const isError = followMutation.isError || unfollowMutation.isError;
+  const followButtonStatus = getFollowButtonStatus(
+    isLoading,
+    isPending,
+    isError,
+  );
   const errorKey = followMutation.isError
     ? 'rescueDetail.follow_error'
     : 'rescueDetail.unfollow_error';
@@ -53,14 +71,15 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
         <FollowButton
           animalId={animalId}
           isFollowing={isFollowing}
-          isLoading={isLoading}
-          isPending={isPending}
-          isError={isError}
+          status={followButtonStatus}
           errorKey={errorKey}
           onFollow={handleFollow}
           onUnfollow={handleUnfollow}
         />
-        <FollowerCount count={status?.followerCount} isLoading={isLoading} />
+        <FollowerCount
+          count={followStatus?.followerCount}
+          isLoading={isLoading}
+        />
       </section>
       <Dialog
         open={isPromptOpen}
