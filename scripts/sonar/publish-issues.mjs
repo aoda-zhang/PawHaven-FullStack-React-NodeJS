@@ -48,6 +48,24 @@ if (!report.ceTaskUrl) {
   throw new Error('Sonar scanner report does not contain ceTaskUrl.');
 }
 
+// The scanner report is a local file. Never use its URL directly as a fetch target.
+// Accept only SonarCloud's CE task endpoint, then rebuild the request from a fixed origin.
+const reportedTaskUrl = new URL(report.ceTaskUrl);
+const sonarCloudOrigin = 'https://sonarcloud.io';
+const taskId = reportedTaskUrl.searchParams.get('id');
+
+if (
+  reportedTaskUrl.origin !== sonarCloudOrigin ||
+  reportedTaskUrl.pathname !== '/api/ce/task' ||
+  !taskId ||
+  !/^[A-Za-z0-9_-]+$/.test(taskId)
+) {
+  throw new Error('Sonar scanner report contains an invalid SonarCloud CE task URL.');
+}
+
+const ceTaskUrl = new URL('/api/ce/task', sonarCloudOrigin);
+ceTaskUrl.searchParams.set('id', taskId);
+
 const requestJson = async (url, options = {}) => {
   const response = await fetch(url, options);
   const body = await response.text();
@@ -62,7 +80,7 @@ const sonarHeaders = { Authorization: `Bearer ${sonarToken}` };
 
 const waitForAnalysis = async () => {
   for (let attempt = 0; attempt < 60; attempt += 1) {
-    const { task } = await requestJson(report.ceTaskUrl, { headers: sonarHeaders });
+    const { task } = await requestJson(ceTaskUrl, { headers: sonarHeaders });
 
     if (task.status === 'SUCCESS') return;
     if (['FAILED', 'CANCELED'].includes(task.status)) {
@@ -106,7 +124,18 @@ const fetchNewIssues = async () => {
 };
 
 const escapeTableCell = (value) =>
-  String(value || 'N/A').replace(/\r?\n/g, ' ').replace(/\|/g, '\\|');
+  String(value || 'N/A')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\|/g, '\\|');
+
+const formatInlineCode = (value) => {
+  const content = String(value).replace(/\r?\n/g, ' ');
+  const backtickRuns = content.match(/`+/g) || [];
+  const delimiter = '`'.repeat(Math.max(0, ...backtickRuns.map((run) => run.length)) + 1);
+  const padding = content.startsWith('`') || content.endsWith('`') ? ' ' : '';
+  return `${delimiter}${padding}${content}${padding}${delimiter}`;
+};
 
 const buildComment = (issues, ruleNames) => {
   const marker = '<!-- sonarcloud-issues -->';
@@ -141,7 +170,7 @@ const buildComment = (issues, ruleNames) => {
       ` | ${escapeTableCell(issue.type)}` +
       ` | ${escapeTableCell(ruleNames.get(issue.rule) || issue.rule)}` +
       ` | ${escapeTableCell(issue.message)}` +
-      ` | \`${location}\` | [View](${issueUrl}) |`;
+      ` | ${location} | [View](${issueUrl}) |`;
   });
 
   return [
