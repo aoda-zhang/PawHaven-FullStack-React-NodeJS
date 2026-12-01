@@ -15,6 +15,19 @@ import { FollowerCount } from './FollowerCount';
 import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { routePaths } from '@/app/router/routePaths';
 
+type FollowButtonStatus = 'idle' | 'loading' | 'pending' | 'error';
+
+const getFollowButtonStatus = (
+  isLoading: boolean,
+  isPending: boolean,
+  isError: boolean,
+): FollowButtonStatus => {
+  if (isLoading) return 'loading';
+  if (isPending) return 'pending';
+  if (isError) return 'error';
+  return 'idle';
+};
+
 export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -27,10 +40,11 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const isFollowing = isAuthenticated && (status?.isFollowing ?? false);
   const isPending = followMutation.isPending || unfollowMutation.isPending;
   const isError = followMutation.isError || unfollowMutation.isError;
-  let status: 'idle' | 'loading' | 'pending' | 'error' = 'idle';
-  if (isLoading) status = 'loading';
-  else if (isPending) status = 'pending';
-  else if (isError) status = 'error';
+  const followButtonStatus = getFollowButtonStatus(
+    isLoading,
+    isPending,
+    isError,
+  );
   const errorKey = followMutation.isError
     ? 'rescueDetail.follow_error'
     : 'rescueDetail.unfollow_error';
@@ -57,7 +71,7 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
         <FollowButton
           animalId={animalId}
           isFollowing={isFollowing}
-          status={status}
+          status={followButtonStatus}
           errorKey={errorKey}
           onFollow={handleFollow}
           onUnfollow={handleUnfollow}
