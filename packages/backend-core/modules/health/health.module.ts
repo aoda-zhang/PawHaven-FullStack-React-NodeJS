@@ -10,10 +10,6 @@ import { getPrismaInjectionToken } from '../prisma/getPrismaInjectionToken.js';
 import { HEALTH_READINESS_CHECKS } from './health.constants.js';
 import { HealthController } from './health.controller.js';
 
-type MongoPrismaClient = {
-  $runCommandRaw(command: { [key: string]: number }): Promise<unknown>;
-};
-
 export interface HealthModuleOptions {
   /** Check the Prisma client registered by the shared PrismaModule. */
   prisma?: {
@@ -37,7 +33,7 @@ export class HealthModule {
               provide: HEALTH_READINESS_CHECKS,
               useFactory: (
                 indicator: PrismaHealthIndicator,
-                client: MongoPrismaClient,
+                client: Parameters<PrismaHealthIndicator['pingCheck']>[1],
               ): HealthIndicatorFunction[] => [
                 () =>
                   indicator
