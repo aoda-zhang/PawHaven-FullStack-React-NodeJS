@@ -19,7 +19,7 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated } = useGlobalContext();
-  const { data: status, isLoading } = useFollowStatus(animalId);
+  const { data: followStatus, isLoading } = useFollowStatus(animalId);
   const followMutation = useFollowAnimal();
   const unfollowMutation = useUnfollowAnimal();
   const [isPromptOpen, setIsPromptOpen] = useState(false);
@@ -27,13 +27,10 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const isFollowing = isAuthenticated && (status?.isFollowing ?? false);
   const isPending = followMutation.isPending || unfollowMutation.isPending;
   const isError = followMutation.isError || unfollowMutation.isError;
-  const status = isLoading
-    ? 'loading'
-    : isPending
-      ? 'pending'
-      : isError
-        ? 'error'
-        : 'idle';
+  let status: 'idle' | 'loading' | 'pending' | 'error' = 'idle';
+  if (isLoading) status = 'loading';
+  else if (isPending) status = 'pending';
+  else if (isError) status = 'error';
   const errorKey = followMutation.isError
     ? 'rescueDetail.follow_error'
     : 'rescueDetail.unfollow_error';
@@ -65,7 +62,7 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
           onFollow={handleFollow}
           onUnfollow={handleUnfollow}
         />
-        <FollowerCount count={status?.followerCount} isLoading={isLoading} />
+        <FollowerCount count={followStatus?.followerCount} isLoading={isLoading} />
       </section>
       <Dialog
         open={isPromptOpen}
