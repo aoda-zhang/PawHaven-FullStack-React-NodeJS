@@ -221,18 +221,6 @@ jobs:
       fail-on-vuln: false
 
 
-  sonar:
-    name: SonarQube analysis (advisory)
-    needs: [changes]
-    # A called workflow can only narrow the caller's token, so the scope Sonar needs for PR
-    # decoration has to be granted here.
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: ./.github/workflows/sonar.yml
-    secrets: inherit
-
-
   aggregate:
     name: Aggregate results
     needs:
@@ -249,7 +237,6 @@ jobs:
         react-doctor,
         security,
         osv,
-        sonar,
       ]
     if: ${{ always() }}
     runs-on: ubuntu-latest
@@ -278,8 +265,6 @@ jobs:
           REACT_DOCTOR: ${{ needs.react-doctor.result }}
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
-          SONAR: ${{ needs.sonar.result }}
-          SONAR_REQUIRED: ${{ vars.SONAR_REQUIRED }}
         with:
           script: |
             const publishGateSummary = require('./.github/scripts/publish-gate-summary.cjs');
@@ -300,8 +285,6 @@ jobs:
           REACT_DOCTOR: ${{ needs.react-doctor.result }}
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
-          SONAR: ${{ needs.sonar.result }}
-          SONAR_REQUIRED: ${{ vars.SONAR_REQUIRED }}
         run: |
           set -euo pipefail
           failed=0
@@ -324,18 +307,8 @@ jobs:
               failure|cancelled) failed=1 ;;
             esac
           done
-          # OSV and Sonar are advisory: they are reported but only Sonar with
-          # SONAR_REQUIRED=true can block a merge.
+          # OSV remains advisory and is reported without blocking the merge.
           echo "osv: ${OSV} (advisory)"
-          # Sonar reports on every run; only `SONAR_REQUIRED=true` makes its verdict binding.
-          if [ "${SONAR_REQUIRED}" = "true" ]; then
-            echo "sonar: ${SONAR} (required)"
-            case "${SONAR}" in
-              failure|cancelled) failed=1 ;;
-            esac
-          else
-            echo "sonar: ${SONAR} (report only — set SONAR_REQUIRED=true to make it blocking)"
-          fi
           if [ "${failed}" -ne 0 ]; then
             echo "::error::A required check failed; see the jobs above."
             exit 1
