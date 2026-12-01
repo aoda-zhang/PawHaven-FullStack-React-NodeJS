@@ -106,8 +106,8 @@ test('a config-only change still runs React Doctor', () => {
 test('Gate treats React Doctor as blocking and leaves OSV/Sonar advisory', () => {
   assert.match(
     gateSummaryScript,
-    /\['react-doctor', process\.env\.REACT_DOCTOR, true\]/,
+    /\{ name: 'react-doctor', env: 'REACT_DOCTOR' \}/,
   );
   assert.match(workflow, /"react-doctor:\$\{REACT_DOCTOR\}"; do/);
-  assert.match(gateSummaryScript, /\['osv', process\.env\.OSV, false\]/);
+  assert.match(gateSummaryScript, /\{ name: 'osv', env: 'OSV', advisory: true \}/);
 });
