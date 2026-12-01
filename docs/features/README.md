@@ -56,7 +56,7 @@ both live as sections:
 | `core-service`     | `adoption`, `animal-follow`, `bootstrap`, `guide`, `home`, `report-animal`, `rescue` |
 | `auth-service`     | `auth`                                                                               |
 | `document-service` | `email`, `pdf`, `blob`                                                               |
-| `gateway`          | `identity`, `internal-jwt`, `proxy`, `routing`, `throttle`                           |
+| `gateway`          | `identity`, `internal-jwt`, `proxy`, `routing`                                        |
 
 `document-service` also exposes a **generic upload API with optional authentication** — `POST /api/document/files`
 (multipart `files` + optional `folder`; images JPEG/PNG/WebP, 4 MB request-body cap per file, max 5).

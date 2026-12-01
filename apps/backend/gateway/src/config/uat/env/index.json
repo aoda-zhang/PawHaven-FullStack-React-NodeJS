@@ -37,12 +37,6 @@
     "keyId": "internal-v1",
     "privateKey": "${INTERNAL_JWT_PRIVATE_KEY}"
   },
-  "throttle": {
-    "ttlMs": 60000,
-    "limit": 300,
-    "authTtlMs": 60000,
-    "authLimit": 10
-  },
   "microServices": [
     {
       "name": "core-service",

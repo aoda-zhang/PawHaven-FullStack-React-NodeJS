@@ -101,27 +101,13 @@
     "rxjs": "^7.8.0"
   },
   "peerDependenciesMeta": {
-    "@nestjs/swagger": {
-      "optional": true
-    },
-    "@nestjs/passport": {
-      "optional": true
-    },
-    "@nestjs/jwt": {
-      "optional": true
-    },
-    "dotenv": {
-      "optional": true
-    },
-    "passport": {
-      "optional": true
-    },
-    "passport-jwt": {
-      "optional": true
-    },
-    "passport-local": {
-      "optional": true
-    }
+    "@nestjs/swagger": { "optional": true },
+    "@nestjs/passport": { "optional": true },
+    "@nestjs/jwt": { "optional": true },
+    "dotenv": { "optional": true },
+    "passport": { "optional": true },
+    "passport-jwt": { "optional": true },
+    "passport-local": { "optional": true }
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",

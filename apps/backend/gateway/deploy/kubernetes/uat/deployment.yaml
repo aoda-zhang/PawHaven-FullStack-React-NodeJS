@@ -51,17 +51,23 @@ spec:
                   name: pawhaven-secrets
                   key: INTERNAL_JWT_PRIVATE_KEY
           startupProbe:
-            tcpSocket:
+            httpGet:
+              path: /api/health/live
               port: http
+              scheme: HTTP
             periodSeconds: 5
             failureThreshold: 36
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /api/health/ready
               port: http
+              scheme: HTTP
             periodSeconds: 5
           livenessProbe:
-            tcpSocket:
+            httpGet:
+              path: /api/health/live
               port: http
+              scheme: HTTP
             periodSeconds: 10
           resources:
             requests:
