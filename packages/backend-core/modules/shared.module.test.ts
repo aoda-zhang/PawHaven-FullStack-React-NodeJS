@@ -51,6 +51,7 @@ describe('SharedModule health registration', () => {
     const sharedModule = SharedModule.forRoot({
       serviceRoot: '/services/gateway',
       serviceName: 'gateway',
+      configSources: { uat: { internalJwt: { enabled: false } } },
     });
     const provider = getReadinessProvider(getHealthModule(sharedModule));
 
@@ -61,6 +62,7 @@ describe('SharedModule health registration', () => {
     const sharedModule = SharedModule.forRoot({
       serviceRoot: '/services/core',
       serviceName: 'core-service',
+      configSources: { uat: { internalJwt: { enabled: false } } },
       modules: [
         {
           module: SharedModuleFeatures.PrismaModule,
