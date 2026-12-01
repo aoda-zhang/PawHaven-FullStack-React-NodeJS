@@ -4,6 +4,8 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { useState, type ReactNode } from 'react';
 
 import { useIsStableEnv } from '@/shared/hooks/useIsStableEnv';
+
+const TWENTY_FOUR_HOURS_MS = 86_400_000;
 import { getQueryClient } from './queryClient';
 
 export const QueryProvider = ({ children }: { children: ReactNode }) => {
