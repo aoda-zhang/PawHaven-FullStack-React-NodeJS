@@ -37,7 +37,7 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const unfollowMutation = useUnfollowAnimal();
   const [isPromptOpen, setIsPromptOpen] = useState(false);
 
-  const isFollowing = isAuthenticated && (status?.isFollowing ?? false);
+  const isFollowing = isAuthenticated && (followStatus?.isFollowing ?? false);
   const isPending = followMutation.isPending || unfollowMutation.isPending;
   const isError = followMutation.isError || unfollowMutation.isError;
   const followButtonStatus = getFollowButtonStatus(
@@ -76,7 +76,10 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
           onFollow={handleFollow}
           onUnfollow={handleUnfollow}
         />
-        <FollowerCount count={followStatus?.followerCount} isLoading={isLoading} />
+        <FollowerCount
+          count={followStatus?.followerCount}
+          isLoading={isLoading}
+        />
       </section>
       <Dialog
         open={isPromptOpen}
