@@ -16,8 +16,8 @@ const buildAliases = () => {
   ).compilerOptions;
 
   return Object.entries(paths).map(([alias, [target]]) => ({
-    find: new RegExp(\`^\${alias.replace(/\/\*$/, '')}(/.*)?$\`),
-    replacement: \`\${resolve(SERVICE_ROOT, target.replace(/\/\*$/, ''))}$1\`,
+    find: new RegExp('^' + alias.replace(/\\/\\*$/, '') + '(/.*)?$'),
+    replacement: resolve(SERVICE_ROOT, target.replace(/\\/\\*$/, '')) + '$1',
   }));
 };
 
