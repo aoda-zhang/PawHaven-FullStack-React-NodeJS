@@ -55,16 +55,17 @@ flowchart TD
 
 ---
 
-## 🚀 Technologie-Stack und Architektur
+## 🚀 Technologie-Stack und Highlights
 
 | Bereich | Technologien | Schwerpunkt |
 | --- | --- | --- |
-| Frontend | React, TypeScript, React Query, React Hook Form | Komponentenbasierte und wartbare Frontend-Architektur |
-| Backend | Node.js, NestJS | Vier unabhängig deploybare Services |
-| Architektur | Monorepo, pnpm Workspaces | Gemeinsame TypeScript-Typen und Pakete |
-| Daten und Validierung | MongoDB, Prisma, Zod | Datenzugriff und gemeinsame Schemas |
-| Codequalität | ESLint, Prettier, Husky | Einheitliche Standards und Pre-Commit-Prüfungen |
-| CI/CD | GitHub Actions | Automatisierte Workflows |
+| Frontend | React, TypeScript, React Query, React Hook Form | Komponentenbasierte UI mit typisiertem Datenabruf und Formularhandling |
+| UI und Designsystem | Gemeinsames UI-Paket, Design Tokens | Wiederverwendbare Komponenten und einheitliches Styling |
+| Backend | Node.js, NestJS | Modular aufgebaute Services mit klaren Zuständigkeiten |
+| Architektur | Monorepo, pnpm Workspaces, API Gateway, Microservices | Gemeinsame Pakete und unabhängig strukturierte Backend-Services |
+| Daten und Integration | MongoDB, REST APIs | Persistente Anwendungsdaten und Kommunikation zwischen Services |
+| KI-gestütztes Engineering | OpenCode, wiederverwendbare Skills, Agents, Workflow-Befehle | Strukturierte Planung, Implementierung, Tests und architekturbasierte Reviews |
+
 
 ### Backend-Architektur
 

@@ -57,13 +57,14 @@ flowchart TD
 
 # 🚀 Tech Stack & Highlights
 
-| Layer        | Technology                                      | Highlights                                                      |
-| ------------ | ----------------------------------------------- | --------------------------------------------------------------- |
-| Frontend     | React, TypeScript, React Query, React Hook Form | Scalable component-based architecture                           |
-| Backend      | NestJS, Node.js                                 | Microservices for service isolation                             |
-| Architecture | Monorepo + `pnpm workspace`                     | Full-stack TypeScript with shared types across frontend/backend |
-| Code Quality | ESLint, Prettier, Husky                         | Enforced standards, pre-commit hooks                            |
-| CI/CD        | GitHub Actions                                  | Automated pipelines                                             |
+| Layer | Technology | Highlights |
+| --- | --- | --- |
+| Frontend | React, TypeScript, React Query, React Hook Form | Component-based UI with typed data fetching and form handling |
+| UI & Design System | Shared UI package, design tokens | Reusable components and consistent styling across the application |
+| Backend | Node.js, NestJS | Modular services with clear service boundaries |
+| Architecture | Monorepo, pnpm workspace, API Gateway, microservices | Shared packages and independently organized backend services |
+| Data & Integration | MongoDB, REST APIs | Persistent application data and service-to-service communication |
+| AI-Assisted Engineering | OpenCode, reusable skills, agents, workflow commands | Structured planning, implementation, testing, and architecture-aware review |
 
 ---
 
