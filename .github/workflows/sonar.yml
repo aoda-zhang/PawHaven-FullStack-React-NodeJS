@@ -63,9 +63,8 @@ jobs:
       - name: Collect coverage — document-service
         run: pnpm --filter @pawhaven/document-service test:cov
 
-      # auth-service currently has no test/test:cov script or Vitest suite.
-      # It remains included in sonar.sources for static analysis; add coverage
-      # when its test infrastructure is introduced rather than publishing empty coverage.
+      - name: Collect coverage — auth-service
+        run: pnpm --filter @pawhaven/auth-service test:cov
 
       - name: Merge coverage reports
         run: node scripts/merge-lcov.mjs
