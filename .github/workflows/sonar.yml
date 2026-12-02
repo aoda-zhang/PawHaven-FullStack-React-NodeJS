@@ -53,8 +53,18 @@ jobs:
       - name: Collect coverage — portal
         run: pnpm --filter @pawhaven/portal test:cov
 
+      # Backend applications with an existing test suite and coverage script.
+      - name: Collect coverage — core-service
+        run: pnpm --filter @pawhaven/core-service test:cov
+
+      - name: Collect coverage — gateway
+        run: pnpm --filter @pawhaven/gateway test:cov
+
       - name: Collect coverage — document-service
         run: pnpm --filter @pawhaven/document-service test:cov
+
+      - name: Collect coverage — auth-service
+        run: pnpm --filter @pawhaven/auth-service test:cov
 
       - name: Merge coverage reports
         run: node scripts/merge-lcov.mjs
