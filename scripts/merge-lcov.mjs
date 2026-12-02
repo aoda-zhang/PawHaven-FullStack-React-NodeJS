@@ -22,6 +22,8 @@ const PACKAGES = [
   'packages/frontend-core',
   'packages/ui',
   'apps/frontend/portal',
+  'apps/backend/core-service',
+  'apps/backend/gateway',
   'apps/backend/document-service',
 ];
 
