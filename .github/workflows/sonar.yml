@@ -53,8 +53,19 @@ jobs:
       - name: Collect coverage — portal
         run: pnpm --filter @pawhaven/portal test:cov
 
+      # Backend applications with an existing test suite and coverage script.
+      - name: Collect coverage — core-service
+        run: pnpm --filter @pawhaven/core-service test:cov
+
+      - name: Collect coverage — gateway
+        run: pnpm --filter @pawhaven/gateway test:cov
+
       - name: Collect coverage — document-service
         run: pnpm --filter @pawhaven/document-service test:cov
+
+      # auth-service currently has no test/test:cov script or Vitest suite.
+      # It remains included in sonar.sources for static analysis; add coverage
+      # when its test infrastructure is introduced rather than publishing empty coverage.
 
       - name: Merge coverage reports
         run: node scripts/merge-lcov.mjs
