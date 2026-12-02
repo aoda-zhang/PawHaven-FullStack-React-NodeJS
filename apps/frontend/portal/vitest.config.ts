@@ -5,11 +5,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [
     viteTsconfigPaths(),
-    react({
-      babel: {
-        plugins: [['babel-plugin-react-compiler', { target: '19' }]],
-      },
-    }),
+    // Keep the JSX transform in tests, but do not run the React Compiler here.
+    // The compiler-generated hook cache currently crashes Vitest's jsdom runtime
+    // after the React 19.3 dependency update (useMemoCache/useContext on null).
+    react(),
   ],
   test: {
     globals: true,
