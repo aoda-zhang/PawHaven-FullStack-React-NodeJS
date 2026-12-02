@@ -17,7 +17,9 @@
     "install:auth-service": "pnpm --filter=@pawhaven/auth-service... install",
     "typecheck": "tsc --noEmit",
     "prisma:generate-mongodb": "prisma generate --schema=./src/prisma/mongodb/schema.prisma",
-    "prisma:db-push": "prisma db push --schema=./src/prisma/mongodb/schema.prisma"
+    "prisma:db-push": "prisma db push --schema=./src/prisma/mongodb/schema.prisma",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage"
   },
   "dependencies": {
     "@nestjs/axios": "^12.0.0",
@@ -79,6 +81,8 @@
     "tsconfig-paths-webpack-plugin": "^4.2.0",
     "typescript": "^5.9.3",
     "unplugin-swc": "^1.6.0",
-    "webpack-node-externals": "^3.0.0"
+    "webpack-node-externals": "^3.0.0",
+    "@vitest/coverage-v8": "4.1.11",
+    "vitest": "^4.1.11"
   }
 }
