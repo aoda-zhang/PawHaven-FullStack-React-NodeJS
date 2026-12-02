@@ -39,6 +39,7 @@
     "@prismaClient/index.js": "link:./src/prisma/mongodb/client",
     "@types/express": "^5.0.3",
     "axios": "^1.20.0",
+    "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
     "cross-env": "^10.1.0",
     "dayjs": "^1.11.18",
