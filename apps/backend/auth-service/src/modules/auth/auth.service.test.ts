@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 
 import { UnauthorizedException } from '@nestjs/common';
-import { cookieKeys, userRoles } from '@pawhaven/backend-core/constants';
 import type { ConfigService } from '@nestjs/config';
 import type { JwtService } from '@nestjs/jwt';
+import { cookieKeys, userRoles } from '@pawhaven/backend-core/constants';
 import type { PrismaClient } from '@prismaClient/index.js';
 import type { Request } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -65,7 +65,7 @@ describe('AuthService', () => {
 
     it('returns undefined when the cookie is absent', () => {
       expect(
-        harness.service.getTokenFromRequest({ cookies: {} } as Request, 'access'),
+        harness.service.getTokenFromRequest({ cookies: {} } as unknown as Request, 'access'),
       ).toBeUndefined();
     });
   });
@@ -91,9 +91,9 @@ describe('AuthService', () => {
     it('rejects a missing user', async () => {
       harness.prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(harness.service.getCurrentUser('missing')).rejects.toBeInstanceOf(
-        UnauthorizedException,
-      );
+      await expect(
+        harness.service.getCurrentUser('missing'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
     it('rejects a deleted user', async () => {
@@ -105,9 +105,9 @@ describe('AuthService', () => {
         deletedAt: new Date(),
       });
 
-      await expect(harness.service.getCurrentUser('user-1')).rejects.toBeInstanceOf(
-        UnauthorizedException,
-      );
+      await expect(
+        harness.service.getCurrentUser('user-1'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
     });
   });
 
