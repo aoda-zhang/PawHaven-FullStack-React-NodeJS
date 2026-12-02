@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 const SERVICE_ROOT = import.meta.dirname;
 
 /**
- * Keep test aliases aligned with tsconfig paths and the Rspack build.
+ * Derive aliases from tsconfig so the test resolver stays aligned with Rspack.
  */
 const buildAliases = () => {
   const { paths = {} } = require(
@@ -16,8 +16,8 @@ const buildAliases = () => {
   ).compilerOptions;
 
   return Object.entries(paths).map(([alias, [target]]) => ({
-    find: new RegExp(`^${alias.replace(/\\/\\*$/, '')}(/.*)?$`),
-    replacement: `${resolve(SERVICE_ROOT, target.replace(/\\/\\*$/, ''))}$1`,
+    find: new RegExp(\`^\${alias.replace(/\/\*$/, '')}(/.*)?$\`),
+    replacement: \`\${resolve(SERVICE_ROOT, target.replace(/\/\*$/, ''))}$1\`,
   }));
 };
 
