@@ -22,6 +22,22 @@ Nothing here grades code — the gates are binary: pass or fail, warning or find
 | `pnpm doctor:react`                          | React Doctor over the projects listed in `doctor.config.json` | CI (PR checks, React Doctor), local          |
 | `pnpm lint` / `typecheck` / `test` / `build` | Per-package checks via Turborepo                              | CI (PR checks), local                          |
 
+### Test-quality standards
+
+The PR pipeline separates mechanical verification from test-quality judgment:
+
+- The existing `Unit tests` job executes Vitest in Turbo-affected packages when source or dependency
+  changes require it.
+- The `static` job always runs `pnpm quality-check`. Its delegated
+  `pnpm agent-workflow-check` now verifies that the Testing Skill exists and is routed through the
+  Implementer, Tester, Reviewer, and PR Reviewer instructions. A broken skill or routing contract
+  therefore fails the existing required `Gate`.
+- The Testing Skill supplies behavior-focused design and review criteria; CI does not claim to
+  mechanically score whether an assertion is meaningful.
+- Coverage collection is performed by the separate Sonar workflow for the packages explicitly
+  configured there. It is not currently a blocking part of the required `Gate`, and no global
+  coverage threshold is imposed before package baselines are agreed.
+
 ### `check:i18n`
 
 `scripts/check-i18n-keys.mjs` owns the catalogue's shape. Naming, usage and template-literal findings
