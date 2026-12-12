@@ -5,9 +5,7 @@ import { useTranslation } from 'react-i18next';
 interface FollowButtonProps {
   animalId: string;
   isFollowing: boolean;
-  isLoading?: boolean;
-  isPending?: boolean;
-  isError?: boolean;
+  status: 'idle' | 'loading' | 'pending' | 'error';
   errorKey?: string;
   onFollow?: () => void;
   onUnfollow?: () => void;
@@ -15,14 +13,15 @@ interface FollowButtonProps {
 
 export const FollowButton = ({
   isFollowing,
-  isLoading = false,
-  isPending = false,
-  isError = false,
+  status,
   errorKey = '',
   onFollow,
   onUnfollow,
 }: FollowButtonProps) => {
   const { t } = useTranslation();
+  const isLoading = status === 'loading';
+  const isPending = status === 'pending';
+  const isError = status === 'error';
 
   const handleClick = () => {
     if (isFollowing && onUnfollow) {

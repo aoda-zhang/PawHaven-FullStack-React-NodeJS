@@ -19,7 +19,7 @@ export const CaseCard = ({ caseData, onClick }: CaseCardProps) => {
       variant="ghost"
       onClick={() => onClick(caseData.id)}
       aria-label={caseData.title}
-      className="rounded-card-large border-border bg-card group hover:bg-card block h-auto w-full cursor-pointer overflow-hidden border p-0 text-left whitespace-normal shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg"
+      className="rounded-card-large border-border bg-card group hover:bg-card block h-auto w-full cursor-pointer overflow-hidden border p-0 text-left whitespace-normal shadow-sm transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-lg"
     >
       <div className="bg-muted relative h-48 overflow-hidden">
         {caseData.image ? (

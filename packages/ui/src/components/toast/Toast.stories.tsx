@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
-import { Toast, showToast } from './Toast';
+import { Toast } from './Toast';
+import { showToast } from './toastStore';
 
 const meta = {
   title: 'Components/Toast',
