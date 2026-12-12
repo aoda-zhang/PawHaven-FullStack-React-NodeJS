@@ -59,11 +59,12 @@ flowchart TD
 
 | 层级 | 技术 | 亮点 |
 | --- | --- | --- |
-| 前端 | React, TypeScript, React Query, React Hook Form | 可扩展的组件化架构 |
-| 后端 | NestJS, Node.js | 微服务隔离，模块化单体 |
-| 架构 | Monorepo + `pnpm workspace` | 全栈 TypeScript，前后端共享类型 |
-| 代码规范 | ESLint, Prettier, Husky | 强制代码标准、pre-commit 钩子 |
-| CI/CD | GitHub Actions | 自动化流水线 |
+| 前端 | React, TypeScript, React Query, React Hook Form | 组件化 UI，类型安全的数据获取与表单处理 |
+| UI 与设计系统 | 共享 UI 包、Design Tokens | 可复用组件与统一的应用样式 |
+| 后端 | Node.js, NestJS | 模块化服务与清晰的服务边界 |
+| 架构 | Monorepo、pnpm workspace、API Gateway、微服务 | 共享代码包，并独立组织后端服务 |
+| 数据与集成 | MongoDB、REST API | 持久化应用数据与服务间通信 |
+| AI 辅助工程 | OpenCode、可复用 Skills、Agents、工作流命令 | 结构化规划、实现、测试，以及基于架构规范的审查 |
 
 ---
 
