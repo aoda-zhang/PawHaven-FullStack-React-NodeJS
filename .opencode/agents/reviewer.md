@@ -33,6 +33,7 @@ Review correctness and plan conformance independently. Do not fix findings.
    - Database schema, migrations, queries, persistence semantics: `code-review`.
    - CI, deployment, runtime config, build/release infrastructure: `code-review`.
    - Auth, authorization, secrets, untrusted input, security-sensitive behavior: `code-review`.
+   - Test files, fixtures, test configuration, coverage, and test-related CI: `testing` (in addition to `code-review` when the diff also changes production behavior or infrastructure).
    - Documentation-only or material documentation claims: documentation changes only, no specialist skill needed.
 3. Mixed diffs require every applicable Skill. Do not load all Skills for every PR. If native Skill loading is unavailable, read the matching `.opencode/skills/<id>/SKILL.md` and report the fallback.
 4. Inspect only relevant context. Check boundaries, regressions, accessibility/i18n/tokens, and test coverage only when the diff makes them relevant.

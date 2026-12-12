@@ -312,11 +312,32 @@ if (!/`verification`/.test(agents.tester)) {
     'tester must load shared verification guidance and relevant test Skills',
   );
 }
+requirePattern(
+  agents.tester,
+  /`testing`/,
+  'tester must load the Testing Skill for test-quality standards',
+);
+requirePattern(
+  agents.implementer,
+  /`testing`/,
+  'implementer must load the Testing Skill when changing tests or test infrastructure',
+);
+requirePattern(
+  agents.reviewer,
+  /`testing`/,
+  'reviewer must route test-related diffs through the Testing Skill',
+);
+requirePattern(
+  agents['pr-reviewer'],
+  /`testing`/,
+  'pr-reviewer must route test-related diffs through the Testing Skill',
+);
 for (const skill of [
   'development',
   'verification',
   'ui-component-catalog',
   'code-commit',
+  'testing',
 ])
   checkSkill(skill);
 checkSkill('code-review', true);

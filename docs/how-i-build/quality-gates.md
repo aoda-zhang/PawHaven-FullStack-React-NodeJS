@@ -18,9 +18,25 @@ Nothing here grades code — the gates are binary: pass or fail, warning or find
 | `pnpm token-check`                           | Design-token drift (CSS + source)                             | pre-commit, CI (`Lint, typecheck and repository rules`) |
 | `pnpm check:i18n`                            | Translation key naming, usage and JSON validity               | CI (`Lint, typecheck and repository rules`), local      |
 | `pnpm check:links`                           | Relative doc links and anchors                                | CI (via `quality-check`), local                         |
-| `pnpm agent-workflow-check`                  | Agent/command/skill harness invariants                        | local, review                                           |
+| `pnpm agent-workflow-check`                  | Agent/command/skill harness invariants, including Testing Skill presence and routing | local, CI (`quality-check`) |
 | `pnpm doctor:react`                          | React Doctor over the projects listed in `doctor.config.json` | CI (PR checks, React Doctor), local          |
 | `pnpm lint` / `typecheck` / `test` / `build` | Per-package checks via Turborepo                              | CI (PR checks), local                          |
+
+### Test-quality standards
+
+The PR pipeline separates mechanical verification from test-quality judgment:
+
+- The existing `Unit tests` job executes Vitest in Turbo-affected packages when source or dependency
+  changes require it.
+- The `static` job always runs `pnpm quality-check`. Its delegated
+  `pnpm agent-workflow-check` now verifies that the Testing Skill exists and is routed through the
+  Implementer, Tester, Reviewer, and PR Reviewer instructions. A broken skill or routing contract
+  therefore fails the existing required `Gate`.
+- The Testing Skill supplies behavior-focused design and review criteria; CI does not claim to
+  mechanically score whether an assertion is meaningful.
+- Coverage collection is performed by the separate Sonar workflow for the packages explicitly
+  configured there. It is not currently a blocking part of the required `Gate`, and no global
+  coverage threshold is imposed before package baselines are agreed.
 
 ### `check:i18n`
 
@@ -58,19 +74,10 @@ invariant they prove, and the `changes` job decides which of them run:
 | `React Doctor`                         | `frontend`; `doctor.config.json` is a `frontend` path, so a config-only PR runs it                                                                       | The full rule set (`scope: full`) over the project list in `doctor.config.json`; error-severity findings fail the job. Rule severity comes from that config and nothing is implied: `no-array-index-as-key` is not an error unless it is added there. No CLI `--project` override — the workflow passes `project: ''` so the action omits the flag, and `pnpm doctor:react` passes no `--project` either |
 | `Dependency review`                    | pull requests only                                                                                                                                                 | `dependency-review` blocks a PR that introduces a high-severity advisory; push runs skip it                                                                                                                                                                                                                                                                                                              |
 | `Dependency CVEs (OSV)`                | pull requests, or any run with `deps`                                                                                                                              | Lockfile CVE scan against OSV, uploaded as SARIF; report-only while the tree has open advisories                                                                                                                                                                                                                                                                                                         |
-| `SonarQube analysis (advisory)`        | always                                                                                                                                                             | Platform analysis; blocking only when `SONAR_REQUIRED=true`                                                                                                                                                                                                                                                                                                                                              |
 | `Aggregate results` | always (`if: always()`) | Fails if any relevant check failed or was cancelled and posts the sticky summary |
 | `Gate` | always (`if: always()`) in `pull-request.yml` | Exposes the exact required check name and fails if `Aggregate results` fails |
 
-The repository variable `SONAR_REQUIRED` decides whether Sonar's verdict is binding:
-
-| `SONAR_REQUIRED` | Effect                                                                     |
-| ---------------- | -------------------------------------------------------------------------- |
-| unset or `false` | The scan still runs and reports on the PR; `Gate` ignores its result.      |
-| `true`           | A failed or cancelled scan fails `Gate`, so the pull request cannot merge. |
-
-It lives in Settings → Secrets and variables → Actions → Variables, so flipping the switch needs no
-branch-protection change and no workflow edit.
+SonarQube analysis runs independently through `sonar.yml`; it publishes analysis findings but is not a dependency of the required `Gate` job.
 
 ### Required check and summary comment
 
@@ -86,10 +93,8 @@ i18n naming/missing/template failures and design-token violations, for example �
 produced no file annotations, it says so and points at the failing check log instead.
 
 - **Blocking:** `changes`, `title`, `static`, `unit`, `build`, `workflow-lint`, `a11y`, `catalogue`,
-  `ui-package`, `security`, `react-doctor` (error-severity findings only), and `sonar` only when
-  `SONAR_REQUIRED=true`.
-- **Advisory:** `osv`, and `sonar` unless required — reported with ⚠️ and never block a merge on
-  their own.
+  `ui-package`, `security`, and `react-doctor` (error-severity findings only).
+- **Advisory:** `osv`. Sonar runs independently and does not determine the `Gate` result.
 
 ### Diff-scoped code checks
 
@@ -118,10 +123,10 @@ consume it. Unrelated packages are not included.
 - The standalone `Gate` job needs only `aggregate` and runs with `if: always()`; this preserves the exact required status-check name.
 - There is no sequential "gate order". The order in `Aggregate results`'s `needs` list — `changes`, `title`,
   `static`, `unit`, `build`, `workflow-lint`, `a11y`, `catalogue`, `ui-package`, `react-doctor`,
-  `security`, `osv`, then the advisory `sonar` — is display-only, as is the order of jobs in the
+  `security`, and `osv` — is display-only, as is the order of jobs in the
   file.
 - Skipped checks are ignored by `Aggregate results`; a `failure` or `cancelled` result in a job that ran fails
-  it. Sonar only counts when `SONAR_REQUIRED=true`.
+  it. Sonar is independent and is not included in this aggregation.
 - Path buckets: `code`, `backend`, `frontend`, `ui`, `i18n`, `css`, `deps`, `ci` — the table below
   lists the globs each owns. A manual dispatch treats every bucket as changed.
 
@@ -184,7 +189,7 @@ still run in CI.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
 | `pull-request.yml`              | Event-triggered entry point and parallel quality-gate orchestration | —                  |
 | `.github/actions/*`             | Focused composite actions implementing each quality-gate job | `pull-request.yml` |
-| `sonar.yml`                    | SonarQube Cloud analysis; blocking only when the `SONAR_REQUIRED` variable is `true` | `pull-request.yml` |
+| `sonar.yml`                    | Independent SonarQube Cloud analysis and PR findings; not part of the required `Gate` aggregation | — |
 | `opencode-review.yml.disabled` | Disabled, preserved PR reviewer definition — no triggers                                                                                                                                                                                                                                                     | —                  |
 
 The gate is triggered by `pull-request.yml` on pull requests and pushes to `develop`/`main`; `release.yml` does not re-run
