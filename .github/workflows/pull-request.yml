@@ -19,8 +19,8 @@ jobs:
     name: PR title
     permissions:
       contents: read
-    # Only a pull request has a title to check; a push skips this job and the gate ignores it.
-    if: ${{ github.event_name == 'pull_request' }}
+    # Promotion PRs reuse validation already completed when changes entered develop.
+    if: ${{ github.event_name == 'pull_request' && !(github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -32,6 +32,8 @@ jobs:
 
   changes:
     name: Classify changed areas
+    # Skip repeated validation only for the develop-to-main promotion PR.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'develop' || github.event.pull_request.base.ref != 'main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
