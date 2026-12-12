@@ -1,0 +1,24 @@
+name: Branch name
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate branch name
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check naming convention
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          if [[ "$BRANCH_NAME" =~ ^PW-[0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "Branch name is valid: $BRANCH_NAME"
+          else
+            echo "::error::Invalid branch name '$BRANCH_NAME'. Use PW-<number> with an optional lowercase kebab-case suffix (for example: PW-234 or PW-234-fix-login)."
+            exit 1
+          fi
