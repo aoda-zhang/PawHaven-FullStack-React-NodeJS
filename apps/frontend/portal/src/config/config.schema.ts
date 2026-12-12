@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const ConfigSchema = z.object({
-  env: z.enum(['dev', 'uat', 'prod', 'test']),
+  env: z.enum(['dev', 'uat', 'prod']),
   version: z.string(),
 
   featureFlags: z.object({

@@ -147,7 +147,7 @@ WebP input). Only the normalized bytes are stored. Inputs above 16 megapixels ar
 400 before resizing, even when the file is under the 4 MB byte cap. A decode failure is a 400; a missing
 native image library is a 503. Authenticated uploads are throttled per user (20 requests / 100 MB per
 minute, per process) on the original bytes. Guest uploads are not subject to the document-service per-user
-limiter; the gateway's existing global rate limit still applies. Uploads return only the **storage
+limiter. Uploads return only the **storage
 key** (`report-animal/<short-uuid>.<ext>`, no original filename); the Vercel Blob host is never stored
 or returned. Core-service derives display URLs at read time as `<BLOB_PUBLIC_BASE_URL>/<key>`, where
 `BLOB_PUBLIC_BASE_URL` is a **required, validated** config that must route to the Blob store (reverse

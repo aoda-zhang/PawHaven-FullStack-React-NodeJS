@@ -76,17 +76,23 @@ spec:
                   name: pawhaven-secrets
                   key: EMAIL_SMTP_PASSWORD
           startupProbe:
-            tcpSocket:
+            httpGet:
+              path: /document-service/health/live
               port: http
+              scheme: HTTP
             periodSeconds: 5
             failureThreshold: 36
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /document-service/health/ready
               port: http
+              scheme: HTTP
             periodSeconds: 5
           livenessProbe:
-            tcpSocket:
+            httpGet:
+              path: /document-service/health/live
               port: http
+              scheme: HTTP
             periodSeconds: 10
           resources:
             requests:

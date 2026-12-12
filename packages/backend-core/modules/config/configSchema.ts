@@ -77,13 +77,6 @@ export const authConfigSchema = z.object({
   sessionExpiresIn: z.number().int().positive(),
 });
 
-export const throttleConfigSchema = z.object({
-  ttlMs: z.number().int().positive(),
-  limit: z.number().int().positive(),
-  authTtlMs: z.number().int().positive(),
-  authLimit: z.number().int().positive(),
-});
-
 export const featureFlagSchema = z.object({
   latestRescueLimit: z.number().int().positive(),
   adoptablePetLimit: z.number().int().positive(),
