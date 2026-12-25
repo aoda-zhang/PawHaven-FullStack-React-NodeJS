@@ -14,6 +14,8 @@ export interface DialogProps {
   footer?: ReactNode;
   closeLabel?: string;
   contentClassName?: string;
+  bodyClassName?: string;
+  childrenClassName?: string;
 }
 
 export const Dialog = ({
@@ -25,6 +27,8 @@ export const Dialog = ({
   footer,
   closeLabel,
   contentClassName,
+  bodyClassName,
+  childrenClassName,
 }: DialogProps) => {
   const openerRef = useRef<HTMLElement | null>(null);
 
@@ -51,7 +55,7 @@ export const Dialog = ({
             if (opener?.isConnected) opener.focus({ preventScroll: true });
           }}
         >
-          <div className="space-y-5 p-5">
+          <div className={cn("space-y-5 p-5", bodyClassName)}>
             <header className="flex items-start justify-between gap-4">
               <div className="min-w-0 space-y-2">
                 <DialogPrimitive.Title className="text-lg font-semibold">
@@ -76,7 +80,7 @@ export const Dialog = ({
                 </DialogPrimitive.Close>
               )}
             </header>
-            {children && <div>{children}</div>}
+            {children && <div className={childrenClassName}>{children}</div>}
             {footer && (
               <footer className="flex flex-wrap-reverse justify-end gap-2">
                 {footer}
