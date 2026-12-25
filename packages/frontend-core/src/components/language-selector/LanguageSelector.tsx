@@ -38,13 +38,13 @@ const LanguageMenu = ({ current, uiLanguage, onSelect }: LanguageMenuProps) => {
               className={clsx(
                 'rounded-input-large flex w-full items-center gap-3 px-2.5 py-2 text-left text-sm transition-colors',
                 active
-                  ? 'bg-primary-light text-primary hover:text-primary font-medium'
+                  ? 'text-primary hover:text-primary font-medium'
                   : 'text-text-secondary',
               )}
             >
               <span
                 aria-hidden="true"
-                className="bg-accent text-text-tertiary flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tracking-wide"
+                className="text-text-tertiary flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tracking-wide"
               >
                 {shortCode(language)}
               </span>
@@ -114,12 +114,12 @@ export const LanguageSelector = ({
         aria-expanded={open}
         aria-label={`${shortCode(current)} — ${t('common.select_language')}`}
         onClick={() => setOpen((value) => !value)}
-        className="border-border bg-surface text-text-secondary hover:border-border-hover hover:text-text rounded-button inline-flex shrink-0 items-center gap-2 border px-2.5 py-1.5 text-sm shadow-sm transition-colors"
+        className="border-border text-text-secondary hover:border-border-hover hover:text-text rounded-button inline-flex shrink-0 items-center gap-2 border px-2.5 py-1.5 text-sm shadow-sm transition-colors"
       >
         <Globe className="size-4 shrink-0" aria-hidden="true" />
         <span
           aria-hidden="true"
-          className="bg-accent text-text-tertiary flex items-center justify-center rounded px-1.5 py-0.5 text-xs font-semibold tracking-wide"
+          className="text-text-tertiary flex items-center justify-center rounded px-1.5 py-0.5 text-xs font-semibold tracking-wide"
         >
           {shortCode(current)}
         </span>
