@@ -143,7 +143,7 @@ jobs:
   build:
     name: Workspace Build
     needs: [changes, preflight]
-    if: ${{ needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -350,18 +350,22 @@ jobs:
             fi
           }
 
+          if [ "${CI}" = "true" ] || [ "${DEPS}" = "true" ]; then WORKFLOW_LINT_REQUIRED=true; else WORKFLOW_LINT_REQUIRED=false; fi
+          if [ "${CODE}" = "true" ] || [ "${DEPS}" = "true" ]; then CODE_CHECKS_REQUIRED=true; else CODE_CHECKS_REQUIRED=false; fi
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then SECURITY_REQUIRED=true; else SECURITY_REQUIRED=false; fi
+
           require_check "changes" "${CHANGES}" "true"
           require_check "title" "${TITLE}" "true"
           require_check "preflight" "${PREFLIGHT}" "true"
-          require_check "workflow-lint" "${WORKFLOW_LINT}" "$([ "${CI}" = "true" ] || [ "${DEPS}" = "true" ] && echo true || echo false)"
+          require_check "workflow-lint" "${WORKFLOW_LINT}" "${WORKFLOW_LINT_REQUIRED}"
           require_check "static" "${STATIC}" "true"
-          require_check "unit" "${UNIT}" "$([ "${CODE}" = "true" ] || [ "${DEPS}" = "true" ] && echo true || echo false)"
-          require_check "build" "${BUILD}" "$([ "${CODE}" = "true" ] || [ "${DEPS}" = "true" ] && echo true || echo false)"
+          require_check "unit" "${UNIT}" "${CODE_CHECKS_REQUIRED}"
+          require_check "build" "${BUILD}" "${CODE_CHECKS_REQUIRED}"
           require_check "a11y" "${A11Y}" "${FRONTEND}"
           require_check "react-doctor" "${REACT_DOCTOR}" "${FRONTEND}"
           require_check "ui-package" "${UI_PACKAGE}" "${FRONTEND}"
           require_check "catalogue" "${CATALOGUE}" "${UI}"
-          require_check "security" "${SECURITY}" "$([ "${GITHUB_EVENT_NAME}" = "pull_request" ] && echo true || echo false)"
+          require_check "security" "${SECURITY}" "${SECURITY_REQUIRED}"
 
           # OSV is intentionally advisory while the existing dependency backlog is remediated.
           echo "osv: ${OSV} (advisory; does not block merges)"
