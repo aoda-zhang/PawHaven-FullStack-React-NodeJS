@@ -1,5 +1,6 @@
-import { apiClient } from '@/shared/utils/apiClient';
 import type { GuideSlug } from '@pawhaven/shared/types';
+
+import { apiClient } from '@/shared/utils/apiClient';
 
 /**
  * Generates a guide PDF through core-service.
