@@ -190,7 +190,9 @@ export const PdfPreviewDialog = ({
           className="bg-muted/40 flex h-[calc(90vh-15rem)] min-h-64 items-start justify-start overflow-auto rounded-lg p-4"
         >
           {loading && (
-            <p className="text-text-secondary py-12 text-sm">{t('rescueGuide.preview_loading')}</p>
+            <p className="text-text-secondary py-12 text-sm">
+              {t('rescueGuide.preview_loading')}
+            </p>
           )}
           {error && (
             <p role="alert" className="text-destructive py-12 text-sm">
@@ -200,27 +202,27 @@ export const PdfPreviewDialog = ({
           {pdf && !error && (
             <div className="mx-auto">
               <Document
-              file={pdf}
-              onLoadSuccess={handleLoadSuccess}
-              onLoadError={handleLoadError}
-              loading={
-                <p className="text-text-secondary py-12 text-sm">
-                  {t('rescueGuide.preview_rendering')}
-                </p>
-              }
-              error={
-                <p role="alert" className="text-destructive py-12 text-sm">
-                  {t('rescueGuide.preview_failed')}
-                </p>
-              }
-            >
-              <Page
-                pageNumber={pageNumber}
-                width={pageWidth}
-                scale={scale}
-                renderAnnotationLayer
-                renderTextLayer
-              />
+                file={pdf}
+                onLoadSuccess={handleLoadSuccess}
+                onLoadError={handleLoadError}
+                loading={
+                  <p className="text-text-secondary py-12 text-sm">
+                    {t('rescueGuide.preview_rendering')}
+                  </p>
+                }
+                error={
+                  <p role="alert" className="text-destructive py-12 text-sm">
+                    {t('rescueGuide.preview_failed')}
+                  </p>
+                }
+              >
+                <Page
+                  pageNumber={pageNumber}
+                  width={pageWidth}
+                  scale={scale}
+                  renderAnnotationLayer
+                  renderTextLayer
+                />
               </Document>
             </div>
           )}
