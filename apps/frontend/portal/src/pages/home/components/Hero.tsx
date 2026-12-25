@@ -42,7 +42,7 @@ export const Hero = ({
   return (
     <section
       aria-label={t('home.hero_aria_label')}
-      className="bg-hero-bg full-width flex min-h-96 flex-col items-center gap-10 px-4 py-10 sm:px-8 lg:min-h-[30rem] lg:flex-row lg:gap-10 lg:px-28 lg:py-0"
+      className="bg-hero-bg full-width flex min-h-96 flex-col items-center gap-10 px-4 py-10 sm:px-8 lg:min-h-[var(--size-hero-height)] lg:flex-row lg:gap-10 lg:px-28 lg:py-0"
     >
       <div className="flex w-full flex-col lg:w-7/12">
         <h1 className="text-dark-text text-hero">
@@ -103,7 +103,7 @@ export const Hero = ({
           <img
             src="/images/hero-rescue.jpg"
             alt={t('home.hero_image_alt')}
-            className="rounded-card-large h-96 w-full object-cover lg:h-[30rem]"
+            className="rounded-card-large h-96 w-full object-cover lg:h-[var(--size-hero-height)]"
             width={640}
             height={480}
             fetchPriority="high"
