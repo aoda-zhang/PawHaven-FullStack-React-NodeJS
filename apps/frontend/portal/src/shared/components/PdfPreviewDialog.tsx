@@ -91,6 +91,14 @@ export const PdfPreviewDialog = ({
     return () => observer.disconnect();
   }, [open]);
 
+  const handleLoadError = () => {
+    setError(true);
+    showToast({
+      type: 'error',
+      message: t('rescueGuide.preview_failed'),
+    });
+  };
+
   const handleLoadSuccess = ({ numPages: totalPages }: { numPages: number }) => {
     setNumPages(totalPages);
     setPageNumber(1);
@@ -105,7 +113,7 @@ export const PdfPreviewDialog = ({
       open={open}
       onOpenChange={onOpenChange}
       title={title}
-      closeLabel="Close"
+      closeLabel={t('rescueGuide.preview_close')}
       contentClassName="!max-w-[min(96vw,1200px)] !h-[min(90vh,900px)] !overflow-hidden"
       footer={
         pdf ? (
@@ -134,7 +142,7 @@ export const PdfPreviewDialog = ({
               onClick={() => setPageNumber((current) => Math.max(1, current - 1))}
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
-              Previous
+              {t('rescueGuide.preview_previous')}
             </Button>
             <span className="text-text-secondary min-w-20 text-center text-sm tabular-nums">
               {numPages > 0 ? `${pageNumber} / ${numPages}` : '—'}
@@ -147,7 +155,7 @@ export const PdfPreviewDialog = ({
                 setPageNumber((current) => Math.min(numPages, current + 1))
               }
             >
-              Next
+              {t('rescueGuide.preview_next')}
               <ChevronRight className="size-4" aria-hidden="true" />
             </Button>
           </div>
@@ -157,7 +165,7 @@ export const PdfPreviewDialog = ({
               type="button"
               variant="outline"
               disabled={!pdf || scale <= 0.6}
-              aria-label="Zoom out"
+              aria-label={t('rescueGuide.preview_zoom_out')}
               onClick={() => changeScale(-0.2)}
             >
               <Minus className="size-4" aria-hidden="true" />
@@ -169,7 +177,7 @@ export const PdfPreviewDialog = ({
               type="button"
               variant="outline"
               disabled={!pdf || scale >= 2}
-              aria-label="Zoom in"
+              aria-label={t('rescueGuide.preview_zoom_in')}
               onClick={() => changeScale(0.2)}
             >
               <Plus className="size-4" aria-hidden="true" />
@@ -182,7 +190,7 @@ export const PdfPreviewDialog = ({
           className="bg-muted/40 flex h-[calc(90vh-15rem)] min-h-64 items-start justify-center overflow-auto rounded-lg p-4"
         >
           {loading && (
-            <p className="text-text-secondary py-12 text-sm">Loading PDF…</p>
+            <p className="text-text-secondary py-12 text-sm">{t('rescueGuide.preview_loading')}</p>
           )}
           {error && (
             <p role="alert" className="text-destructive py-12 text-sm">
@@ -193,10 +201,10 @@ export const PdfPreviewDialog = ({
             <Document
               file={pdf}
               onLoadSuccess={handleLoadSuccess}
-              onLoadError={() => setError(true)}
+              onLoadError={handleLoadError}
               loading={
                 <p className="text-text-secondary py-12 text-sm">
-                  Rendering PDF…
+                  {t('rescueGuide.preview_rendering')}
                 </p>
               }
               error={
