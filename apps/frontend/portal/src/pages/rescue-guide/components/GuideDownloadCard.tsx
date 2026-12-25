@@ -58,22 +58,23 @@ export const GuideDownloadCard = ({
           </span>
         </Button>
 
-        <FileDownloadButton
-          fileFetchRequest={() => downloadPdf(item.slug)}
-          fileName={item.fileName}
-          onError={() => {
-            showToast({
-              type: 'error',
-              message: t('rescueGuide.download_failed'),
-            });
-          }}
-          className="min-w-0 flex-1"
-        >
-          <span className="flex items-center justify-center gap-2">
-            <Download className="size-4" aria-hidden="true" />
-            <span>{t('rescueGuide.download')}</span>
-          </span>
-        </FileDownloadButton>
+        <div className="min-w-0 flex-1 [&>button]:w-full">
+          <FileDownloadButton
+            fileFetchRequest={() => downloadPdf(item.slug)}
+            fileName={item.fileName}
+            onError={() => {
+              showToast({
+                type: 'error',
+                message: t('rescueGuide.download_failed'),
+              });
+            }}
+          >
+            <span className="flex items-center justify-center gap-2">
+              <Download className="size-4" aria-hidden="true" />
+              <span>{t('rescueGuide.download')}</span>
+            </span>
+          </FileDownloadButton>
+        </div>
       </div>
     </article>
   );
