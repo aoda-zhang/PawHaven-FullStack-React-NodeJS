@@ -4,19 +4,15 @@ import { Download, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { GuidePdfPreviewDialog } from '@/modules/guide';
+import { downloadGuidePdf, GuidePdfPreviewDialog } from '@/modules/guide';
 
 import type { RescueGuideDownloadItem } from '../types';
 
 interface GuideDownloadCardProps {
   item: RescueGuideDownloadItem;
-  downloadPdf: (slug: GuideSlug) => Promise<Blob>;
 }
 
-export const GuideDownloadCard = ({
-  item,
-  downloadPdf,
-}: GuideDownloadCardProps) => {
+export const GuideDownloadCard = ({ item }: GuideDownloadCardProps) => {
   const { t } = useTranslation();
   const [previewOpen, setPreviewOpen] = useState(false);
 
@@ -54,7 +50,7 @@ export const GuideDownloadCard = ({
 
           <div className="min-w-0 flex-1 [&>button]:w-full">
             <FileDownloadButton
-              fileFetchRequest={() => downloadPdf(item.slug)}
+              fileFetchRequest={() => downloadGuidePdf(item.slug)}
               fileName={item.fileName}
               onError={() => {
                 showToast({
