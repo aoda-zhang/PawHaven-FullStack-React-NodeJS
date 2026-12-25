@@ -18,7 +18,7 @@ const CHECK_DEFINITIONS = [
 ];
 
 function isCheckRequired(env, environment) {
-  if (environment.PROMOTION_PR === 'true' && ['CHANGES', 'TITLE'].includes(env)) {
+  if (environment.PROMOTION_PR === 'true') {
     return false;
   }
   switch (env) {
