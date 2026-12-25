@@ -2,7 +2,7 @@ import { Button, showToast } from '@pawhaven/ui';
 import { BookOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { previewPdf } from '@/pages/rescue-guide/api/pdf.api';
+import { previewPdf } from '@/shared/api/guidePdf.api';
 import type { RescueGuideDownloadItem } from '@/pages/rescue-guide/types';
 
 interface Guide {
