@@ -34,6 +34,7 @@ Classify files and runtime boundaries, then load only applicable Skills using Op
 - React pages/components, routes, client state/data, UI packages, design tokens, or localization changes: `development`.
 - Documentation edits: no specialist skill needed.
 - UI component selection/reuse: also `ui-component-catalog`.
+- Creating or changing tests, fixtures, test configuration, coverage, or test-related CI: also `testing`.
 - Other concerns: inspect available Skills and load one only when its description matches.
 
 Mixed changes may require multiple Skills. Do not load all Skills just because a task is labelled full-stack. Skills point to canonical docs; do not duplicate those rules in prompts.
