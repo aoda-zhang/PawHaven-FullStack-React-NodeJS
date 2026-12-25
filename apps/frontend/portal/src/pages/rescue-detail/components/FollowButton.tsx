@@ -2,36 +2,47 @@ import { Button } from '@pawhaven/ui';
 import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+export type FollowActionState =
+  | { status: 'idle' }
+  | { status: 'pending'; action: 'follow' | 'unfollow' }
+  | { status: 'error'; action: 'follow' | 'unfollow' };
+
 interface FollowButtonProps {
-  animalId: string;
   isFollowing: boolean;
-  status: 'idle' | 'loading' | 'pending' | 'error';
-  errorKey?: string;
-  onFollow?: () => void;
-  onUnfollow?: () => void;
+  isStatusLoading: boolean;
+  actionState: FollowActionState;
+  onFollow: () => void;
+  onUnfollow: () => void;
 }
 
 export const FollowButton = ({
   isFollowing,
-  status,
-  errorKey = '',
+  isStatusLoading,
+  actionState,
   onFollow,
   onUnfollow,
 }: FollowButtonProps) => {
   const { t } = useTranslation();
-  const isLoading = status === 'loading';
-  const isPending = status === 'pending';
-  const isError = status === 'error';
+  const isActionPending = actionState.status === 'pending';
+  const isBusy = isStatusLoading || isActionPending;
 
   const handleClick = () => {
-    if (isFollowing && onUnfollow) {
+    if (isBusy) return;
+
+    if (isFollowing) {
       onUnfollow();
       return;
     }
-    if (!isFollowing && onFollow) {
-      onFollow();
-    }
+
+    onFollow();
   };
+
+  const errorKey =
+    actionState.status === 'error'
+      ? actionState.action === 'follow'
+        ? 'rescueDetail.follow_error'
+        : 'rescueDetail.unfollow_error'
+      : null;
 
   return (
     <div className="space-y-1">
@@ -39,9 +50,10 @@ export const FollowButton = ({
         type="button"
         variant={isFollowing ? 'secondary' : 'outline'}
         className="w-full"
-        loading={isPending}
-        disabled={isLoading}
+        loading={isBusy}
+        disabled={isBusy}
         aria-pressed={isFollowing}
+        aria-busy={isBusy}
         onClick={handleClick}
       >
         {isFollowing ? (
@@ -51,9 +63,9 @@ export const FollowButton = ({
         )}
         {t(isFollowing ? 'rescueDetail.following' : 'rescueDetail.follow')}
       </Button>
-      {isError && (
+      {errorKey && (
         <p role="alert" className="text-error text-center text-xs">
-          {t(errorKey || 'rescueDetail.follow_error')}
+          {t(errorKey)}
         </p>
       )}
     </div>
