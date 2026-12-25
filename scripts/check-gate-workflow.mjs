@@ -41,6 +41,29 @@ function ifLine(block) {
   return block.match(/^    if:.*$/m)?.[0] ?? '';
 }
 
+const executionJobs = ['static', 'unit', 'build'];
+for (const name of executionJobs) {
+  const block = jobBlock(name);
+  const needs = needsLine(block);
+  const condition = ifLine(block);
+  assert(Boolean(block), `Missing execution job '${name}'.`);
+  assert(
+    /changes/.test(needs) && !/preflight|static|unit|build/.test(needs + condition),
+    `'${name}' must not depend on preflight or another validation job.`,
+  );
+  assert(
+    /always\(\)/.test(condition),
+    `'${name}' must use always() to avoid implicit skip propagation.`,
+  );
+  if (name === 'unit' || name === 'build') {
+    assert(
+      condition.includes(`needs.changes.outputs.code == 'true'`) &&
+        condition.includes(`needs.changes.outputs.deps == 'true'`),
+      `'${name}' must be scoped to code or dependency changes.`,
+    );
+  }
+}
+
 const independentChecks = [
   ['a11y', 'frontend'],
   ['react-doctor', 'frontend'],
