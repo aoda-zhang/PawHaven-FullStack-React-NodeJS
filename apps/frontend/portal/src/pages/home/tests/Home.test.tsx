@@ -131,9 +131,23 @@ describe('Home', () => {
 
     renderPage(queryClient);
 
-    expect(screen.getByText('home.hero_headline')).toBeDefined();
-    expect(screen.getByText('Test Cat')).toBeDefined();
-    expect(screen.getByText('Milo')).toBeDefined();
+    expect(screen.getByText('home.hero_headline')).toBeInTheDocument();
+    expect(screen.getByText('Test Cat')).toBeInTheDocument();
+    expect(screen.getByText('Milo')).toBeInTheDocument();
+  });
+
+  it('hides adoption actions and statistics from the hero while keeping the adoption catalogue', () => {
+    queryClient.setQueryData(homeQueryKeys.content(), mockHomeData);
+
+    renderPage(queryClient);
+
+    expect(
+      screen.queryByRole('button', { name: 'home.hero_adopt_cta' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('home.hero_stat_adopted')).not.toBeInTheDocument();
+    expect(screen.getByText('home.hero_stat_rescues')).toBeInTheDocument();
+    expect(screen.getByText('home.hero_stat_volunteers')).toBeInTheDocument();
+    expect(screen.getByText('Milo')).toBeInTheDocument();
   });
 
   it('sends a guest from the hero CTA to the public report form', async () => {
