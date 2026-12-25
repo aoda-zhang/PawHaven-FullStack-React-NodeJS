@@ -36,12 +36,7 @@ export const GuidePdfPreviewDialog = ({
   const [numPages, setNumPages] = useState(0);
 
   useEffect(() => {
-    if (!open) {
-      setFile(null);
-      setError(false);
-      setNumPages(0);
-      return;
-    }
+    if (!open) return;
 
     let cancelled = false;
 
@@ -62,11 +57,7 @@ export const GuidePdfPreviewDialog = ({
     };
   }, [open, template]);
 
-  const handleError = () => {
-    setError(true);
-    setFile(null);
-    setNumPages(0);
-  };
+  const handleError = () => setError(true);
 
   return (
     <Dialog
