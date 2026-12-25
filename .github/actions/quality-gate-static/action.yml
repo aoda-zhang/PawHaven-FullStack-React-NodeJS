@@ -1,5 +1,5 @@
 name: Quality gate - static
-description: Encapsulated static checks for the pull-request quality gate.
+description: Repository-wide invariants plus diff-scoped static analysis.
 inputs:
   code:
     description: Changed-area flag for code
@@ -23,17 +23,12 @@ runs:
     - name: Set up the workspace
       uses: ./.github/actions/setup
 
-    # Architecture and repository rules hold for every change, whatever the file type.
-    - name: Architecture boundaries
-      shell: bash
-      run: pnpm architecture-check
-
-    - name: Repository quality
+    # quality-check delegates architecture-check, check:links and agent-workflow-check.
+    # Do not invoke architecture-check separately here: that would run the same invariant twice.
+    - name: Repository quality and architecture rules
       shell: bash
       run: pnpm quality-check
 
-    # One script owns the catalogue: missing keys hard-fail, duplicate values added by this diff
-    # are advisory (warnings on the PR) unless the script is run with `--strict`.
     - name: Translation keys and duplicate values
       if: ${{ inputs.i18n == 'true' || inputs.deps == 'true' }}
       shell: bash
@@ -46,8 +41,6 @@ runs:
       shell: bash
       run: pnpm token-check
 
-    # Cache the changed-file ESLint run. The key includes the root and shared lint configuration,
-    # so a rule change invalidates the cache.
     - name: Restore the ESLint cache
       if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -67,8 +60,6 @@ runs:
         FULL_WORKSPACE: ${{ inputs.deps }}
       run: |
         set -euo pipefail
-
-        # A lint configuration change can affect every source file, so retain full lint in that case.
         if [ "${FULL_WORKSPACE}" = "true" ] || [ -z "${BASE}" ] || ! git diff --quiet "${BASE}...HEAD" -- .eslintrc.cjs .eslintignore libs/eslint-config; then
           pnpm lint
           exit 0
@@ -78,7 +69,6 @@ runs:
           git diff --name-only --diff-filter=ACMR -z "${BASE}...HEAD" -- \
             '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs'
         )
-
         if [ "${#changed_files[@]}" -eq 0 ]; then
           echo "No changed source files need ESLint."
           exit 0

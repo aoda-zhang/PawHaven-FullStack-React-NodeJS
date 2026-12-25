@@ -65,6 +65,9 @@ runs:
           css:
             - '**/*.css'
           deps:
+            - 'package.json'
+            - '**/package.json'
+            - 'pnpm-lock.yaml'
             - 'pnpm-workspace.yaml'
             - 'turbo.json'
           ci:

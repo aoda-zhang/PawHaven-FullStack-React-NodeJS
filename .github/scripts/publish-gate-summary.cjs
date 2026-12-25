@@ -2,25 +2,26 @@ const SUMMARY_MARKER = '<!-- quality-gate-summary -->';
 const MAX_ANNOTATIONS = 20;
 
 const CHECK_DEFINITIONS = [
-  { name: 'changes', env: 'CHANGES' },
-  { name: 'title', env: 'TITLE' },
-  { name: 'static', env: 'STATIC' },
-  { name: 'unit', env: 'UNIT' },
-  { name: 'build', env: 'BUILD' },
-  { name: 'workflow-lint', env: 'WORKFLOW_LINT' },
-  { name: 'a11y', env: 'A11Y' },
-  { name: 'catalogue', env: 'CATALOGUE' },
-  { name: 'ui-package', env: 'UI_PACKAGE' },
-  { name: 'security', env: 'SECURITY' },
-  { name: 'react-doctor', env: 'REACT_DOCTOR' },
-  { name: 'osv', env: 'OSV', advisory: true },
+  { name: 'Change classification', env: 'CHANGES' },
+  { name: 'PR title', env: 'TITLE' },
+  { name: 'Workflow lint', env: 'WORKFLOW_LINT' },
+  { name: 'Preflight', env: 'PREFLIGHT' },
+  { name: 'Static analysis', env: 'STATIC' },
+  { name: 'Unit tests', env: 'UNIT' },
+  { name: 'Workspace build', env: 'BUILD' },
+  { name: 'Accessibility', env: 'A11Y' },
+  { name: 'React Doctor', env: 'REACT_DOCTOR' },
+  { name: 'UI package contract', env: 'UI_PACKAGE' },
+  { name: 'Component catalogue', env: 'CATALOGUE' },
+  { name: 'Dependency review', env: 'SECURITY' },
+  { name: 'Dependency CVEs (OSV)', env: 'OSV', advisory: true },
 ];
 
 function readCheckResults(environment = process.env) {
-  return CHECK_DEFINITIONS.map(({ name, env, advisory = false, requiredWhen }) => ({
+  return CHECK_DEFINITIONS.map(({ name, env, advisory = false }) => ({
     name,
     result: environment[env] || 'unknown',
-    blocking: advisory ? false : requiredWhen ? environment[requiredWhen] === 'true' : true,
+    blocking: !advisory,
   }));
 }
 
@@ -28,7 +29,7 @@ function formatCheckStatus(result, blocking) {
   if (result === 'success') return '✅ success';
   if (result === 'failure') return blocking ? '❌ failure' : '⚠️ failure (advisory)';
   if (result === 'cancelled') return blocking ? '🚫 cancelled' : '🚫 cancelled (advisory)';
-  if (result === 'skipped') return '⏭️ skipped';
+  if (result === 'skipped') return '⏭️ skipped (not applicable)';
   return `⚠️ ${result || 'unknown'}`;
 }
 
@@ -44,7 +45,7 @@ function renderCheckTable(checks) {
 
 function findBlockingFailures(checks) {
   return checks
-    .filter(({ result, blocking }) => blocking && ['failure', 'cancelled'].includes(result))
+    .filter(({ result, blocking }) => blocking && !['success', 'skipped'].includes(result))
     .map(({ name }) => name);
 }
 
@@ -84,7 +85,6 @@ function renderFailureDetails(annotations) {
     ({ path, line, message, checkName }) =>
       `- \`${path}:${line}\` — ${message} (${checkName})`,
   );
-
   if (annotations.length > MAX_ANNOTATIONS) {
     lines.push(`_…and ${annotations.length - MAX_ANNOTATIONS} more_`);
   }
@@ -93,9 +93,7 @@ function renderFailureDetails(annotations) {
 
 async function getFailureDetails(github, context) {
   const { owner, repo } = context.repo;
-  // Check runs are attached to the PR head, not the synthetic merge commit.
   const ref = context.payload.pull_request?.head.sha ?? context.sha;
-
   try {
     const annotations = await fetchFailureAnnotations(github, { owner, repo, ref });
     return renderFailureDetails(annotations);
@@ -105,28 +103,30 @@ async function getFailureDetails(github, context) {
   }
 }
 
-function renderGateConclusion(checks) {
+function renderGateConclusion(checks, environment = process.env) {
+  if (environment.PROMOTION_PR === 'true') {
+    return '**Gate Check: ✅ passed — develop-to-main promotion reuses source-PR validation.**';
+  }
   const failures = findBlockingFailures(checks);
   return failures.length
-    ? `**Gate result: ❌ blocked — ${failures.join(', ')} failed**`
-    : '**Gate result: ✅ passed**';
+    ? `**Gate Check: ❌ blocked — ${failures.join(', ')} did not pass.**`
+    : '**Gate Check: ✅ passed — all applicable required checks succeeded.**';
 }
 
 async function buildSummaryBody(github, context, environment = process.env) {
   const checks = readCheckResults(environment);
   const failureDetails = await getFailureDetails(github, context);
-
   return [
     SUMMARY_MARKER,
-    '## Quality Gate',
+    '## Gate Check',
     '',
     ...renderCheckTable(checks),
     '',
-    '### Details',
+    '### Failure details',
     '',
     ...failureDetails,
     '',
-    renderGateConclusion(checks),
+    renderGateConclusion(checks, environment),
   ].join('\n');
 }
 
@@ -144,7 +144,6 @@ async function publishSummaryComment(github, context, body) {
   const { owner, repo } = context.repo;
   const { number: issue_number } = context.issue;
   const existingComment = await findExistingSummaryComment(github, { owner, repo, issue_number });
-
   if (existingComment) {
     await github.rest.issues.updateComment({
       owner,
@@ -154,7 +153,6 @@ async function publishSummaryComment(github, context, body) {
     });
     return;
   }
-
   await github.rest.issues.createComment({ owner, repo, issue_number, body });
 }
 

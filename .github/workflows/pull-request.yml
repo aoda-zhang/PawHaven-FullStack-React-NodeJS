@@ -1,5 +1,5 @@
-name: Pull Request
-run-name: Pull Request · ${{ github.head_ref || github.ref_name }}
+name: Gate Check
+run-name: Gate Check · ${{ github.head_ref || github.ref_name }}
 
 on:
   pull_request:
@@ -9,30 +9,14 @@ on:
     branches: [develop, main]
   workflow_dispatch:
 
-
 concurrency:
-  group: pull-request-${{ github.event.pull_request.number || github.ref }}
+  group: gate-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  title:
-    name: PR title
-    permissions:
-      contents: read
-    # Promotion PRs reuse validation already completed when changes entered develop.
-    if: ${{ github.event_name == 'pull_request' && !(github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Run title checks
-        id: action
-        uses: ./.github/actions/quality-gate-title
-
   changes:
-    name: Classify changed areas
-    # Skip repeated validation only for the develop-to-main promotion PR.
+    name: Classify Changes
+    # A develop -> main promotion reuses the validation performed when changes entered develop.
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.head.ref != 'develop' || github.event.pull_request.base.ref != 'main' }}
     runs-on: ubuntu-latest
     permissions:
@@ -54,67 +38,21 @@ jobs:
         id: classify
         uses: ./.github/actions/classify-changes
 
-  static:
+  title:
+    name: PR Title
+    if: ${{ github.event_name == 'pull_request' && !(github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
-    name: Lint, typecheck and repository rules
-    needs: [changes]
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Run static checks
-        id: action
-        uses: ./.github/actions/quality-gate-static
-        with:
-          code: ${{ needs.changes.outputs.code }}
-          deps: ${{ needs.changes.outputs.deps }}
-          i18n: ${{ needs.changes.outputs.i18n }}
-          css: ${{ needs.changes.outputs.css }}
-
-  unit:
-    permissions:
-      contents: read
-    name: Unit tests
-    needs: [changes]
-    if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Run unit checks
-        id: action
-        uses: ./.github/actions/quality-gate-unit
-        with:
-          deps: ${{ needs.changes.outputs.deps }}
-
-  build:
-    permissions:
-      contents: read
-    name: Workspace build
-    needs: [changes]
-    if: ${{ needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Run build checks
-        id: action
-        uses: ./.github/actions/quality-gate-build
-        with:
-          deps: ${{ needs.changes.outputs.deps }}
+      - name: Validate PR title
+        uses: ./.github/actions/quality-gate-title
 
   workflow-lint:
-    name: Workflow lint
+    name: Workflow Lint
     needs: [changes]
     if: ${{ needs.changes.outputs.ci == 'true' || needs.changes.outputs.deps == 'true' }}
     runs-on: ubuntu-latest
@@ -124,29 +62,120 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Run workflow-lint checks
-        id: action
+      - name: Lint GitHub Actions workflows
         uses: ./.github/actions/quality-gate-workflow-lint
 
-  a11y:
+  preflight:
+    name: Preflight
+    needs: [changes, title, workflow-lint]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
-    name: Accessibility
-    needs: [changes]
-    if: ${{ needs.changes.outputs.frontend == 'true' }}
+    steps:
+      - name: Require preflight checks to pass
+        shell: bash
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          TITLE_RESULT: ${{ needs.title.result }}
+          WORKFLOW_LINT_RESULT: ${{ needs.workflow-lint.result }}
+          PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
+        run: |
+          set -euo pipefail
+          if [ "${PROMOTION_PR}" = "true" ]; then
+            echo "Develop-to-main promotion: reuse validation completed on the source PR."
+            exit 0
+          fi
+
+          for entry in \
+            "changes:${CHANGES_RESULT}" \
+            "title:${TITLE_RESULT}" \
+            "workflow-lint:${WORKFLOW_LINT_RESULT}"; do
+            name="${entry%%:*}"
+            result="${entry#*:}"
+            echo "${name}: ${result}"
+            case "${result}" in
+              success|skipped) ;;
+              *) echo "::error::Preflight check '${name}' did not pass."; exit 1 ;;
+            esac
+          done
+
+  static:
+    name: Static Analysis
+    needs: [changes, preflight]
+    if: ${{ needs.changes.result == 'success' && needs.preflight.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Run a11y checks
-        id: action
+        with:
+          fetch-depth: 0
+      - name: Run static analysis
+        uses: ./.github/actions/quality-gate-static
+        with:
+          code: ${{ needs.changes.outputs.code }}
+          deps: ${{ needs.changes.outputs.deps }}
+          i18n: ${{ needs.changes.outputs.i18n }}
+          css: ${{ needs.changes.outputs.css }}
+
+  unit:
+    name: Unit Tests
+    needs: [changes, preflight]
+    if: ${{ needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Test affected workspace packages
+        uses: ./.github/actions/quality-gate-unit
+        with:
+          deps: ${{ needs.changes.outputs.deps }}
+
+  build:
+    name: Workspace Build
+    needs: [changes, preflight]
+    if: ${{ needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Build affected workspace packages
+        uses: ./.github/actions/quality-gate-build
+        with:
+          deps: ${{ needs.changes.outputs.deps }}
+
+  a11y:
+    name: Accessibility
+    needs: [changes, preflight, static, unit, build]
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.frontend == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run browser accessibility tests
         uses: ./.github/actions/quality-gate-a11y
 
   react-doctor:
     name: React Doctor
-    needs: [changes]
-    if: ${{ needs.changes.outputs.frontend == 'true' }}
+    needs: [changes, preflight, static, unit, build]
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -154,16 +183,41 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Run react-doctor checks
-        id: action
+      - name: Scan React code
         uses: ./.github/actions/quality-gate-react-doctor
 
+  ui-package:
+    name: UI Package Contract
+    needs: [changes, preflight, static, unit, build]
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.frontend == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify UI package and Portal contracts
+        uses: ./.github/actions/quality-gate-ui-package
+
+  catalogue:
+    name: Component Catalogue
+    needs: [changes, preflight, static, unit, build]
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.ui == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify Storybook catalogue and story accessibility
+        uses: ./.github/actions/quality-gate-catalogue
+
   security:
-    name: Dependency review
-    needs: [changes]
-    # Dependency review diffs a pull request against its base, so a push has nothing for it to
-    # compare.
-    if: ${{ github.event_name == 'pull_request' }}
+    name: Dependency Review
+    needs: [changes, preflight, static, unit, build]
+    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -172,51 +226,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Run security checks
-        id: action
+      - name: Review introduced dependencies
         uses: ./.github/actions/quality-gate-security
-
-  catalogue:
-    permissions:
-      contents: read
-    name: Component catalogue
-    needs: [changes]
-    if: ${{ needs.changes.outputs.ui == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Run catalogue checks
-        id: action
-        uses: ./.github/actions/quality-gate-catalogue
-
-  ui-package:
-    permissions:
-      contents: read
-    name: UI package contract
-    needs: [changes]
-    if: ${{ needs.changes.outputs.frontend == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Run ui-package checks
-        id: action
-        uses: ./.github/actions/quality-gate-ui-package
 
   osv:
     name: Dependency CVEs (OSV)
-    needs: [changes]
-    # Lockfile-level CVE scan against OSV (GHSA and friends). Free, no token.
-    # The reusable workflow is required, not optional: the scanner action itself declares only
-    # `scan-args`, so a `fail-on-vuln` input passed to it is ignored and findings fail the job.
-    # The workflow honours it, and still fails when a scan produces no results (a real error).
-    # Report-only until the dependency tree is clean (46 open advisories today).
-    if: ${{ github.event_name == 'pull_request' || needs.changes.outputs.deps == 'true' }}
+    needs: [changes, preflight, static, unit, build]
+    if: ${{ always() && (github.event_name == 'pull_request' || needs.changes.outputs.deps == 'true') && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     permissions:
-      # SARIF upload to CodeQL needs these permissions.
       actions: read
       contents: read
       security-events: write
@@ -226,116 +243,110 @@ jobs:
         --lockfile=pnpm-lock.yaml
       fail-on-vuln: false
 
-
-  aggregate:
-    name: Aggregate results
+  gate-check:
+    name: Gate Check
     needs:
-      [
-        changes,
-        title,
-        static,
-        unit,
-        build,
-        workflow-lint,
-        a11y,
-        catalogue,
-        ui-package,
-        react-doctor,
-        security,
-        osv,
-      ]
+      - changes
+      - title
+      - workflow-lint
+      - preflight
+      - static
+      - unit
+      - build
+      - a11y
+      - react-doctor
+      - ui-package
+      - catalogue
+      - security
+      - osv
     if: ${{ always() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       checks: read
       contents: read
       issues: write
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Publish gate summary
-        if: ${{ always() && github.event_name == 'pull_request' }}
+      - name: Publish PR gate summary
+        if: ${{ github.event_name == 'pull_request' }}
         continue-on-error: true
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
           CHANGES: ${{ needs.changes.result }}
           TITLE: ${{ needs.title.result }}
+          WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
+          PREFLIGHT: ${{ needs.preflight.result }}
           STATIC: ${{ needs.static.result }}
           UNIT: ${{ needs.unit.result }}
           BUILD: ${{ needs.build.result }}
-          WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
           A11Y: ${{ needs.a11y.result }}
-          CATALOGUE: ${{ needs.catalogue.result }}
-          UI_PACKAGE: ${{ needs.ui-package.result }}
           REACT_DOCTOR: ${{ needs.react-doctor.result }}
+          UI_PACKAGE: ${{ needs.ui-package.result }}
+          CATALOGUE: ${{ needs.catalogue.result }}
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
+          PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
         with:
           script: |
             const publishGateSummary = require('./.github/scripts/publish-gate-summary.cjs');
             await publishGateSummary({ github, context });
 
-      - name: Fail when any relevant check failed or was cancelled
+      - name: Enforce required checks
         shell: bash
         env:
-          TITLE: ${{ needs.title.result }}
           CHANGES: ${{ needs.changes.result }}
+          TITLE: ${{ needs.title.result }}
+          WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
+          PREFLIGHT: ${{ needs.preflight.result }}
           STATIC: ${{ needs.static.result }}
           UNIT: ${{ needs.unit.result }}
           BUILD: ${{ needs.build.result }}
-          WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
           A11Y: ${{ needs.a11y.result }}
-          CATALOGUE: ${{ needs.catalogue.result }}
-          UI_PACKAGE: ${{ needs.ui-package.result }}
           REACT_DOCTOR: ${{ needs.react-doctor.result }}
+          UI_PACKAGE: ${{ needs.ui-package.result }}
+          CATALOGUE: ${{ needs.catalogue.result }}
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
+          PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
         run: |
           set -euo pipefail
+
+          if [ "${PROMOTION_PR}" = "true" ]; then
+            echo "Develop-to-main promotion: source-branch validation is reused."
+            exit 0
+          fi
+
           failed=0
           for entry in \
             "changes:${CHANGES}" \
             "title:${TITLE}" \
+            "workflow-lint:${WORKFLOW_LINT}" \
+            "preflight:${PREFLIGHT}" \
             "static:${STATIC}" \
             "unit:${UNIT}" \
             "build:${BUILD}" \
-            "workflow-lint:${WORKFLOW_LINT}" \
             "a11y:${A11Y}" \
-            "catalogue:${CATALOGUE}" \
+            "react-doctor:${REACT_DOCTOR}" \
             "ui-package:${UI_PACKAGE}" \
-            "security:${SECURITY}" \
-            "react-doctor:${REACT_DOCTOR}"; do
+            "catalogue:${CATALOGUE}" \
+            "security:${SECURITY}"; do
             name="${entry%%:*}"
             result="${entry#*:}"
             echo "${name}: ${result}"
             case "${result}" in
-              failure|cancelled) failed=1 ;;
+              success|skipped) ;;
+              *) echo "::error::Required check '${name}' did not pass."; failed=1 ;;
             esac
           done
-          # OSV remains advisory and is reported without blocking the merge.
-          echo "osv: ${OSV} (advisory)"
-          if [ "${failed}" -ne 0 ]; then
-            echo "::error::A required check failed; see the jobs above."
-            exit 1
-          fi
-          echo "Every relevant check passed (skipped checks are irrelevant to this diff)."
 
-  # This is the only required status check. It waits for the aggregate job, which fans in every check.
-  gate:
-    name: Gate
-    needs: [aggregate]
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require the aggregate quality gate to succeed
-        shell: bash
-        env:
-          AGGREGATE_RESULT: ${{ needs.aggregate.result }}
-        run: |
-          set -euo pipefail
-          echo "Aggregate result: ${AGGREGATE_RESULT}"
-          if [ "${AGGREGATE_RESULT}" != "success" ]; then
-            echo "::error::The quality gate did not succeed."
+          # OSV is intentionally advisory while the existing dependency backlog is remediated.
+          echo "osv: ${OSV} (advisory; does not block merges)"
+          if [ "${failed}" -ne 0 ]; then
+            echo "::error::Gate Check blocked the merge. See the failed job logs."
             exit 1
           fi
+          echo "Gate Check passed: every applicable required check succeeded."
