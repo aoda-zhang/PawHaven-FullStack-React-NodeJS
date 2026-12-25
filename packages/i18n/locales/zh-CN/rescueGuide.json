@@ -22,6 +22,8 @@
         "description": "如何在不加重伤情的前提下完成检伤、稳定与转运。"
       }
     },
+    "view": "查看",
+    "preview_failed": "无法打开 PDF 预览，请重试。",
     "download": "下载 PDF",
     "download_failed": "下载失败，请重试",
     "steps_title": "行动前的五个要点",
