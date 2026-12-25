@@ -1,8 +1,10 @@
 import { Button, FileDownloadButton, showToast } from '@pawhaven/ui';
 import { Download, Eye } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { previewPdf } from '../api/pdf.api';
+import { PdfPreviewDialog } from '@/shared/components/PdfPreviewDialog';
+
 import type { RescueGuideDownloadItem } from '../types';
 
 interface GuideDownloadCardProps {
@@ -15,67 +17,67 @@ export const GuideDownloadCard = ({
   downloadPdf,
 }: GuideDownloadCardProps) => {
   const { t } = useTranslation();
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const GuideIcon = item.icon;
 
-  const handlePreview = async () => {
-    try {
-      await previewPdf(item.slug);
-    } catch {
-      showToast({
-        type: 'error',
-        message: t('rescueGuide.preview_failed'),
-      });
-    }
-  };
-
   return (
-    <article className="bg-card border-border shadow-card hover:shadow-modal rounded-card-large flex h-full flex-col gap-4 border p-5 transition-shadow">
-      <div className="flex flex-1 items-start gap-3">
-        <span className="text-accent-foreground rounded-icon flex size-11 shrink-0 items-center justify-center">
-          <GuideIcon className="size-5" aria-hidden="true" />
-        </span>
-        <div>
-          <h3 className="text-text text-lg font-semibold">
-            {t(item.titleKey)}
-          </h3>
-          <p className="text-text-secondary mt-1 text-sm leading-relaxed">
-            {t(item.descriptionKey)}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-auto flex w-full gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handlePreview}
-          className="min-w-0 flex-1"
-        >
-          <span className="flex items-center justify-center gap-2">
-            <Eye className="size-4" aria-hidden="true" />
-            <span>{t('rescueGuide.view')}</span>
+    <>
+      <article className="bg-card border-border shadow-card hover:shadow-modal rounded-card-large flex h-full flex-col gap-4 border p-5 transition-shadow">
+        <div className="flex flex-1 items-start gap-3">
+          <span className="text-accent-foreground rounded-icon flex size-11 shrink-0 items-center justify-center">
+            <GuideIcon className="size-5" aria-hidden="true" />
           </span>
-        </Button>
+          <div>
+            <h3 className="text-text text-lg font-semibold">
+              {t(item.titleKey)}
+            </h3>
+            <p className="text-text-secondary mt-1 text-sm leading-relaxed">
+              {t(item.descriptionKey)}
+            </p>
+          </div>
+        </div>
 
-        <div className="min-w-0 flex-1 [&>button]:w-full">
-          <FileDownloadButton
-            fileFetchRequest={() => downloadPdf(item.slug)}
-            fileName={item.fileName}
-            onError={() => {
-              showToast({
-                type: 'error',
-                message: t('rescueGuide.download_failed'),
-              });
-            }}
+        <div className="mt-auto flex w-full gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setPreviewOpen(true)}
+            className="min-w-0 flex-1"
           >
             <span className="flex items-center justify-center gap-2">
-              <Download className="size-4" aria-hidden="true" />
-              <span>{t('rescueGuide.download')}</span>
+              <Eye className="size-4" aria-hidden="true" />
+              <span>{t('rescueGuide.view')}</span>
             </span>
-          </FileDownloadButton>
+          </Button>
+
+          <div className="min-w-0 flex-1 [&>button]:w-full">
+            <FileDownloadButton
+              fileFetchRequest={() => downloadPdf(item.slug)}
+              fileName={item.fileName}
+              onError={() => {
+                showToast({
+                  type: 'error',
+                  message: t('rescueGuide.download_failed'),
+                });
+              }}
+            >
+              <span className="flex items-center justify-center gap-2">
+                <Download className="size-4" aria-hidden="true" />
+                <span>{t('rescueGuide.download')}</span>
+              </span>
+            </FileDownloadButton>
+          </div>
         </div>
-      </div>
-    </article>
+      </article>
+
+      <PdfPreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        template={item.slug}
+        title={t(item.titleKey)}
+        fileName={item.fileName}
+      />
+    </>
   );
 };
