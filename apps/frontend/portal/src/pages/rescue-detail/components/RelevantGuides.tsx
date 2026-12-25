@@ -1,11 +1,15 @@
-import { Button } from '@pawhaven/ui';
+import { showToast } from '@pawhaven/ui';
 import { BookOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+
+import { previewPdf } from '@/pages/rescue-guide/api/pdf.api';
+import type { RescueGuideDownloadItem } from '@/pages/rescue-guide/types';
 
 interface Guide {
   icon: string;
   titleKey: string;
   readTimeKey: string;
+  pdfSlug: RescueGuideDownloadItem['slug'];
 }
 
 const GUIDES: Guide[] = [
@@ -13,21 +17,35 @@ const GUIDES: Guide[] = [
     icon: '🚨',
     titleKey: 'rescueDetail.guide_injured',
     readTimeKey: 'rescueDetail.guide_injured_read',
+    pdfSlug: 'injuryResponse',
   },
   {
     icon: '🐱',
     titleKey: 'rescueDetail.guide_kitten',
     readTimeKey: 'rescueDetail.guide_kitten_read',
+    pdfSlug: 'kittenCare',
   },
   {
     icon: '🚗',
     titleKey: 'rescueDetail.guide_vehicle',
     readTimeKey: 'rescueDetail.guide_vehicle_read',
+    pdfSlug: 'firstAid',
   },
 ];
 
 export const RelevantGuides = () => {
   const { t } = useTranslation();
+
+  const handleGuideClick = async (slug: Guide['pdfSlug']) => {
+    try {
+      await previewPdf(slug);
+    } catch {
+      showToast({
+        type: 'error',
+        message: t('rescueGuide.preview_failed'),
+      });
+    }
+  };
 
   return (
     <section className="border-border rounded-card-large border p-5 shadow-sm sm:p-6">
@@ -42,6 +60,7 @@ export const RelevantGuides = () => {
             key={guide.titleKey}
             type="button"
             variant="outline"
+            onClick={() => handleGuideClick(guide.pdfSlug)}
             className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
           >
             <span className="text-lg" aria-hidden="true">
