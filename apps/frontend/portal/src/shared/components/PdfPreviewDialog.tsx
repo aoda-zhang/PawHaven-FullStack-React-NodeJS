@@ -1,8 +1,8 @@
 import { Button, Dialog, FileDownloadButton, showToast } from '@pawhaven/ui';
 import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Document, Page, pdfjs } from 'react-pdf';
 import { useTranslation } from 'react-i18next';
+import { Document, Page, pdfjs } from 'react-pdf';
 
 import { downloadPdf } from '@/shared/api/guidePdf.api';
 
