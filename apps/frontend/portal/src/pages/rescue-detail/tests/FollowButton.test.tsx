@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FollowButton } from '../components/FollowButton';
@@ -26,16 +26,16 @@ vi.mock('lucide-react', async () => {
   };
 });
 
-const animalId = 'PAW-0001';
-
 const renderButton = (
   props: Partial<React.ComponentProps<typeof FollowButton>> = {},
 ) =>
   render(
     <FollowButton
-      animalId={animalId}
       isFollowing={false}
-      status="idle"
+      isStatusLoading={false}
+      actionState={{ status: 'idle' }}
+      onFollow={vi.fn()}
+      onUnfollow={vi.fn()}
       {...props}
     />,
   );
@@ -45,19 +45,12 @@ describe('FollowButton', () => {
     vi.clearAllMocks();
   });
 
-  it('renders the follow control from the props it was given', () => {
-    renderButton();
-
-    expect(screen.getByRole('button')).toBeInTheDocument();
-    expect(screen.getByTestId('bookmark-icon')).toBeInTheDocument();
-    expect(screen.queryByTestId('bookmark-check-icon')).toBeNull();
-  });
-
   it('renders the follow state when the animal is not followed', () => {
-    renderButton({ isFollowing: false });
+    renderButton();
 
     expect(screen.getByRole('button')).toHaveTextContent('rescueDetail.follow');
     expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('bookmark-icon')).toBeInTheDocument();
   });
 
   it('renders the following state when the animal is followed', () => {
@@ -71,59 +64,71 @@ describe('FollowButton', () => {
     expect(screen.queryByTestId('bookmark-icon')).toBeNull();
   });
 
-  it('follows the animal on click when not following', () => {
+  it('calls follow when the animal is not followed', () => {
     const onFollow = vi.fn();
     const onUnfollow = vi.fn();
 
-    renderButton({ isFollowing: false, onFollow, onUnfollow });
-
-    screen.getByRole('button').click();
+    renderButton({ onFollow, onUnfollow });
+    fireEvent.click(screen.getByRole('button'));
 
     expect(onFollow).toHaveBeenCalledTimes(1);
     expect(onUnfollow).not.toHaveBeenCalled();
   });
 
-  it('unfollows the animal on click when following', () => {
+  it('calls unfollow when the animal is already followed', () => {
     const onFollow = vi.fn();
     const onUnfollow = vi.fn();
 
     renderButton({ isFollowing: true, onFollow, onUnfollow });
-
-    screen.getByRole('button').click();
+    fireEvent.click(screen.getByRole('button'));
 
     expect(onUnfollow).toHaveBeenCalledTimes(1);
     expect(onFollow).not.toHaveBeenCalled();
   });
 
-  it('disables the button while the follow status is loading', () => {
-    renderButton({ status: 'loading' });
+  it('disables the control while the follow status is loading', () => {
+    renderButton({ isStatusLoading: true });
 
     expect(screen.getByRole('button')).toBeDisabled();
+    expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true');
   });
 
-  it('shows the pending state while a follow action is in flight', () => {
-    const { container } = renderButton({ status: 'pending' });
+  it('disables the control while a follow action is pending', () => {
+    renderButton({
+      actionState: { status: 'pending', action: 'follow' },
+    });
 
-    expect(container.querySelector('.animate-spin')).not.toBeNull();
+    expect(screen.getByRole('button')).toBeDisabled();
+    expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true');
   });
 
-  it('surfaces the follow error when the follow action fails', () => {
-    renderButton({ status: 'error', errorKey: 'rescueDetail.follow_error' });
+  it('shows the follow error for a failed follow action', () => {
+    renderButton({
+      actionState: { status: 'error', action: 'follow' },
+    });
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'rescueDetail.follow_error',
     );
   });
 
-  it('surfaces the unfollow error when the unfollow action fails', () => {
+  it('shows the unfollow error for a failed unfollow action', () => {
     renderButton({
       isFollowing: true,
-      status: 'error',
-      errorKey: 'rescueDetail.unfollow_error',
+      actionState: { status: 'error', action: 'unfollow' },
     });
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'rescueDetail.unfollow_error',
     );
+  });
+
+  it('does not trigger an action while the control is busy', () => {
+    const onFollow = vi.fn();
+
+    renderButton({ isStatusLoading: true, onFollow });
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(onFollow).not.toHaveBeenCalled();
   });
 });
