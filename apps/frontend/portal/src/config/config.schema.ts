@@ -7,6 +7,7 @@ export const ConfigSchema = z.object({
   featureFlags: z.object({
     enableBetaFeature: z.boolean(),
     enableMaintenance: z.boolean(),
+    enableAdoption: z.boolean(),
   }),
 
   api: z.object({
