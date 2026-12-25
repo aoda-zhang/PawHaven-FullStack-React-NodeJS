@@ -27,13 +27,9 @@ export const Home = () => {
     navigate(routePaths.rescueCases);
   };
 
-  const handleAdoptClick = () => {
-    adoptablePetsRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   return (
     <div className="flex flex-col">
-      <Hero heroStats={heroStats} onAdoptClick={handleAdoptClick} />
+      <Hero heroStats={heroStats} />
       <RescueCasesSection
         cases={latestRescues}
         onCaseClick={handleCaseClick}
