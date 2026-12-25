@@ -48,6 +48,13 @@
         "title": "Rettung auf PawHaven teilen",
         "desc": "Teile deine Rettungsgeschichte auf PawHaven, damit mehr Menschen helfen können."
       }
-    ]
+    ],
+    "preview_close": "Vorschau schließen",
+    "preview_previous": "Vorherige Seite",
+    "preview_next": "Nächste Seite",
+    "preview_zoom_out": "Verkleinern",
+    "preview_zoom_in": "Vergrößern",
+    "preview_loading": "PDF wird geladen…",
+    "preview_rendering": "PDF wird dargestellt…"
   }
 }
