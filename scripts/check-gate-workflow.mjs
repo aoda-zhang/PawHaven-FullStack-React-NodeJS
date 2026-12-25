@@ -2,10 +2,9 @@
 /**
  * Protect the quality-gate dependency graph from accidental coupling.
  *
- * Independent checks must run even when Static Analysis, Unit Tests, or Build
- * fails. Change classification is the only execution prerequisite; preflight and every validation job are independently enforced by the final aggregator.
- * The final Gate Check is the sole aggregator and enforces each applicable
- * result as required or optional according to the changed-area outputs.
+ * Execution jobs depend only on change classification. Independent checks
+ * must not inherit failures from unrelated validation jobs. The final
+ * aggregator must explicitly wait for every required job.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -25,6 +24,7 @@ function assert(condition, message) {
 
 function jobBlock(name) {
   const jobsStart = workflow.indexOf('\njobs:');
+  if (jobsStart < 0) return '';
   const startPattern = new RegExp('^  ' + name + ':\\s*$', 'm');
   const match = startPattern.exec(workflow.slice(jobsStart));
   if (!match) return '';
@@ -33,96 +33,112 @@ function jobBlock(name) {
   return workflow.slice(start, next < 0 ? workflow.length : start + match[0].length + next);
 }
 
-function needsLine(block) {
-  return block.match(/^    needs:.*$/m)?.[0] ?? '';
+function expressionLine(block, key) {
+  const match = block.match(new RegExp('^    ' + key + ':\\s*(.*)$', 'm'));
+  if (!match) return null;
+  return match[1].trim().replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '').trim();
 }
 
-function ifLine(block) {
-  return block.match(/^    if:.*$/m)?.[0] ?? '';
+function needsEntries(block) {
+  const lines = block.split('\n');
+  const index = lines.findIndex((line) => /^    needs:\s*/.test(line));
+  if (index < 0) return null;
+
+  const declaration = lines[index].replace(/^    needs:\s*/, '').trim();
+  if (declaration.startsWith('[')) {
+    if (!declaration.endsWith(']')) return null;
+    return declaration.slice(1, -1).split(',').map((item) => item.trim()).filter(Boolean);
+  }
+  if (declaration) return [declaration];
+
+  const entries = [];
+  for (const line of lines.slice(index + 1)) {
+    if (/^    [^ ]/.test(line) || /^  [^ ]/.test(line)) break;
+    const item = line.match(/^      -\s*([a-z0-9_-]+)\s*$/);
+    if (item) entries.push(item[1]);
+    else if (line.trim() && !/^\s+#/.test(line)) break;
+  }
+  return entries;
+}
+
+function sameItems(actual, expected) {
+  return actual !== null &&
+    actual.length === expected.length &&
+    expected.every((item) => actual.includes(item));
 }
 
 const executionJobs = ['static', 'unit', 'build'];
-for (const name of executionJobs) {
-  const block = jobBlock(name);
-  const needs = needsLine(block);
-  const condition = ifLine(block);
-  assert(Boolean(block), `Missing execution job '${name}'.`);
-  assert(
-    /changes/.test(needs) && !/preflight|static|unit|build/.test(needs + condition),
-    `'${name}' must not depend on preflight or another validation job.`,
-  );
-  assert(
-    /always\(\)/.test(condition),
-    `'${name}' must use always() to avoid implicit skip propagation.`,
-  );
-  if (name === 'unit' || name === 'build') {
-    assert(
-      condition.includes(`needs.changes.outputs.code == 'true'`) &&
-        condition.includes(`needs.changes.outputs.deps == 'true'`),
-      `'${name}' must be scoped to code or dependency changes.`,
-    );
-  }
-}
+const expectedConditions = {
+  static: "always() && needs.changes.result == 'success'",
+  unit: "always() && needs.changes.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true')",
+  build: "always() && needs.changes.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true')",
+  a11y: "always() && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true'",
+  'react-doctor': "always() && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true'",
+  'ui-package': "always() && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true'",
+  catalogue: "always() && needs.changes.result == 'success' && needs.changes.outputs.ui == 'true'",
+  security: "always() && github.event_name == 'pull_request' && needs.changes.result == 'success'",
+  osv: "always() && (github.event_name == 'pull_request' || needs.changes.outputs.deps == 'true') && needs.changes.result == 'success'",
+};
 
-const independentChecks = [
-  ['a11y', 'frontend'],
-  ['react-doctor', 'frontend'],
-  ['ui-package', 'frontend'],
-  ['catalogue', 'ui'],
-  ['security', null],
-  ['osv', null],
-];
-
-for (const [name, scope] of independentChecks) {
+for (const name of [...executionJobs, 'a11y', 'react-doctor', 'ui-package', 'catalogue', 'security', 'osv']) {
   const block = jobBlock(name);
-  assert(Boolean(block), `Missing job '${name}'.`);
-  const needs = needsLine(block);
-  const condition = ifLine(block);
+  assert(Boolean(block), \`Missing job '\${name}'.\`);
+  if (!block) continue;
+
   assert(
-    /changes/.test(needs) && !/preflight/.test(needs),
-    `'${name}' must depend only on change classification, never on another validation result or preflight.`,
+    sameItems(needsEntries(block), ['changes']),
+    \`'\${name}' must declare exactly needs: [changes] and no other dependencies.\`,
   );
   assert(
-    !/static|unit|build/.test(needs + condition),
-    `'${name}' is coupled to Static Analysis, Unit Tests, or Build; independent checks must still run when those jobs fail.`,
+    expressionLine(block, 'if') === expectedConditions[name],
+    \`'\${name}' must use its complete expected condition; partial or broadened expressions are not allowed.\`,
   );
-  assert(
-    /always\(\)/.test(condition),
-    `'${name}' must use always() so a failed independent job cannot trigger implicit skip propagation.`,
-  );
-  if (scope) {
-    assert(
-      condition.includes(`needs.changes.outputs.${scope} == 'true'`),
-      `'${name}' must be scoped by changes.outputs.${scope}.`,
-    );
-  }
 }
 
 const aggregator = jobBlock('gate-check');
-assert(/always\(\)/.test(ifLine(aggregator)), 'Gate Check must always run as the final aggregator.');
-for (const name of ['changes', 'title', 'workflow-lint', 'preflight', 'static', 'unit', 'build', 'a11y', 'react-doctor', 'ui-package', 'catalogue', 'security', 'osv']) {
+assert(Boolean(aggregator), "Missing job 'gate-check'.");
+if (aggregator) {
+  const requiredDependencies = [
+    'changes', 'title', 'workflow-lint', 'preflight', 'static', 'unit', 'build',
+    'a11y', 'react-doctor', 'ui-package', 'catalogue', 'security', 'osv',
+  ];
   assert(
-    needsLine(aggregator).length === 0 || new RegExp('^      - ' + name + '$', 'm').test(aggregator),
-    `Gate Check must wait for '${name}'.`,
+    sameItems(needsEntries(aggregator), requiredDependencies),
+    'Gate Check must explicitly declare every required dependency, with no missing or additional jobs.',
+  );
+  assert(
+    expressionLine(aggregator, 'if') === 'always()',
+    'Gate Check must use exactly always() as the final aggregator condition.',
   );
 }
 
-const staticSteps = staticAction.split(/^    - name: /m).slice(2);
+// Parse every YAML step entry, including unnamed run / uses steps.
+const stepEntries = staticAction.split(/^    - /m).slice(1);
+const setupSteps = stepEntries.filter((step) => /^name: Set up the workspace\s*$/m.test(step));
+assert(setupSteps.length === 1, 'Static Analysis must contain exactly one workspace setup step.');
 assert(
-  staticAction.includes('id: setup'),
-  'Static Analysis setup step must expose an id for downstream outcome checks.',
+  /^      id: setup\s*$/m.test(setupSteps[0] ?? ''),
+  'Static Analysis setup step must expose the exact id: setup.',
 );
-for (const rawStep of staticSteps) {
-  const step = rawStep.split(/^    - name: /m)[0];
-  const name = step.split('\n', 1)[0];
+assert(
+  stepEntries[0] && /^name: Set up the workspace\s*$/m.test(stepEntries[0]),
+  'The workspace setup step must be the first composite action step.',
+);
+
+for (const [index, rawStep] of stepEntries.entries()) {
+  if (index === 0) continue;
+  const step = rawStep.split(/\n    - /, 1)[0];
+  const name = step.match(/^name: (.*)$/m)?.[1] ?? \`unnamed step \${index + 1}\`;
+  const condition = step.match(/^      if: \$\{\{\s*(.*?)\s*\}\}\s*$/m)?.[1]?.trim();
   assert(
-    /if: \$\{\{ always\(\) && steps\.setup\.outcome == 'success'/.test(step),
-    `Static Analysis step '${name}' must continue after an earlier independent check fails, but only after setup succeeds.`,
+    Boolean(condition) &&
+      /^always\(\)\s*&&\s*steps\.setup\.outcome\s*==\s*'success'(?:\s*&&\s*\(.+\))?$/.test(condition),
+    \`Static Analysis step '\${name}' must have a complete condition that requires setup success.\`,
   );
 }
 
 if (errors.length) {
-  for (const error of errors) console.error(`gate-workflow-check: FAIL — ${error}`);
+  for (const error of errors) console.error(\`gate-workflow-check: FAIL — \${error}\`);
   process.exit(1);
 }
 
