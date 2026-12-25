@@ -1,4 +1,4 @@
-import { showToast } from '@pawhaven/ui';
+import { Button, showToast } from '@pawhaven/ui';
 import { BookOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
