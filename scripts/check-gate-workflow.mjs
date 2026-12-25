@@ -3,7 +3,7 @@
  * Protect the quality-gate dependency graph from accidental coupling.
  *
  * Independent checks must run even when Static Analysis, Unit Tests, or Build
- * fails. Only change classification and preflight are execution prerequisites.
+ * fails. Change classification is the only execution prerequisite; preflight and every validation job are independently enforced by the final aggregator.
  * The final Gate Check is the sole aggregator and enforces each applicable
  * result as required or optional according to the changed-area outputs.
  */
@@ -56,8 +56,8 @@ for (const [name, scope] of independentChecks) {
   const needs = needsLine(block);
   const condition = ifLine(block);
   assert(
-    /changes/.test(needs) && /preflight/.test(needs),
-    `'${name}' must depend on change classification and preflight.`,
+    /changes/.test(needs) && !/preflight/.test(needs),
+    `'${name}' must depend only on change classification, never on another validation result or preflight.`,
   );
   assert(
     !/static|unit|build/.test(needs + condition),
