@@ -152,7 +152,9 @@ describe('Home', () => {
     expect(
       screen.queryByRole('button', { name: 'home.hero_adopt_cta' }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText('home.hero_stat_adopted')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('home.hero_stat_adopted'),
+    ).not.toBeInTheDocument();
     expect(screen.getByText('home.hero_stat_rescues')).toBeInTheDocument();
     expect(screen.getByText('home.hero_stat_volunteers')).toBeInTheDocument();
     expect(screen.queryByText('Milo')).not.toBeInTheDocument();
