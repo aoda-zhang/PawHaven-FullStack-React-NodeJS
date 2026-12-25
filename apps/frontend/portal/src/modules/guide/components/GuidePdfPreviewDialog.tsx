@@ -120,6 +120,7 @@ export const GuidePdfPreviewDialog = ({
       {status === 'ready' && file && (
         <div className="bg-muted/40 flex flex-col items-center gap-4 rounded-panel p-4">
           <Document
+            className="flex w-full flex-col items-center gap-4"
             file={file}
             onLoadSuccess={handleLoadSuccess}
             onLoadError={handleLoadError}
