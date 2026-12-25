@@ -3,7 +3,8 @@ import { Download, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { downloadGuidePdf, GuidePdfPreviewDialog } from '@/modules/guide';
+import { downloadGuidePdf } from '@/shared/api/guidePdf.api';
+import { GuidePdfPreviewDialog } from '@/shared/components/guide-pdf-preview';
 
 import type { RescueGuideDownloadItem } from '../types';
 
