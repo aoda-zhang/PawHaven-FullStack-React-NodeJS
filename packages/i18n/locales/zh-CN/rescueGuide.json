@@ -48,6 +48,13 @@
         "title": "提交救助报告",
         "desc": "在 PawHaven 中记录救助信息，上传图片与位置，让更多志愿者提供帮助。"
       }
-    ]
+    ],
+    "preview_close": "关闭预览",
+    "preview_previous": "上一页",
+    "preview_next": "下一页",
+    "preview_zoom_out": "缩小",
+    "preview_zoom_in": "放大",
+    "preview_loading": "正在加载 PDF…",
+    "preview_rendering": "正在渲染 PDF…"
   }
 }
