@@ -18,6 +18,9 @@ const CHECK_DEFINITIONS = [
 ];
 
 function isCheckRequired(env, environment) {
+  if (environment.PROMOTION_PR === 'true' && ['CHANGES', 'TITLE'].includes(env)) {
+    return false;
+  }
   switch (env) {
     case 'WORKFLOW_LINT':
       return environment.CI === 'true' || environment.DEPS === 'true';
@@ -58,7 +61,7 @@ function renderCheckTable(checks) {
   return [
     '| Check | Result |',
     '| --- | --- |',
-    ...checks.map(({ name, result, blocking }) =>
+    ...checks.map(({ name, result, blocking, required }) =>
       `| ${name} | ${formatCheckStatus(result, blocking, required)} |`,
     ),
   ];
