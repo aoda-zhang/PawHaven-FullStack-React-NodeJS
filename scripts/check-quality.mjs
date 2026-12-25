@@ -371,6 +371,11 @@ const DELEGATED = [
     owns: 'package/feature/service boundaries',
   },
   {
+    name: 'gate-workflow-check',
+    args: [join(repoRoot, 'scripts/check-gate-workflow.mjs')],
+    owns: 'quality-gate dependency isolation and execution guarantees',
+  },
+  {
     name: 'check:links',
     args: [join(repoRoot, 'scripts/check-docs-links.mjs'), 'docs'],
     owns: 'markdown links and anchors',
