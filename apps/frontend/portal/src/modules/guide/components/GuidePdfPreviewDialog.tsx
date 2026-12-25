@@ -116,7 +116,7 @@ export const GuidePdfPreviewDialog = ({
       onOpenChange={onOpenChange}
       title={title}
       closeLabel={t('rescueGuide.preview_close')}
-      contentClassName="!max-w-[min(96vw,1200px)] !h-[min(90vh,900px)] !overflow-hidden"
+      contentClassName="!max-w-[min(96vw,var(--size-dialog-preview-max-width))] !h-[min(90vh,var(--size-dialog-preview-max-height))] !overflow-hidden"
       footer={
         pdf ? (
           <FileDownloadButton
@@ -189,7 +189,7 @@ export const GuidePdfPreviewDialog = ({
 
         <div
           ref={containerRef}
-          className="bg-muted/40 flex h-[calc(90vh-15rem)] min-h-64 items-start justify-start overflow-auto rounded-lg p-4"
+          className="bg-muted/40 flex h-[calc(90vh_-_var(--size-dialog-preview-content-offset))] min-h-64 items-start justify-start overflow-auto rounded-panel p-4"
         >
           {loading && (
             <p className="text-text-secondary py-12 text-sm">
