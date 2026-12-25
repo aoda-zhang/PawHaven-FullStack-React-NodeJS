@@ -10,14 +10,12 @@ vi.mock('@/config', () => ({
   loadConfig: () => ({ api: { timeout: 1000 } }),
 }));
 
-vi.mock('@pawhaven/frontend-core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@pawhaven/frontend-core')>();
-  return {
-    ...actual,
-    createApiClient: () => ({ post: postMock }),
-  };
-});
+// Mock only the API factory used by apiClient. Importing the real package
+// entrypoint here also evaluates its component and hook exports, which pulls
+// UI dependencies (including lottie-web) into this focused utility test.
+vi.mock('@pawhaven/frontend-core', () => ({
+  createApiClient: () => ({ post: postMock }),
+}));
 
 const blobResult = {
   files: [{ key: 'uploads/a.jpg', size: 1, contentType: 'image/jpeg' }],

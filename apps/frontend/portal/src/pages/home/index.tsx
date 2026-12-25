@@ -10,12 +10,16 @@ import { Hero } from './components/Hero';
 import { StrayCTA } from './components/StrayCTA';
 
 import { routePaths } from '@/app/router/routePaths';
+import { loadConfig } from '@/config';
 
 export const Home = () => {
   const navigate = useNavigate();
   const adoptablePetsRef = useRef<HTMLElement>(null);
   const { data } = useSuspenseQuery(homeQueryOptions());
   const { latestRescues, adoptablePets, heroStats } = data;
+  const {
+    featureFlags: { enableAdoption },
+  } = loadConfig();
 
   const handleCaseClick = (id: string) => {
     navigate(
@@ -33,17 +37,23 @@ export const Home = () => {
 
   return (
     <div className="flex flex-col">
-      <Hero heroStats={heroStats} onAdoptClick={handleAdoptClick} />
+      <Hero
+        heroStats={heroStats}
+        enableAdoption={enableAdoption}
+        onAdoptClick={handleAdoptClick}
+      />
       <RescueCasesSection
         cases={latestRescues}
         onCaseClick={handleCaseClick}
         onSeeAll={handleSeeAll}
         showStatusSummary={false}
       />
-      <AdoptablePetsSection
-        pets={adoptablePets}
-        sectionRef={adoptablePetsRef}
-      />
+      {enableAdoption && (
+        <AdoptablePetsSection
+          pets={adoptablePets}
+          sectionRef={adoptablePetsRef}
+        />
+      )}
 
       <StrayCTA />
     </div>

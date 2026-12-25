@@ -3,7 +3,8 @@
   "version": "${PAWHAVEN_PORTAL_VERSION}",
   "featureFlags": {
     "enableBetaFeature": false,
-    "enableMaintenance": true
+    "enableMaintenance": true,
+    "enableAdoption": false
   },
   "api": {
     "baseURL": "${PAWHAVEN_PORTAL_API_BASE_URL}",
