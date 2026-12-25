@@ -49,6 +49,21 @@ describe('LanguageSelector', () => {
     );
   });
 
+  it('uses no background fill for the selector or selected language option', () => {
+    render(<LanguageSelector />);
+
+    const trigger = screen.getByRole('button');
+    expect(trigger).not.toHaveClass('bg-surface');
+
+    fireEvent.click(trigger);
+
+    const selectedOption = screen.getByRole('menuitemradio', {
+      checked: true,
+    });
+    expect(selectedOption).toHaveClass('text-primary');
+    expect(selectedOption).not.toHaveClass('bg-primary-light');
+  });
+
   it('opens the language menu from the trigger', () => {
     render(<LanguageSelector />);
 
