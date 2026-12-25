@@ -18,6 +18,7 @@ const buildService = (
   },
   lists: { rescues?: unknown[] | Error; pets?: unknown[] | Error } = {},
   volunteerCount: CountResult = VOLUNTEER_COUNT,
+  enableAdoption = true,
 ) => {
   const { totalRescues = 0, adoptedRescues = 0, adoptedPets = 0 } = counts;
 
@@ -55,7 +56,8 @@ const buildService = (
   // Mirrors the real `featureFlag` block in src/config/*/env/index.json, which
   // declares both limits in every environment. `getOrThrow` reproduces Nest's
   // behaviour of failing fast when a required key is absent.
-  const featureFlags: Record<string, number> = {
+  const featureFlags: Record<string, number | boolean> = {
+    'featureFlag.enableAdoption': enableAdoption,
     'featureFlag.latestRescueLimit': 4,
     'featureFlag.adoptablePetLimit': 6,
   };
@@ -81,7 +83,13 @@ const buildService = (
     configService as never,
   );
 
-  return { service, animalReportsCount, adoptablePetCount, httpClientService };
+  return {
+    service,
+    animalReportsCount,
+    adoptablePetCount,
+    adoptionService,
+    httpClientService,
+  };
 };
 
 describe('HomeService.getStats', () => {
@@ -189,6 +197,23 @@ describe('HomeService.getHomeData', () => {
     );
 
     await expect(service.getHomeData()).rejects.toThrow('mongo unavailable');
+  });
+
+  it('returns no adoption data and skips adoption queries when adoption is disabled', async () => {
+    const { service, adoptablePetCount, adoptionService } = buildService(
+      { totalRescues: 2, adoptedRescues: 1, adoptedPets: 1 },
+      { rescues: [{ id: 'PAW-0001' }], pets: [{ id: 'PET-0001' }] },
+      VOLUNTEER_COUNT,
+      false,
+    );
+
+    await expect(service.getHomeData()).resolves.toMatchObject({
+      latestRescues: [{ id: 'PAW-0001' }],
+      adoptablePets: [],
+      heroStats: { totalAdopted: 0 },
+    });
+    expect(adoptionService.findAll).not.toHaveBeenCalled();
+    expect(adoptablePetCount).not.toHaveBeenCalled();
   });
 
   it('rejects when the pets section fails', async () => {
