@@ -50,10 +50,6 @@
       }
     ],
     "preview_close": "Close preview",
-    "preview_previous": "Previous page",
-    "preview_next": "Next page",
-    "preview_zoom_out": "Zoom out",
-    "preview_zoom_in": "Zoom in",
     "preview_loading": "Loading PDF…",
     "preview_rendering": "Rendering PDF…"
   }
