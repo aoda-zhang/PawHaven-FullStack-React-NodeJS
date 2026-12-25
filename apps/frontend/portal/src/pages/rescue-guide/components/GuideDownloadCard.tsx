@@ -1,7 +1,8 @@
-import { FileDownloadButton, showToast } from '@pawhaven/ui';
-import { Download } from 'lucide-react';
+import { Button, FileDownloadButton, showToast } from '@pawhaven/ui';
+import { Download, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { previewPdf } from '../api/pdf.api';
 import type { RescueGuideDownloadItem } from '../types';
 
 interface GuideDownloadCardProps {
@@ -16,6 +17,17 @@ export const GuideDownloadCard = ({
   const { t } = useTranslation();
 
   const GuideIcon = item.icon;
+
+  const handlePreview = async () => {
+    try {
+      await previewPdf(item.slug);
+    } catch {
+      showToast({
+        type: 'error',
+        message: t('rescueGuide.preview_failed'),
+      });
+    }
+  };
 
   return (
     <article className="bg-card border-border shadow-card hover:shadow-modal rounded-card-large flex h-full flex-col gap-4 border p-5 transition-shadow">
@@ -33,7 +45,19 @@ export const GuideDownloadCard = ({
         </div>
       </div>
 
-      <div className="mt-auto w-full [&>button]:w-full">
+      <div className="mt-auto flex w-full gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handlePreview}
+          className="min-w-0 flex-1"
+        >
+          <span className="flex items-center justify-center gap-2">
+            <Eye className="size-4" aria-hidden="true" />
+            <span>{t('rescueGuide.view')}</span>
+          </span>
+        </Button>
+
         <FileDownloadButton
           fileFetchRequest={() => downloadPdf(item.slug)}
           fileName={item.fileName}
@@ -43,6 +67,7 @@ export const GuideDownloadCard = ({
               message: t('rescueGuide.download_failed'),
             });
           }}
+          className="min-w-0 flex-1"
         >
           <span className="flex items-center justify-center gap-2">
             <Download className="size-4" aria-hidden="true" />
