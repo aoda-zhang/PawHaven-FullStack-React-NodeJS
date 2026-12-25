@@ -1,11 +1,11 @@
 import { Dialog, FileDownloadButton, showToast } from '@pawhaven/ui';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Document, Page, pdfjs } from 'react-pdf';
 
 import type { GuideSlug } from '@pawhaven/shared/types';
 
-import { downloadGuidePdf } from '../api/guidePdf.api';
+import { useGuidePdfPreview } from '../api/guidePdf.queries';
 
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
@@ -31,33 +31,11 @@ export const GuidePdfPreviewDialog = ({
   fileName,
 }: GuidePdfPreviewDialogProps) => {
   const { t } = useTranslation();
-  const [file, setFile] = useState<Blob | null>(null);
-  const [error, setError] = useState(false);
+  const { data: file, isPending, isError } = useGuidePdfPreview(template, open);
+  const [failedFile, setFailedFile] = useState<Blob | null>(null);
   const [numPages, setNumPages] = useState(0);
 
-  useEffect(() => {
-    if (!open) return;
-
-    let cancelled = false;
-
-    setFile(null);
-    setError(false);
-    setNumPages(0);
-
-    void downloadGuidePdf(template)
-      .then((pdf) => {
-        if (!cancelled) setFile(pdf);
-      })
-      .catch(() => {
-        if (!cancelled) setError(true);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, template]);
-
-  const handleError = () => setError(true);
+  const hasRenderError = file !== undefined && failedFile === file;
 
   return (
     <Dialog
@@ -85,19 +63,19 @@ export const GuidePdfPreviewDialog = ({
         )
       }
     >
-      {error ? (
+      {isError || hasRenderError ? (
         <p className="text-destructive py-12 text-sm" role="alert">
           {t('rescueGuide.preview_failed')}
         </p>
-      ) : !file ? (
+      ) : isPending ? (
         <p className="text-text-secondary py-12 text-sm" role="status">
           {t('rescueGuide.preview_loading')}
         </p>
-      ) : (
+      ) : file ? (
         <Document
           file={file}
           onLoadSuccess={({ numPages: totalPages }) => setNumPages(totalPages)}
-          onLoadError={handleError}
+          onLoadError={() => setFailedFile(file)}
           loading={
             <p className="text-text-secondary py-12 text-sm" role="status">
               {t('rescueGuide.preview_rendering')}
@@ -113,12 +91,12 @@ export const GuidePdfPreviewDialog = ({
                 className="max-w-full [&>canvas]:h-auto [&>canvas]:max-w-full"
                 renderAnnotationLayer
                 renderTextLayer
-                onRenderError={handleError}
+                onRenderError={() => setFailedFile(file)}
               />
             ))}
           </div>
         </Document>
-      )}
+      ) : null}
     </Dialog>
   );
 };
