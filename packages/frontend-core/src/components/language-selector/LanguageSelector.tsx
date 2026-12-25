@@ -1,7 +1,7 @@
 import { supportedLngs } from '@pawhaven/i18n/supportedLngs';
 import { Button } from '@pawhaven/ui';
 import clsx from 'clsx';
-import { Check, ChevronDown, Globe } from 'lucide-react';
+import { ChevronDown, Globe } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -51,9 +51,6 @@ const LanguageMenu = ({ current, uiLanguage, onSelect }: LanguageMenuProps) => {
               <span className="flex-1 font-medium">
                 {displayName(language, uiLanguage)}
               </span>
-              {active && (
-                <Check className="size-4 shrink-0" aria-hidden="true" />
-              )}
             </Button>
           </li>
         );
