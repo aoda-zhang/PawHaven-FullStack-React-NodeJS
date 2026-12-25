@@ -33,6 +33,10 @@ export class HomeService {
   ) {}
 
   async getStats(): Promise<HeroStats> {
+    const enableAdoption = this.configService.getOrThrow<boolean>(
+      'featureFlag.enableAdoption',
+    );
+
     const [totalRescues, adoptedRescues, adoptedPets, totalVolunteers] =
       await Promise.all([
         this.prisma.animalReports.count({
@@ -47,15 +51,20 @@ export class HomeService {
             animalStatus: AnimalStatus.ADOPTED,
           },
         }),
-        this.prisma.adoptablePet.count({
-          where: { deletedAt: { isSet: false }, adoptionStatus: 'adopted' },
-        }),
+        enableAdoption
+          ? this.prisma.adoptablePet.count({
+              where: {
+                deletedAt: { isSet: false },
+                adoptionStatus: 'adopted',
+              },
+            })
+          : Promise.resolve(0),
         this.getVolunteerCount(),
       ]);
 
     return {
       totalRescues,
-      totalAdopted: adoptedRescues + adoptedPets,
+      totalAdopted: enableAdoption ? adoptedRescues + adoptedPets : 0,
       totalVolunteers,
     };
   }
@@ -64,14 +73,21 @@ export class HomeService {
     const latestRescueLimit = this.configService.getOrThrow<number>(
       'featureFlag.latestRescueLimit',
     );
-    const adoptablePetLimit = this.configService.getOrThrow<number>(
-      'featureFlag.adoptablePetLimit',
+    const enableAdoption = this.configService.getOrThrow<boolean>(
+      'featureFlag.enableAdoption',
     );
 
     const [heroStats, latestRescues, adoptablePets] = await Promise.all([
       this.getStats(),
       this.rescueService.findAll(undefined, latestRescueLimit),
-      this.adoptionService.findAll(undefined, adoptablePetLimit),
+      enableAdoption
+        ? this.adoptionService.findAll(
+            undefined,
+            this.configService.getOrThrow<number>(
+              'featureFlag.adoptablePetLimit',
+            ),
+          )
+        : Promise.resolve([]),
     ]);
 
     return { heroStats, latestRescues, adoptablePets };
