@@ -110,9 +110,12 @@ literal values as props, and pass render slots (`footer?: ReactNode`). A package
    `@pawhaven/ui` owns.
 5. Class order is Prettier's job — do not hand-sort.
 
-Forbidden everywhere: raw hex, a raw Tailwind palette name (`text-gray-500`), a CSS-variable bypass
-(`bg-[var(--color-primary)]`), `px` inside an arbitrary value, and `style={{}}` for a static value.
-`pnpm token-check` fails on all five.
+Forbidden in component class names: raw hex, a raw Tailwind palette name (`text-gray-500`), any direct
+CSS-variable reference inside a Tailwind arbitrary value (`min-h-[var(--size-hero-height)]`), `px`
+inside an arbitrary value, and `style={{}}` for a static value. Expose reusable values through a
+semantic `@theme` token or a project `@utility`, then consume the generated utility class. CSS-variable
+references remain valid inside design-system CSS and genuinely dynamic inline-style values. `pnpm
+token-check` enforces the class-name restriction.
 
 ### 2.6 Locale key
 
