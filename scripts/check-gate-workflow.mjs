@@ -82,16 +82,16 @@ const expectedConditions = {
 
 for (const name of [...executionJobs, 'a11y', 'react-doctor', 'ui-package', 'catalogue', 'security', 'osv']) {
   const block = jobBlock(name);
-  assert(Boolean(block), \`Missing job '\${name}'.\`);
+  assert(Boolean(block), `Missing job '${name}'.`);
   if (!block) continue;
 
   assert(
     sameItems(needsEntries(block), ['changes']),
-    \`'\${name}' must declare exactly needs: [changes] and no other dependencies.\`,
+    `'${name}' must declare exactly needs: [changes] and no other dependencies.`,
   );
   assert(
     expressionLine(block, 'if') === expectedConditions[name],
-    \`'\${name}' must use its complete expected condition; partial or broadened expressions are not allowed.\`,
+    `'${name}' must use its complete expected condition; partial or broadened expressions are not allowed.`,
   );
 }
 
@@ -128,17 +128,17 @@ assert(
 for (const [index, rawStep] of stepEntries.entries()) {
   if (index === 0) continue;
   const step = rawStep.split(/\n    - /, 1)[0];
-  const name = step.match(/^name: (.*)$/m)?.[1] ?? \`unnamed step \${index + 1}\`;
+  const name = step.match(/^name: (.*)$/m)?.[1] ?? `unnamed step ${index + 1}`;
   const condition = step.match(/^      if: \$\{\{\s*(.*?)\s*\}\}\s*$/m)?.[1]?.trim();
   assert(
     Boolean(condition) &&
       /^always\(\)\s*&&\s*steps\.setup\.outcome\s*==\s*'success'(?:\s*&&\s*\(.+\))?$/.test(condition),
-    \`Static Analysis step '\${name}' must have a complete condition that requires setup success.\`,
+    `Static Analysis step '${name}' must have a complete condition that requires setup success.`,
   );
 }
 
 if (errors.length) {
-  for (const error of errors) console.error(\`gate-workflow-check: FAIL — \${error}\`);
+  for (const error of errors) console.error(`gate-workflow-check: FAIL — ${error}`);
   process.exit(1);
 }
 
