@@ -22,6 +22,8 @@
         "description": "How to triage, stabilise and transport an injured animal without making the injury worse."
       }
     },
+    "view": "View",
+    "preview_failed": "Could not open the PDF preview. Please try again.",
     "download": "Download PDF",
     "download_failed": "Download failed. Please try again.",
     "steps_title": "The five basics before you act",
