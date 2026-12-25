@@ -34,12 +34,12 @@ export {
   TimelineConnector,
   TimelineContent,
 } from './components/timeline/Timeline';
-export { Toast } from './components/toast/Toast';
 export {
+  Toast,
   showToast,
   notificationType,
   type ToastType,
   type ToastItem,
   type ShowToastInput,
-} from './components/toast/toastStore';
+} from './components/toast/Toast';
 export { cn } from './utils/cn';
