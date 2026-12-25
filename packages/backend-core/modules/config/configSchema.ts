@@ -85,7 +85,6 @@ export const throttleConfigSchema = z.object({
 });
 
 export const featureFlagSchema = z.object({
-  enableAdoption: z.boolean(),
   latestRescueLimit: z.number().int().positive(),
   adoptablePetLimit: z.number().int().positive(),
 });
