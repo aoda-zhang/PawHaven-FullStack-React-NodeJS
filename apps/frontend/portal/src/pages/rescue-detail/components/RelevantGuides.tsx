@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { GuideSlug } from '@pawhaven/shared/types';
 
 const GuidePdfPreviewDialog = lazy(() =>
-  import('@/shared/components/guide-pdf-preview').then(({ GuidePdfPreviewDialog: Component }) => ({
+  import('@/modules/guide').then(({ GuidePdfPreviewDialog: Component }) => ({
     default: Component,
   })),
 );
