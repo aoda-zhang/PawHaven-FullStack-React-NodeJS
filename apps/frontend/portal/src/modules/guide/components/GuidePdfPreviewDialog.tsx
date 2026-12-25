@@ -33,9 +33,13 @@ export const GuidePdfPreviewDialog = ({
   const { t } = useTranslation();
   const { data: file, isPending, isError } = useGuidePdfPreview(template, open);
   const [failedFile, setFailedFile] = useState<Blob | null>(null);
-  const [numPages, setNumPages] = useState(0);
+  const [loadedDocument, setLoadedDocument] = useState<{
+    file: Blob;
+    numPages: number;
+  } | null>(null);
 
   const hasRenderError = file !== undefined && failedFile === file;
+  const numPages = loadedDocument?.file === file ? loadedDocument.numPages : 0;
 
   return (
     <Dialog
@@ -63,7 +67,7 @@ export const GuidePdfPreviewDialog = ({
         )
       }
     >
-      {isError || hasRenderError ? (
+      {((isError && !file) || hasRenderError) ? (
         <p className="text-destructive py-12 text-sm" role="alert">
           {t('rescueGuide.preview_failed')}
         </p>
@@ -74,7 +78,9 @@ export const GuidePdfPreviewDialog = ({
       ) : file ? (
         <Document
           file={file}
-          onLoadSuccess={({ numPages: totalPages }) => setNumPages(totalPages)}
+          onLoadSuccess={({ numPages: totalPages }) =>
+            setLoadedDocument({ file, numPages: totalPages })
+          }
           onLoadError={() => setFailedFile(file)}
           loading={
             <p className="text-text-secondary py-12 text-sm" role="status">
