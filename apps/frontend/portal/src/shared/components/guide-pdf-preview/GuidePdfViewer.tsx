@@ -44,10 +44,7 @@ export const GuidePdfViewer = ({ file, onError }: GuidePdfViewerProps) => {
   };
 
   return (
-    <section
-      aria-label={t('rescueGuide.preview_document')}
-      className="flex min-h-0 flex-1 flex-col gap-3"
-    >
+    <section className="flex min-h-0 flex-1 flex-col gap-3">
       <GuidePdfPreviewToolbar
         pageNumber={pageNumber}
         pageCount={pageCount}
@@ -70,7 +67,7 @@ export const GuidePdfViewer = ({ file, onError }: GuidePdfViewerProps) => {
             </p>
           }
           error={
-            <p role="alert" className="text-destructive py-12 text-sm">
+            <p role="alert" className="text-text-secondary py-12 text-sm">
               {t('rescueGuide.preview_failed')}
             </p>
           }
