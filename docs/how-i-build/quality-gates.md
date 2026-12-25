@@ -75,10 +75,10 @@ A develop-to-main promotion PR reuses validation performed when changes entered 
 | `ui` | `packages/ui/**`, `packages/design-system/**`, `**/*.stories.*` |
 | `i18n` | `packages/i18n/**`, frontend TypeScript/TSX, `packages/frontend-core/**`, shared types |
 | `css` | `**/*.css` |
-| `deps` | `pnpm-workspace.yaml`, `turbo.json` |
+| `deps` | root and workspace `package.json` files, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json` |
 | `ci` | `.github/**` |
 
-A manual workflow dispatch treats every bucket as changed. A root package/lockfile change is not currently part of the `deps` bucket; if that is intended to trigger full-workspace validation, add those paths to the classifier in a separate reviewed change.
+A manual workflow dispatch treats every bucket as changed. Root and workspace package manifests plus the lockfile are included in `deps`, so dependency changes trigger full-workspace typecheck, tests and build.
 
 ## Related workflows
 
