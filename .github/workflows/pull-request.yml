@@ -74,37 +74,22 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Require preflight checks to pass
-        shell: bash
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
           TITLE_RESULT: ${{ needs.title.result }}
           WORKFLOW_LINT_RESULT: ${{ needs.workflow-lint.result }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
-        run: |
-          set -euo pipefail
-          if [ "${PROMOTION_PR}" = "true" ]; then
-            echo "Develop-to-main promotion: reuse validation completed on the source PR."
-            exit 0
-          fi
-
-          for entry in \
-            "changes:${CHANGES_RESULT}" \
-            "title:${TITLE_RESULT}" \
-            "workflow-lint:${WORKFLOW_LINT_RESULT}"; do
-            name="${entry%%:*}"
-            result="${entry#*:}"
-            echo "${name}: ${result}"
-            case "${result}" in
-              success|skipped) ;;
-              *) echo "::error::Preflight check '${name}' did not pass."; exit 1 ;;
-            esac
-          done
+          CI: ${{ needs.changes.outputs.ci }}
+          DEPS: ${{ needs.changes.outputs.deps }}
+        run: node .github/scripts/validate-gate-preflight.cjs
 
   static:
     name: Static Analysis
     needs: [changes, preflight]
-    if: ${{ needs.changes.result == 'success' && needs.preflight.result == 'success' }}
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -125,7 +110,7 @@ jobs:
   unit:
     name: Unit Tests
     needs: [changes, preflight]
-    if: ${{ needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -143,7 +128,7 @@ jobs:
   build:
     name: Workspace Build
     needs: [changes, preflight]
-    if: ${{ needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -290,13 +275,17 @@ jobs:
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
+          CODE: ${{ needs.changes.outputs.code }}
+          FRONTEND: ${{ needs.changes.outputs.frontend }}
+          UI: ${{ needs.changes.outputs.ui }}
+          DEPS: ${{ needs.changes.outputs.deps }}
+          CI: ${{ needs.changes.outputs.ci }}
         with:
           script: |
             const publishGateSummary = require('./.github/scripts/publish-gate-summary.cjs');
             await publishGateSummary({ github, context });
 
       - name: Enforce required checks
-        shell: bash
         env:
           CHANGES: ${{ needs.changes.result }}
           TITLE: ${{ needs.title.result }}
@@ -312,41 +301,9 @@ jobs:
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
-        run: |
-          set -euo pipefail
-
-          if [ "${PROMOTION_PR}" = "true" ]; then
-            echo "Develop-to-main promotion: source-branch validation is reused."
-            exit 0
-          fi
-
-          failed=0
-          for entry in \
-            "changes:${CHANGES}" \
-            "title:${TITLE}" \
-            "workflow-lint:${WORKFLOW_LINT}" \
-            "preflight:${PREFLIGHT}" \
-            "static:${STATIC}" \
-            "unit:${UNIT}" \
-            "build:${BUILD}" \
-            "a11y:${A11Y}" \
-            "react-doctor:${REACT_DOCTOR}" \
-            "ui-package:${UI_PACKAGE}" \
-            "catalogue:${CATALOGUE}" \
-            "security:${SECURITY}"; do
-            name="${entry%%:*}"
-            result="${entry#*:}"
-            echo "${name}: ${result}"
-            case "${result}" in
-              success|skipped) ;;
-              *) echo "::error::Required check '${name}' did not pass."; failed=1 ;;
-            esac
-          done
-
-          # OSV is intentionally advisory while the existing dependency backlog is remediated.
-          echo "osv: ${OSV} (advisory; does not block merges)"
-          if [ "${failed}" -ne 0 ]; then
-            echo "::error::Gate Check blocked the merge. See the failed job logs."
-            exit 1
-          fi
-          echo "Gate Check passed: every applicable required check succeeded."
+          CODE: ${{ needs.changes.outputs.code }}
+          FRONTEND: ${{ needs.changes.outputs.frontend }}
+          UI: ${{ needs.changes.outputs.ui }}
+          DEPS: ${{ needs.changes.outputs.deps }}
+          CI: ${{ needs.changes.outputs.ci }}
+        run: node .github/scripts/enforce-gate-check.cjs
