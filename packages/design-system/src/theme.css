@@ -79,6 +79,12 @@
   --color-info: var(--color-blue-6); /* #3b82f6 */
   --color-info-light: var(--color-blue-2); /* #dbeafe */
 
+  /* ═══ Semantic Sizing ══════════════════════════════════ */
+  --size-hero-height: 30rem;
+  --size-dialog-preview-max-width: 75rem;
+  --size-dialog-preview-max-height: 56.25rem;
+  --size-dialog-preview-content-offset: 15rem;
+
   /* ═══ Spacing Aliases ═════════════════════════════════ */
   --spacing-gutter: var(--spacing-5);
   --spacing-section: var(--spacing-10);
