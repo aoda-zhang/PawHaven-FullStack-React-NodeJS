@@ -1,12 +1,17 @@
 import { Button, FileDownloadButton, showToast } from '@pawhaven/ui';
 import { Download, Eye } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { downloadGuidePdf } from '@/shared/api/guidePdf.api';
-import { GuidePdfPreviewDialog } from '@/shared/components/guide-pdf-preview';
+import { downloadGuidePdf } from '@/modules/guide/api/guidePdf.api';
 
 import type { RescueGuideDownloadItem } from '../types';
+
+const GuidePdfPreviewDialog = lazy(() =>
+  import('@/modules/guide').then(({ GuidePdfPreviewDialog: Component }) => ({
+    default: Component,
+  })),
+);
 
 interface GuideDownloadCardProps {
   item: RescueGuideDownloadItem;
@@ -68,13 +73,17 @@ export const GuideDownloadCard = ({ item }: GuideDownloadCardProps) => {
         </div>
       </article>
 
-      <GuidePdfPreviewDialog
-        open={previewOpen}
-        onOpenChange={setPreviewOpen}
-        template={item.slug}
-        title={t(item.titleKey)}
-        fileName={item.fileName}
-      />
+      {previewOpen && (
+        <Suspense fallback={null}>
+          <GuidePdfPreviewDialog
+            open
+            onOpenChange={setPreviewOpen}
+            template={item.slug}
+            title={t(item.titleKey)}
+            fileName={item.fileName}
+          />
+        </Suspense>
+      )}
     </>
   );
 };
