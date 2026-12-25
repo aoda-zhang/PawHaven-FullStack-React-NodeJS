@@ -8,10 +8,9 @@ import { routePaths } from '@/app/router/routePaths';
 
 interface HeroProps {
   heroStats: HeroStats;
-  onAdoptClick: () => void;
 }
 
-export const Hero = ({ heroStats, onAdoptClick }: HeroProps) => {
+export const Hero = ({ heroStats }: HeroProps) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
@@ -19,10 +18,6 @@ export const Hero = ({ heroStats, onAdoptClick }: HeroProps) => {
     {
       value: heroStats.totalRescues.toLocaleString(),
       labelKey: 'home.hero_stat_rescues',
-    },
-    {
-      value: heroStats.totalAdopted.toLocaleString(),
-      labelKey: 'home.hero_stat_adopted',
     },
     {
       value: heroStats.totalVolunteers.toLocaleString(),
@@ -60,14 +55,6 @@ export const Hero = ({ heroStats, onAdoptClick }: HeroProps) => {
               {t('home.hero_report_cta')}
               <ChevronRight className="h-4 w-4" />
             </span>
-          </Button>
-          <Button
-            type="button"
-            variant="link"
-            className="text-dark-text"
-            onClick={onAdoptClick}
-          >
-            {t('home.hero_adopt_cta')}
           </Button>
         </div>
 
