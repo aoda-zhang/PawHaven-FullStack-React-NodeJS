@@ -89,5 +89,5 @@ runs:
         if [ "${FULL_WORKSPACE}" = "true" ] || [ -z "${BASE}" ]; then
           pnpm exec turbo run typecheck
         else
-          pnpm exec turbo run typecheck --filter="...[\${BASE}]"
+          pnpm exec turbo run typecheck --filter="...[${BASE}]"
         fi
