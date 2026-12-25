@@ -2,8 +2,8 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
-import { Button } from '../button/Button';
 import { cn } from '../../utils/cn';
+import { Button } from '../button/Button';
 
 export interface DialogProps {
   open: boolean;
