@@ -75,31 +75,14 @@ jobs:
       contents: read
     steps:
       - name: Require preflight checks to pass
-        shell: bash
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
           TITLE_RESULT: ${{ needs.title.result }}
           WORKFLOW_LINT_RESULT: ${{ needs.workflow-lint.result }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
-        run: |
-          set -euo pipefail
-          if [ "${PROMOTION_PR}" = "true" ]; then
-            echo "Develop-to-main promotion: reuse validation completed on the source PR."
-            exit 0
-          fi
-
-          for entry in \
-            "changes:${CHANGES_RESULT}" \
-            "title:${TITLE_RESULT}" \
-            "workflow-lint:${WORKFLOW_LINT_RESULT}"; do
-            name="${entry%%:*}"
-            result="${entry#*:}"
-            echo "${name}: ${result}"
-            case "${result}" in
-              success|skipped) ;;
-              *) echo "::error::Preflight check '${name}' did not pass."; exit 1 ;;
-            esac
-          done
+          CI: ${{ needs.changes.outputs.ci }}
+          DEPS: ${{ needs.changes.outputs.deps }}
+        run: node .github/scripts/validate-gate-preflight.cjs
 
   static:
     name: Static Analysis
@@ -301,7 +284,6 @@ jobs:
             await publishGateSummary({ github, context });
 
       - name: Enforce required checks
-        shell: bash
         env:
           CHANGES: ${{ needs.changes.result }}
           TITLE: ${{ needs.title.result }}
@@ -322,55 +304,4 @@ jobs:
           UI: ${{ needs.changes.outputs.ui }}
           DEPS: ${{ needs.changes.outputs.deps }}
           CI: ${{ needs.changes.outputs.ci }}
-        run: |
-          set -euo pipefail
-
-          if [ "${PROMOTION_PR}" = "true" ]; then
-            echo "Develop-to-main promotion: source-branch validation is reused."
-            exit 0
-          fi
-
-          failed=0
-
-          require_check() {
-            name="$1"
-            result="$2"
-            required="$3"
-            echo "${name}: ${result} (required=${required})"
-            if [ "${required}" = "true" ]; then
-              if [ "${result}" != "success" ]; then
-                echo "::error::Required check '${name}' must succeed; got '${result}'."
-                failed=1
-              fi
-            else
-              case "${result}" in
-                success|skipped) ;;
-                *) echo "::error::Optional check '${name}' failed unexpectedly: ${result}."; failed=1 ;;
-              esac
-            fi
-          }
-
-          if [ "${CI}" = "true" ] || [ "${DEPS}" = "true" ]; then WORKFLOW_LINT_REQUIRED=true; else WORKFLOW_LINT_REQUIRED=false; fi
-          if [ "${CODE}" = "true" ] || [ "${DEPS}" = "true" ]; then CODE_CHECKS_REQUIRED=true; else CODE_CHECKS_REQUIRED=false; fi
-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then SECURITY_REQUIRED=true; else SECURITY_REQUIRED=false; fi
-
-          require_check "changes" "${CHANGES}" "true"
-          require_check "title" "${TITLE}" "true"
-          require_check "preflight" "${PREFLIGHT}" "true"
-          require_check "workflow-lint" "${WORKFLOW_LINT}" "${WORKFLOW_LINT_REQUIRED}"
-          require_check "static" "${STATIC}" "true"
-          require_check "unit" "${UNIT}" "${CODE_CHECKS_REQUIRED}"
-          require_check "build" "${BUILD}" "${CODE_CHECKS_REQUIRED}"
-          require_check "a11y" "${A11Y}" "${FRONTEND}"
-          require_check "react-doctor" "${REACT_DOCTOR}" "${FRONTEND}"
-          require_check "ui-package" "${UI_PACKAGE}" "${FRONTEND}"
-          require_check "catalogue" "${CATALOGUE}" "${UI}"
-          require_check "security" "${SECURITY}" "${SECURITY_REQUIRED}"
-
-          # OSV is intentionally advisory while the existing dependency backlog is remediated.
-          echo "osv: ${OSV} (advisory; does not block merges)"
-          if [ "${failed}" -ne 0 ]; then
-            echo "::error::Gate Check blocked the merge. One or more applicable checks were skipped or failed."
-            exit 1
-          fi
-          echo "Gate Check passed: all applicable checks succeeded; only non-applicable checks were skipped."
+        run: node .github/scripts/enforce-gate-check.cjs
