@@ -3,14 +3,15 @@ import { BookOpen } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { RescueGuideDownloadItem } from '@/pages/rescue-guide/types';
-import { PdfPreviewDialog } from '@/shared/components/PdfPreviewDialog';
+import type { GuideSlug } from '@pawhaven/shared/types';
+
+import { GuidePdfPreviewDialog } from '@/modules/guide';
 
 interface Guide {
   icon: string;
   titleKey: string;
   readTimeKey: string;
-  pdfSlug: RescueGuideDownloadItem['slug'];
+  pdfSlug: GuideSlug;
 }
 
 const GUIDES: Guide[] = [
@@ -72,7 +73,7 @@ export const RelevantGuides = () => {
       </section>
 
       {selectedGuide && (
-        <PdfPreviewDialog
+        <GuidePdfPreviewDialog
           open
           onOpenChange={(open) => {
             if (!open) setSelectedGuide(null);
