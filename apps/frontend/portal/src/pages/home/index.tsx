@@ -17,7 +17,9 @@ export const Home = () => {
   const adoptablePetsRef = useRef<HTMLElement>(null);
   const { data } = useSuspenseQuery(homeQueryOptions());
   const { latestRescues, adoptablePets, heroStats } = data;
-  const enableAdoption = loadConfig().featureFlags.enableAdoption;
+  const {
+    featureFlags: { enableAdoption },
+  } = loadConfig();
 
   const handleCaseClick = (id: string) => {
     navigate(
