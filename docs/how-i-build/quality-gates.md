@@ -25,7 +25,7 @@ Workflow Lint ────┘                      │                       │
 | Check | Trigger | Responsibility | Blocking |
 | --- | --- | --- | --- |
 | Classify Changes | Every normal PR/push/dispatch | Maps the diff to code, backend, frontend, UI, i18n, CSS, dependency and CI buckets | Yes |
-| PR Title | Pull requests, except develop-to-main promotion PRs | Enforces `[PW-<issue>] <type>(<scope>): <subject>` | Yes |
+| PR Title | Pull requests, except develop-to-main promotion PRs | Enforces `[PW-<issue>] <type>(<scope>): <subject>` (scope is optional) | Yes |
 | Workflow Lint | CI workflow/action changes or dependency configuration changes | Runs actionlint against GitHub Actions workflows | Yes |
 | Preflight | Every run | Rejects failed/cancelled preflight checks before core validation | Yes |
 
