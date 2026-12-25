@@ -83,7 +83,7 @@ export const PdfPreviewDialog = ({
 
     const observer = new ResizeObserver(([entry]) => {
       if (entry) {
-        setPageWidth(Math.min(900, Math.max(280, entry.contentRect.width - 32)));
+        setPageWidth(Math.min(900, Math.max(200, entry.contentRect.width - 32)));
       }
     });
 
@@ -187,7 +187,7 @@ export const PdfPreviewDialog = ({
 
         <div
           ref={containerRef}
-          className="bg-muted/40 flex h-[calc(90vh-15rem)] min-h-64 items-start justify-center overflow-auto rounded-lg p-4"
+          className="bg-muted/40 flex h-[calc(90vh-15rem)] min-h-64 items-start justify-start overflow-auto rounded-lg p-4"
         >
           {loading && (
             <p className="text-text-secondary py-12 text-sm">{t('rescueGuide.preview_loading')}</p>
@@ -198,7 +198,8 @@ export const PdfPreviewDialog = ({
             </p>
           )}
           {pdf && !error && (
-            <Document
+            <div className="mx-auto">
+              <Document
               file={pdf}
               onLoadSuccess={handleLoadSuccess}
               onLoadError={handleLoadError}
@@ -220,7 +221,8 @@ export const PdfPreviewDialog = ({
                 renderAnnotationLayer
                 renderTextLayer
               />
-            </Document>
+              </Document>
+            </div>
           )}
         </div>
       </div>
