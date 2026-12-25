@@ -47,7 +47,7 @@ export const Dialog = ({
         <DialogPrimitive.Overlay className="bg-foreground/50 fixed inset-0 z-50" />
         <DialogPrimitive.Content
           className={cn(
-            'rounded-dialog border-border bg-card text-foreground shadow-modal fixed top-1/2 left-1/2 z-50 max-h-[calc(100%_-_var(--spacing-6))] w-[calc(100%_-_var(--spacing-6))] max-w-96 -translate-x-1/2 -translate-y-1/2 overflow-y-auto border p-0',
+            'rounded-dialog border-border bg-card text-foreground shadow-modal fixed inset-3 z-50 m-auto h-fit w-auto max-h-full max-w-96 overflow-y-auto border p-0',
             contentClassName,
           )}
           onCloseAutoFocus={() => {
