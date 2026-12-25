@@ -1,9 +1,10 @@
-import { Button, showToast } from '@pawhaven/ui';
+import { Button } from '@pawhaven/ui';
 import { BookOpen } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { RescueGuideDownloadItem } from '@/pages/rescue-guide/types';
-import { previewPdf } from '@/shared/api/guidePdf.api';
+import { PdfPreviewDialog } from '@/shared/components/PdfPreviewDialog';
 
 interface Guide {
   icon: string;
@@ -35,48 +36,52 @@ const GUIDES: Guide[] = [
 
 export const RelevantGuides = () => {
   const { t } = useTranslation();
-
-  const handleGuideClick = async (slug: Guide['pdfSlug']) => {
-    try {
-      await previewPdf(slug);
-    } catch {
-      showToast({
-        type: 'error',
-        message: t('rescueGuide.preview_failed'),
-      });
-    }
-  };
+  const [selectedGuide, setSelectedGuide] = useState<Guide | null>(null);
 
   return (
-    <section className="border-border rounded-card-large border p-5 shadow-sm sm:p-6">
-      <h2 className="text-text-secondary mb-4 flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
-        <BookOpen className="h-4 w-4" aria-hidden="true" />
-        {t('rescueDetail.relevant_guides')}
-      </h2>
+    <>
+      <section className="border-border rounded-card-large border p-5 shadow-sm sm:p-6">
+        <h2 className="text-text-secondary mb-4 flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
+          <BookOpen className="h-4 w-4" aria-hidden="true" />
+          {t('rescueDetail.relevant_guides')}
+        </h2>
 
-      <div className="space-y-3">
-        {GUIDES.map((guide) => (
-          <Button
-            key={guide.titleKey}
-            type="button"
-            variant="outline"
-            onClick={() => handleGuideClick(guide.pdfSlug)}
-            className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
-          >
-            <span className="text-lg" aria-hidden="true">
-              {guide.icon}
-            </span>
-            <div>
-              <p className="text-foreground text-sm font-medium">
-                {t(guide.titleKey)}
-              </p>
-              <p className="text-text-secondary text-xs">
-                {t(guide.readTimeKey)}
-              </p>
-            </div>
-          </Button>
-        ))}
-      </div>
-    </section>
+        <div className="space-y-3">
+          {GUIDES.map((guide) => (
+            <Button
+              key={guide.titleKey}
+              type="button"
+              variant="outline"
+              onClick={() => setSelectedGuide(guide)}
+              className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
+            >
+              <span className="text-lg" aria-hidden="true">
+                {guide.icon}
+              </span>
+              <div>
+                <p className="text-foreground text-sm font-medium">
+                  {t(guide.titleKey)}
+                </p>
+                <p className="text-text-secondary text-xs">
+                  {t(guide.readTimeKey)}
+                </p>
+              </div>
+            </Button>
+          ))}
+        </div>
+      </section>
+
+      {selectedGuide && (
+        <PdfPreviewDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setSelectedGuide(null);
+          }}
+          template={selectedGuide.pdfSlug}
+          title={t(selectedGuide.titleKey)}
+          fileName={`${selectedGuide.pdfSlug}.pdf`}
+        />
+      )}
+    </>
   );
 };
