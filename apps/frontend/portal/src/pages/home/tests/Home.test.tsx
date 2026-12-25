@@ -9,7 +9,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { homeQueryKeys } from '../api/home.queryKeys';
 import { Home } from '../index';
 
+import { loadConfig } from '@/config';
 import { apiClient } from '@/shared/utils/apiClient';
+
+vi.mock('@/config', () => ({
+  loadConfig: vi.fn(() => ({ featureFlags: { enableAdoption: false } })),
+}));
 
 vi.mock('@/shared/utils/apiClient', () => ({
   apiClient: {
@@ -124,19 +129,22 @@ describe('Home', () => {
         },
       },
     });
+    vi.mocked(loadConfig).mockReturnValue({
+      featureFlags: { enableAdoption: false },
+    } as ReturnType<typeof loadConfig>);
   });
 
-  it('renders the sections from cached home data', () => {
+  it('renders rescue content while adoption is disabled', () => {
     queryClient.setQueryData(homeQueryKeys.content(), mockHomeData);
 
     renderPage(queryClient);
 
     expect(screen.getByText('home.hero_headline')).toBeInTheDocument();
     expect(screen.getByText('Test Cat')).toBeInTheDocument();
-    expect(screen.getByText('Milo')).toBeInTheDocument();
+    expect(screen.queryByText('Milo')).not.toBeInTheDocument();
   });
 
-  it('hides adoption actions and statistics from the hero while keeping the adoption catalogue', () => {
+  it('hides adoption actions, statistics, and catalogue while adoption is disabled', () => {
     queryClient.setQueryData(homeQueryKeys.content(), mockHomeData);
 
     renderPage(queryClient);
@@ -147,6 +155,21 @@ describe('Home', () => {
     expect(screen.queryByText('home.hero_stat_adopted')).not.toBeInTheDocument();
     expect(screen.getByText('home.hero_stat_rescues')).toBeInTheDocument();
     expect(screen.getByText('home.hero_stat_volunteers')).toBeInTheDocument();
+    expect(screen.queryByText('Milo')).not.toBeInTheDocument();
+  });
+
+  it('renders the existing adoption experience when adoption is enabled', () => {
+    vi.mocked(loadConfig).mockReturnValue({
+      featureFlags: { enableAdoption: true },
+    } as ReturnType<typeof loadConfig>);
+    queryClient.setQueryData(homeQueryKeys.content(), mockHomeData);
+
+    renderPage(queryClient);
+
+    expect(
+      screen.getByRole('button', { name: 'home.hero_adopt_cta' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('home.hero_stat_adopted')).toBeInTheDocument();
     expect(screen.getByText('Milo')).toBeInTheDocument();
   });
 
