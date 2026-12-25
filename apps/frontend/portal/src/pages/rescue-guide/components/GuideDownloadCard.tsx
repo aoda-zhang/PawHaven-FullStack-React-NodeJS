@@ -3,7 +3,7 @@ import { Download, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { PdfPreviewDialog } from '@/shared/components/PdfPreviewDialog';
+import { GuidePdfPreviewDialog } from '@/modules/guide';
 
 import type { RescueGuideDownloadItem } from '../types';
 
@@ -71,7 +71,7 @@ export const GuideDownloadCard = ({
         </div>
       </article>
 
-      <PdfPreviewDialog
+      <GuidePdfPreviewDialog
         open={previewOpen}
         onOpenChange={setPreviewOpen}
         template={item.slug}
