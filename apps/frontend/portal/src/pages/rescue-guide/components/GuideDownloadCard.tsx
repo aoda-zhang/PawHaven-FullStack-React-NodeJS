@@ -1,4 +1,5 @@
 import { Button, FileDownloadButton, showToast } from '@pawhaven/ui';
+import type { GuideSlug } from '@pawhaven/shared/types';
 import { Download, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +10,7 @@ import type { RescueGuideDownloadItem } from '../types';
 
 interface GuideDownloadCardProps {
   item: RescueGuideDownloadItem;
-  downloadPdf: (slug: string) => Promise<Blob>;
+  downloadPdf: (slug: GuideSlug) => Promise<Blob>;
 }
 
 export const GuideDownloadCard = ({
