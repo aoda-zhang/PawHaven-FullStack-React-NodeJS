@@ -1,4 +1,5 @@
-export { Button, buttonVariants } from './components/button/Button';
+export { Button } from './components/button/Button';
+export { buttonVariants } from './components/button/buttonVariants';
 export type { ButtonProps, ButtonSize } from './components/button/Button';
 export { Dialog, type DialogProps } from './components/dialog/Dialog';
 export { FileDownloadButton } from './components/file-download-button/FileDownloadButton';
