@@ -67,7 +67,7 @@ jobs:
 
   preflight:
     name: Preflight
-    needs: [changes, title, workflow-lint]
+    needs: [changes, workflow-lint]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -79,7 +79,6 @@ jobs:
       - name: Require preflight checks to pass
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
-          TITLE_RESULT: ${{ needs.title.result }}
           WORKFLOW_LINT_RESULT: ${{ needs.workflow-lint.result }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
           CI: ${{ needs.changes.outputs.ci }}

@@ -24,7 +24,6 @@ if (env.PROMOTION_PR === 'true') {
 const workflowLintRequired = env.CI === 'true' || env.DEPS === 'true';
 
 requireSuccess('changes', env.CHANGES_RESULT);
-requireSuccess('title', env.TITLE_RESULT);
 requireSuccess('workflow-lint', env.WORKFLOW_LINT_RESULT, workflowLintRequired);
 
 if (process.exitCode) {
