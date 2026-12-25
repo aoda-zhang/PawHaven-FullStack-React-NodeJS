@@ -1,6 +1,6 @@
 import { Button, Dialog, FileDownloadButton, showToast } from '@pawhaven/ui';
 import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Document, Page, pdfjs } from 'react-pdf';
 
@@ -32,7 +32,7 @@ export const GuidePdfPreviewDialog = ({
   fileName,
 }: GuidePdfPreviewDialogProps) => {
   const { t } = useTranslation();
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [pdf, setPdf] = useState<Blob | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -80,8 +80,7 @@ export const GuidePdfPreviewDialog = ({
   }, [open, template, t]);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    if (!open || !container) return;
 
     const observer = new ResizeObserver(([entry]) => {
       if (entry) {
@@ -91,7 +90,7 @@ export const GuidePdfPreviewDialog = ({
 
     observer.observe(container);
     return () => observer.disconnect();
-  }, [open]);
+  }, [container, open]);
 
   const handleLoadError = () => {
     setError(true);
@@ -188,7 +187,7 @@ export const GuidePdfPreviewDialog = ({
         </div>
 
         <div
-          ref={containerRef}
+          ref={setContainer}
           className="bg-muted/40 flex h-[calc(90vh_-_var(--size-dialog-preview-content-offset))] min-h-64 items-start justify-start overflow-auto rounded-panel p-4"
         >
           {loading && (
@@ -224,6 +223,16 @@ export const GuidePdfPreviewDialog = ({
                   scale={scale}
                   renderAnnotationLayer
                   renderTextLayer
+                  loading={
+                    <p className="text-text-secondary py-12 text-sm">
+                      {t('rescueGuide.preview_rendering')}
+                    </p>
+                  }
+                  error={
+                    <p role="alert" className="text-destructive py-12 text-sm">
+                      {t('rescueGuide.preview_failed')}
+                    </p>
+                  }
                 />
               </Document>
             </div>
