@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 import { Button } from '../button/Button';
+import { cn } from '../../utils/cn';
 
 export interface DialogProps {
   open: boolean;
@@ -41,7 +42,10 @@ export const Dialog = ({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="bg-foreground/50 fixed inset-0 z-50" />
         <DialogPrimitive.Content
-          className={`rounded-dialog border-border bg-card text-foreground shadow-modal fixed top-1/2 left-1/2 z-50 max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-96 -translate-x-1/2 -translate-y-1/2 overflow-y-auto border p-0 ${contentClassName ?? ''}`}
+          className={cn(
+            'rounded-dialog border-border bg-card text-foreground shadow-modal fixed top-1/2 left-1/2 z-50 max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-96 -translate-x-1/2 -translate-y-1/2 overflow-y-auto border p-0',
+            contentClassName,
+          )}
           onCloseAutoFocus={() => {
             const opener = openerRef.current;
             if (opener?.isConnected) opener.focus({ preventScroll: true });
