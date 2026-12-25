@@ -8,9 +8,15 @@ import { routePaths } from '@/app/router/routePaths';
 
 interface HeroProps {
   heroStats: HeroStats;
+  enableAdoption: boolean;
+  onAdoptClick: () => void;
 }
 
-export const Hero = ({ heroStats }: HeroProps) => {
+export const Hero = ({
+  heroStats,
+  enableAdoption,
+  onAdoptClick,
+}: HeroProps) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
@@ -19,6 +25,14 @@ export const Hero = ({ heroStats }: HeroProps) => {
       value: heroStats.totalRescues.toLocaleString(),
       labelKey: 'home.hero_stat_rescues',
     },
+    ...(enableAdoption
+      ? [
+          {
+            value: heroStats.totalAdopted.toLocaleString(),
+            labelKey: 'home.hero_stat_adopted',
+          },
+        ]
+      : []),
     {
       value: heroStats.totalVolunteers.toLocaleString(),
       labelKey: 'home.hero_stat_volunteers',
@@ -56,6 +70,16 @@ export const Hero = ({ heroStats }: HeroProps) => {
               <ChevronRight className="h-4 w-4" />
             </span>
           </Button>
+          {enableAdoption && (
+            <Button
+              type="button"
+              variant="link"
+              className="text-dark-text"
+              onClick={onAdoptClick}
+            >
+              {t('home.hero_adopt_cta')}
+            </Button>
+          )}
         </div>
 
         <div className="divide-dark-text/15 text-dark-text mt-10 flex flex-row divide-x">
