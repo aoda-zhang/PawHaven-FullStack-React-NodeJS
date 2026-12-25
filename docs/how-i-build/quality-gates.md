@@ -106,3 +106,10 @@ A manual workflow dispatch treats every bucket as changed. Root and workspace pa
 3. Add a precise path condition when the check is genuinely irrelevant to some diffs; do not skip checks merely to hide failures.
 4. Add the job to Gate Check's `needs`, the enforcement list, and the PR summary definitions.
 5. Verify both a passing run and a deliberately failing run before making the check required.
+
+## Testing standards and the Testing Skill
+
+- `.opencode/skills/testing/SKILL.md` defines behavior-focused test design, isolation, determinism, mocking boundaries, test layers, coverage interpretation, and review criteria. It does not add a test runner or change CI policy.
+- The `agent-workflow-check` verifies that the Skill exists and that the Implementer, Tester, Reviewer, and PR Reviewer each contain a positive, scope-specific instruction to load it for test-related work. These are mechanical instruction-text checks; they do not semantically evaluate an agent's runtime behavior.
+- Static Analysis runs `pnpm quality-check`, which delegates to `agent-workflow-check`. The required `Gate Check` aggregates Static Analysis with the other applicable checks; the Testing Skill check is not a separate CI job.
+- Unit Tests continue to run the existing affected-package Vitest tasks. The Accessibility job is not represented as full product E2E, and no repository-wide coverage threshold or mandatory mutation-testing job is introduced.

@@ -312,11 +312,48 @@ if (!/`verification`/.test(agents.tester)) {
     'tester must load shared verification guidance and relevant test Skills',
   );
 }
+function requireRoutingInstruction(content, conditionPattern, actionPattern, message) {
+  const matchingLine = content
+    .split(/\r?\n/)
+    .find((line) => conditionPattern.test(line) && actionPattern.test(line));
+  if (
+    !matchingLine ||
+    /\b(?:do not|don't|never|must not|should not)\b/i.test(matchingLine)
+  ) {
+    failures.push(message);
+  }
+}
+
+requireRoutingInstruction(
+  agents.implementer,
+  /creating or changing tests, fixtures, test configuration, coverage, or test-related CI/i,
+  /also `testing`/i,
+  'implementer must positively route test changes and test infrastructure to the Testing Skill',
+);
+requireRoutingInstruction(
+  agents.tester,
+  /verification.*execution\/evidence rules/i,
+  /`testing`.*test-quality.*layer-selection rules/i,
+  'tester must load Testing Skill for test-quality and layer-selection rules',
+);
+requireRoutingInstruction(
+  agents.reviewer,
+  /test files, fixtures, test configuration, coverage/i,
+  /`testing`.*in addition to `code-review`/i,
+  'reviewer must positively route test-related diffs to the Testing Skill',
+);
+requireRoutingInstruction(
+  agents['pr-reviewer'],
+  /test files, fixtures, test configuration, coverage, or test-related CI/i,
+  /also load `testing`/i,
+  'pr-reviewer must positively route test-related diffs to the Testing Skill',
+);
 for (const skill of [
   'development',
   'verification',
   'ui-component-catalog',
   'code-commit',
+  'testing',
 ])
   checkSkill(skill);
 checkSkill('code-review', true);
