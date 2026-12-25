@@ -1,4 +1,5 @@
-import { downloadPdf } from '../api/pdf.api';
+import { downloadGuidePdf } from '@/modules/guide';
+
 import {
   rescueGuideCatalog,
   rescueGuidePresentations,
@@ -26,7 +27,7 @@ export const RescueGuideDownloads = () => {
         <GuideDownloadCard
           key={item.slug}
           item={item}
-          downloadPdf={downloadPdf}
+          downloadPdf={downloadGuidePdf}
         />
       ))}
     </div>
