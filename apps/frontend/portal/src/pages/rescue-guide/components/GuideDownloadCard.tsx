@@ -1,5 +1,4 @@
 import { Button, FileDownloadButton, showToast } from '@pawhaven/ui';
-import type { GuideSlug } from '@pawhaven/shared/types';
 import { Download, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
