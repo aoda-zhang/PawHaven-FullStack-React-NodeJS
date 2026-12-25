@@ -15,7 +15,6 @@
     "description": "管理后台接口文档"
   },
   "featureFlag": {
-    "enableAdoption": false,
     "latestRescueLimit": 4,
     "adoptablePetLimit": 6
   },
