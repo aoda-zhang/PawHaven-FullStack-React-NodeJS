@@ -9,45 +9,34 @@ import {
 } from '../api/rescueDetail.mutations';
 import { useFollowStatus } from '../api/rescueDetail.queries';
 
-import { FollowButton } from './FollowButton';
+import { FollowButton, type FollowActionState } from './FollowButton';
 import { FollowerCount } from './FollowerCount';
 
 import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { routePaths } from '@/app/router/routePaths';
 
-type FollowButtonStatus = 'idle' | 'loading' | 'pending' | 'error';
-
-const getFollowButtonStatus = (
-  isLoading: boolean,
-  isPending: boolean,
-  isError: boolean,
-): FollowButtonStatus => {
-  if (isLoading) return 'loading';
-  if (isPending) return 'pending';
-  if (isError) return 'error';
-  return 'idle';
-};
-
 export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated } = useGlobalContext();
-  const { data: followStatus, isLoading } = useFollowStatus(animalId);
+  const { data: followStatus, isLoading: isFollowStatusLoading } =
+    useFollowStatus(animalId);
   const followMutation = useFollowAnimal();
   const unfollowMutation = useUnfollowAnimal();
   const [isPromptOpen, setIsPromptOpen] = useState(false);
 
   const isFollowing = isAuthenticated && (followStatus?.isFollowing ?? false);
-  const isPending = followMutation.isPending || unfollowMutation.isPending;
-  const isError = followMutation.isError || unfollowMutation.isError;
-  const followButtonStatus = getFollowButtonStatus(
-    isLoading,
-    isPending,
-    isError,
-  );
-  const errorKey = followMutation.isError
-    ? 'rescueDetail.follow_error'
-    : 'rescueDetail.unfollow_error';
+
+  // Keep the status query separate from the follow/unfollow action lifecycle.
+  const actionState: FollowActionState = followMutation.isPending
+    ? { status: 'pending', action: 'follow' }
+    : unfollowMutation.isPending
+      ? { status: 'pending', action: 'unfollow' }
+      : followMutation.isError
+        ? { status: 'error', action: 'follow' }
+        : unfollowMutation.isError
+          ? { status: 'error', action: 'unfollow' }
+          : { status: 'idle' };
 
   const handleFollow = () => {
     if (!isAuthenticated) {
@@ -55,10 +44,15 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
       return;
     }
 
+    // A previous error from the opposite action must not leak into this attempt.
+    unfollowMutation.reset();
     followMutation.mutate(animalId);
   };
 
-  const handleUnfollow = () => unfollowMutation.mutate(animalId);
+  const handleUnfollow = () => {
+    followMutation.reset();
+    unfollowMutation.mutate(animalId);
+  };
 
   const handleSignUp = () => {
     setIsPromptOpen(false);
@@ -69,16 +63,15 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
     <>
       <section className="border-border bg-card rounded-card-large border p-3 shadow-sm">
         <FollowButton
-          animalId={animalId}
           isFollowing={isFollowing}
-          status={followButtonStatus}
-          errorKey={errorKey}
+          isStatusLoading={isFollowStatusLoading}
+          actionState={actionState}
           onFollow={handleFollow}
           onUnfollow={handleUnfollow}
         />
         <FollowerCount
           count={followStatus?.followerCount}
-          isLoading={isLoading}
+          isLoading={isFollowStatusLoading}
         />
       </section>
       <Dialog
