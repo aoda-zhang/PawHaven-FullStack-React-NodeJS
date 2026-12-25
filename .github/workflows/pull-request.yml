@@ -104,7 +104,7 @@ jobs:
   static:
     name: Static Analysis
     needs: [changes, preflight]
-    if: ${{ needs.changes.result == 'success' && needs.preflight.result == 'success' }}
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -125,7 +125,7 @@ jobs:
   unit:
     name: Unit Tests
     needs: [changes, preflight]
-    if: ${{ needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -290,6 +290,11 @@ jobs:
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
+          CODE: ${{ needs.changes.outputs.code }}
+          FRONTEND: ${{ needs.changes.outputs.frontend }}
+          UI: ${{ needs.changes.outputs.ui }}
+          DEPS: ${{ needs.changes.outputs.deps }}
+          CI: ${{ needs.changes.outputs.ci }}
         with:
           script: |
             const publishGateSummary = require('./.github/scripts/publish-gate-summary.cjs');
@@ -312,6 +317,11 @@ jobs:
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
+          CODE: ${{ needs.changes.outputs.code }}
+          FRONTEND: ${{ needs.changes.outputs.frontend }}
+          UI: ${{ needs.changes.outputs.ui }}
+          DEPS: ${{ needs.changes.outputs.deps }}
+          CI: ${{ needs.changes.outputs.ci }}
         run: |
           set -euo pipefail
 
@@ -321,32 +331,42 @@ jobs:
           fi
 
           failed=0
-          for entry in \
-            "changes:${CHANGES}" \
-            "title:${TITLE}" \
-            "workflow-lint:${WORKFLOW_LINT}" \
-            "preflight:${PREFLIGHT}" \
-            "static:${STATIC}" \
-            "unit:${UNIT}" \
-            "build:${BUILD}" \
-            "a11y:${A11Y}" \
-            "react-doctor:${REACT_DOCTOR}" \
-            "ui-package:${UI_PACKAGE}" \
-            "catalogue:${CATALOGUE}" \
-            "security:${SECURITY}"; do
-            name="${entry%%:*}"
-            result="${entry#*:}"
-            echo "${name}: ${result}"
-            case "${result}" in
-              success|skipped) ;;
-              *) echo "::error::Required check '${name}' did not pass."; failed=1 ;;
-            esac
-          done
+
+          require_check() {
+            name="$1"
+            result="$2"
+            required="$3"
+            echo "${name}: ${result} (required=${required})"
+            if [ "${required}" = "true" ]; then
+              if [ "${result}" != "success" ]; then
+                echo "::error::Required check '${name}' must succeed; got '${result}'."
+                failed=1
+              fi
+            else
+              case "${result}" in
+                success|skipped) ;;
+                *) echo "::error::Optional check '${name}' failed unexpectedly: ${result}."; failed=1 ;;
+              esac
+            fi
+          }
+
+          require_check "changes" "${CHANGES}" "true"
+          require_check "title" "${TITLE}" "true"
+          require_check "preflight" "${PREFLIGHT}" "true"
+          require_check "workflow-lint" "${WORKFLOW_LINT}" "$([ "${CI}" = "true" ] || [ "${DEPS}" = "true" ] && echo true || echo false)"
+          require_check "static" "${STATIC}" "true"
+          require_check "unit" "${UNIT}" "$([ "${CODE}" = "true" ] || [ "${DEPS}" = "true" ] && echo true || echo false)"
+          require_check "build" "${BUILD}" "$([ "${CODE}" = "true" ] || [ "${DEPS}" = "true" ] && echo true || echo false)"
+          require_check "a11y" "${A11Y}" "${FRONTEND}"
+          require_check "react-doctor" "${REACT_DOCTOR}" "${FRONTEND}"
+          require_check "ui-package" "${UI_PACKAGE}" "${FRONTEND}"
+          require_check "catalogue" "${CATALOGUE}" "${UI}"
+          require_check "security" "${SECURITY}" "$([ "${GITHUB_EVENT_NAME}" = "pull_request" ] && echo true || echo false)"
 
           # OSV is intentionally advisory while the existing dependency backlog is remediated.
           echo "osv: ${OSV} (advisory; does not block merges)"
           if [ "${failed}" -ne 0 ]; then
-            echo "::error::Gate Check blocked the merge. See the failed job logs."
+            echo "::error::Gate Check blocked the merge. One or more applicable checks were skipped or failed."
             exit 1
           fi
-          echo "Gate Check passed: every applicable required check succeeded."
+          echo "Gate Check passed: all applicable checks succeeded; only non-applicable checks were skipped."
