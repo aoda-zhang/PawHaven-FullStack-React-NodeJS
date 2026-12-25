@@ -9,7 +9,7 @@
 // Checks:
 //   Colour       raw-hex, raw-color-function, raw-color-declaration, raw-token-definition,
 //                named/hex/function arbitrary values, palette names (including no-shade
-//                and axis variants), var(--color-*) bypasses, JSX inline colour
+//                and axis variants), direct CSS-variable arbitrary values, JSX inline colour
 //   Typography   arbitrary font size/weight/line-height/letter-spacing/family and raw
 //                CSS typography declarations
 //   Radius       raw radius utilities, arbitrary radius, raw border-radius declarations
@@ -168,10 +168,10 @@ const CLASS_PATTERNS = {
     message:
       'colour function in an arbitrary value — use a semantic design token',
   },
-  'var-bypass': {
-    pattern: `\\b${COLOR_UTILITY}-\\[(?:color:)?var\\(--color-`,
+  'css-variable-arbitrary': {
+    pattern: '\\b[\\w-]+-\\[[^\\]]*\\bvar\\(\\s*--[\\w-]+',
     message:
-      'CSS-variable bypass — use the design token utility class directly',
+      'direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility',
   },
   'palette-name': {
     pattern: `\\b${COLOR_UTILITY}-${PALETTE_NAME}(?:-\\d{1,3})?(?![\\w-])`,
