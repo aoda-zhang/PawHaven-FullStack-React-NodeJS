@@ -18,9 +18,9 @@ export const GuideDownloadCard = ({
   const GuideIcon = item.icon;
 
   return (
-    <article className="bg-card border-border shadow-card hover:shadow-modal rounded-card-large flex flex-col gap-4 border p-5 transition-shadow">
-      <div className="flex items-start gap-3">
-        <span className="bg-accent text-accent-foreground rounded-icon flex size-11 shrink-0 items-center justify-center">
+    <article className="bg-card border-border shadow-card hover:shadow-modal rounded-card-large flex h-full flex-col gap-4 border p-5 transition-shadow">
+      <div className="flex flex-1 items-start gap-3">
+        <span className="text-primary rounded-icon flex size-11 shrink-0 items-center justify-center">
           <GuideIcon className="size-5" aria-hidden="true" />
         </span>
         <div>
@@ -33,21 +33,23 @@ export const GuideDownloadCard = ({
         </div>
       </div>
 
-      <FileDownloadButton
-        fileFetchRequest={() => downloadPdf(item.slug)}
-        fileName={item.fileName}
-        onError={() => {
-          showToast({
-            type: 'error',
-            message: t('rescueGuide.download_failed'),
-          });
-        }}
-      >
-        <span className="flex items-center justify-center gap-2">
-          <Download className="size-4" aria-hidden="true" />
-          <span>{t('rescueGuide.download')}</span>
-        </span>
-      </FileDownloadButton>
+      <div className="mt-auto w-full [&>button]:w-full">
+        <FileDownloadButton
+          fileFetchRequest={() => downloadPdf(item.slug)}
+          fileName={item.fileName}
+          onError={() => {
+            showToast({
+              type: 'error',
+              message: t('rescueGuide.download_failed'),
+            });
+          }}
+        >
+          <span className="flex items-center justify-center gap-2">
+            <Download className="size-4" aria-hidden="true" />
+            <span>{t('rescueGuide.download')}</span>
+          </span>
+        </FileDownloadButton>
+      </div>
     </article>
   );
 };
