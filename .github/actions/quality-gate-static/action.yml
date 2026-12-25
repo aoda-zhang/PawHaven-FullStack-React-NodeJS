@@ -33,7 +33,6 @@ runs:
 
     - name: Translation keys and duplicate values
       if: ${{ always() && steps.setup.outcome == 'success' && (inputs.i18n == 'true' || inputs.deps == 'true') }}
-      if: ${{ inputs.i18n == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
         BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -41,13 +40,11 @@ runs:
 
     - name: Design token audit
       if: ${{ always() && steps.setup.outcome == 'success' && (inputs.css == 'true' || inputs.deps == 'true') }}
-      if: ${{ inputs.css == 'true' || inputs.deps == 'true' }}
       shell: bash
       run: pnpm token-check
 
     - name: Restore the ESLint cache
       if: ${{ always() && steps.setup.outcome == 'success' && (inputs.code == 'true' || inputs.deps == 'true') }}
-      if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
@@ -59,7 +56,6 @@ runs:
 
     - name: Lint changed source files
       if: ${{ always() && steps.setup.outcome == 'success' && (inputs.code == 'true' || inputs.deps == 'true') }}
-      if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
         BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -86,7 +82,6 @@ runs:
 
     - name: Typecheck affected workspace packages
       if: ${{ always() && steps.setup.outcome == 'success' && (inputs.code == 'true' || inputs.deps == 'true') }}
-      if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
         BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
