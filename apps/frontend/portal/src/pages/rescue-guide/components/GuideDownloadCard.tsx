@@ -20,7 +20,7 @@ export const GuideDownloadCard = ({
   return (
     <article className="bg-card border-border shadow-card hover:shadow-modal rounded-card-large flex h-full flex-col gap-4 border p-5 transition-shadow">
       <div className="flex flex-1 items-start gap-3">
-        <span className="text-primary rounded-icon flex size-11 shrink-0 items-center justify-center">
+        <span className="text-accent-foreground rounded-icon flex size-11 shrink-0 items-center justify-center">
           <GuideIcon className="size-5" aria-hidden="true" />
         </span>
         <div>
