@@ -170,4 +170,7 @@ jobs:
 
       - name: Critical journeys
         shell: bash
+        env:
+          PAWHAVEN_USER_APP_ENV: dev
+          PAWHAVEN_USER_API_BASE_URL: http://localhost:8080/api
         run: pnpm test:e2e
