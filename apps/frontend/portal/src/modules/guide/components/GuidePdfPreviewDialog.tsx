@@ -1,5 +1,4 @@
-import { Button, Dialog, FileDownloadButton, showToast } from '@pawhaven/ui';
-import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
+import { Dialog, FileDownloadButton, showToast } from '@pawhaven/ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Document, Page, pdfjs } from 'react-pdf';
@@ -24,6 +23,8 @@ interface GuidePdfPreviewDialogProps {
   fileName: string;
 }
 
+type PreviewStatus = 'idle' | 'loading' | 'ready' | 'error';
+
 export const GuidePdfPreviewDialog = ({
   open,
   onOpenChange,
@@ -32,81 +33,55 @@ export const GuidePdfPreviewDialog = ({
   fileName,
 }: GuidePdfPreviewDialogProps) => {
   const { t } = useTranslation();
-  const [container, setContainer] = useState<HTMLDivElement | null>(null);
-  const [pdf, setPdf] = useState<Blob | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [file, setFile] = useState<Blob | null>(null);
+  const [status, setStatus] = useState<PreviewStatus>('idle');
   const [numPages, setNumPages] = useState(0);
-  const [pageNumber, setPageNumber] = useState(1);
-  const [scale, setScale] = useState(1);
-  const [pageWidth, setPageWidth] = useState(800);
 
   useEffect(() => {
     if (!open) {
-      setPdf(null);
+      setFile(null);
       setNumPages(0);
-      setPageNumber(1);
-      setScale(1);
-      setError(false);
+      setStatus('idle');
       return;
     }
 
-    let active = true;
-    setLoading(true);
-    setError(false);
-    setPdf(null);
-    setNumPages(0);
-    setPageNumber(1);
+    let cancelled = false;
 
-    downloadGuidePdf(template)
-      .then((blob) => {
-        if (active) setPdf(blob);
+    setFile(null);
+    setNumPages(0);
+    setStatus('loading');
+
+    void downloadGuidePdf(template)
+      .then((pdf) => {
+        if (!cancelled) {
+          setFile(pdf);
+          setStatus('ready');
+        }
       })
       .catch(() => {
-        if (!active) return;
-        setError(true);
-        showToast({
-          type: 'error',
-          message: t('rescueGuide.preview_failed'),
-        });
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        if (!cancelled) setStatus('error');
       });
 
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [open, template, t]);
-
-  useEffect(() => {
-    if (!open || !container) return;
-
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) {
-        setPageWidth(Math.min(900, Math.max(200, entry.contentRect.width - 32)));
-      }
-    });
-
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [container, open]);
+  }, [open, template]);
 
   const handleLoadError = () => {
-    setError(true);
-    showToast({
-      type: 'error',
-      message: t('rescueGuide.preview_failed'),
-    });
+    setStatus('error');
+    setFile(null);
+    setNumPages(0);
   };
 
   const handleLoadSuccess = ({ numPages: totalPages }: { numPages: number }) => {
     setNumPages(totalPages);
-    setPageNumber(1);
   };
 
-  const changeScale = (amount: number) => {
-    setScale((current) => Math.min(2, Math.max(0.6, current + amount)));
+  const handleDownloadError = () => {
+    showToast({
+      type: 'error',
+      message: t('rescueGuide.download_failed'),
+    });
   };
 
   return (
@@ -115,130 +90,73 @@ export const GuidePdfPreviewDialog = ({
       onOpenChange={onOpenChange}
       title={title}
       closeLabel={t('rescueGuide.preview_close')}
-      contentClassName="!max-w-[min(96vw,var(--size-dialog-preview-max-width))] !h-[min(90vh,var(--size-dialog-preview-max-height))] !overflow-hidden"
+      contentClassName="!flex !h-[min(90vh,var(--size-dialog-preview-max-height))] !max-w-[min(96vw,var(--size-dialog-preview-max-width))] !flex-col !overflow-hidden"
+      bodyClassName="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden space-y-0"
+      childrenClassName="min-h-0 flex-1 overflow-y-auto"
       footer={
-        pdf ? (
+        file ? (
           <FileDownloadButton
-            fileFetchRequest={() => Promise.resolve(pdf)}
+            fileFetchRequest={() => Promise.resolve(file)}
             fileName={fileName}
-            onError={() => {
-              showToast({
-                type: 'error',
-                message: t('rescueGuide.download_failed'),
-              });
-            }}
+            onError={handleDownloadError}
           >
             {t('rescueGuide.download')}
           </FileDownloadButton>
         ) : undefined
       }
     >
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!pdf || pageNumber <= 1}
-              onClick={() => setPageNumber((current) => Math.max(1, current - 1))}
-            >
-              <ChevronLeft className="size-4" aria-hidden="true" />
-              {t('rescueGuide.preview_previous')}
-            </Button>
-            <span className="text-text-secondary min-w-20 text-center text-sm tabular-nums">
-              {numPages > 0 ? `${pageNumber} / ${numPages}` : '—'}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!pdf || pageNumber >= numPages}
-              onClick={() =>
-                setPageNumber((current) => Math.min(numPages, current + 1))
-              }
-            >
-              {t('rescueGuide.preview_next')}
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
+      {status === 'loading' && (
+        <p className="text-text-secondary py-12 text-sm" role="status">
+          {t('rescueGuide.preview_loading')}
+        </p>
+      )}
 
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!pdf || scale <= 0.6}
-              aria-label={t('rescueGuide.preview_zoom_out')}
-              onClick={() => changeScale(-0.2)}
-            >
-              <Minus className="size-4" aria-hidden="true" />
-            </Button>
-            <span className="text-text-secondary min-w-12 text-center text-sm tabular-nums">
-              {Math.round(scale * 100)}%
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!pdf || scale >= 2}
-              aria-label={t('rescueGuide.preview_zoom_in')}
-              onClick={() => changeScale(0.2)}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
+      {status === 'error' && (
+        <p className="text-text-secondary py-12 text-sm" role="alert">
+          {t('rescueGuide.preview_failed')}
+        </p>
+      )}
 
-        <div
-          ref={setContainer}
-          className="bg-muted/40 flex h-[calc(90vh_-_var(--size-dialog-preview-content-offset))] min-h-64 items-start justify-start overflow-auto rounded-panel p-4"
-        >
-          {loading && (
-            <p className="text-text-secondary py-12 text-sm">
-              {t('rescueGuide.preview_loading')}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="text-destructive py-12 text-sm">
-              {t('rescueGuide.preview_failed')}
-            </p>
-          )}
-          {pdf && !error && (
-            <div className="mx-auto">
-              <Document
-                file={pdf}
-                onLoadSuccess={handleLoadSuccess}
-                onLoadError={handleLoadError}
+      {status === 'ready' && file && (
+        <div className="bg-muted/40 flex flex-col items-center gap-4 rounded-panel p-4">
+          <Document
+            file={file}
+            onLoadSuccess={handleLoadSuccess}
+            onLoadError={handleLoadError}
+            loading={
+              <p className="text-text-secondary py-12 text-sm" role="status">
+                {t('rescueGuide.preview_rendering')}
+              </p>
+            }
+            error={
+              <p className="text-destructive py-12 text-sm" role="alert">
+                {t('rescueGuide.preview_failed')}
+              </p>
+            }
+          >
+            {Array.from({ length: numPages }, (_, index) => (
+              <Page
+                key={index + 1}
+                pageNumber={index + 1}
+                width={720}
+                className="max-w-full [&>canvas]:h-auto [&>canvas]:max-w-full"
+                renderAnnotationLayer
+                renderTextLayer
                 loading={
-                  <p className="text-text-secondary py-12 text-sm">
+                  <p className="text-text-secondary py-12 text-sm" role="status">
                     {t('rescueGuide.preview_rendering')}
                   </p>
                 }
                 error={
-                  <p role="alert" className="text-destructive py-12 text-sm">
+                  <p className="text-destructive py-12 text-sm" role="alert">
                     {t('rescueGuide.preview_failed')}
                   </p>
                 }
-              >
-                <Page
-                  pageNumber={pageNumber}
-                  width={pageWidth}
-                  scale={scale}
-                  renderAnnotationLayer
-                  renderTextLayer
-                  loading={
-                    <p className="text-text-secondary py-12 text-sm">
-                      {t('rescueGuide.preview_rendering')}
-                    </p>
-                  }
-                  error={
-                    <p role="alert" className="text-destructive py-12 text-sm">
-                      {t('rescueGuide.preview_failed')}
-                    </p>
-                  }
-                />
-              </Document>
-            </div>
-          )}
+              />
+            ))}
+          </Document>
         </div>
-      </div>
+      )}
     </Dialog>
   );
 };
