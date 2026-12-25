@@ -17,19 +17,40 @@ const CHECK_DEFINITIONS = [
   { name: 'Dependency CVEs (OSV)', env: 'OSV', advisory: true },
 ];
 
+function isCheckRequired(env, environment) {
+  switch (env) {
+    case 'WORKFLOW_LINT':
+      return environment.CI === 'true' || environment.DEPS === 'true';
+    case 'UNIT':
+    case 'BUILD':
+      return environment.CODE === 'true' || environment.DEPS === 'true';
+    case 'A11Y':
+    case 'REACT_DOCTOR':
+    case 'UI_PACKAGE':
+      return environment.FRONTEND === 'true';
+    case 'CATALOGUE':
+      return environment.UI === 'true';
+    case 'OSV':
+      return false;
+    default:
+      return true;
+  }
+}
+
 function readCheckResults(environment = process.env) {
   return CHECK_DEFINITIONS.map(({ name, env, advisory = false }) => ({
     name,
     result: environment[env] || 'unknown',
     blocking: !advisory,
+    required: isCheckRequired(env, environment),
   }));
 }
 
-function formatCheckStatus(result, blocking) {
+function formatCheckStatus(result, blocking, required) {
   if (result === 'success') return '✅ success';
   if (result === 'failure') return blocking ? '❌ failure' : '⚠️ failure (advisory)';
   if (result === 'cancelled') return blocking ? '🚫 cancelled' : '🚫 cancelled (advisory)';
-  if (result === 'skipped') return '⏭️ skipped (not applicable)';
+  if (result === 'skipped') return required ? '❌ skipped (required)' : '⏭️ skipped (not applicable)';
   return `⚠️ ${result || 'unknown'}`;
 }
 
@@ -38,14 +59,14 @@ function renderCheckTable(checks) {
     '| Check | Result |',
     '| --- | --- |',
     ...checks.map(({ name, result, blocking }) =>
-      `| ${name} | ${formatCheckStatus(result, blocking)} |`,
+      `| ${name} | ${formatCheckStatus(result, blocking, required)} |`,
     ),
   ];
 }
 
 function findBlockingFailures(checks) {
   return checks
-    .filter(({ result, blocking }) => blocking && !['success', 'skipped'].includes(result))
+    .filter(({ result, blocking, required }) => blocking && result !== 'success' && !(result === 'skipped' && !required))
     .map(({ name }) => name);
 }
 
