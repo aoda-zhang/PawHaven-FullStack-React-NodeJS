@@ -1,11 +1,15 @@
 import { Button } from '@pawhaven/ui';
 import { BookOpen } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { GuideSlug } from '@pawhaven/shared/types';
 
-import { GuidePdfPreviewDialog } from '@/modules/guide';
+const GuidePdfPreviewDialog = lazy(() =>
+  import('@/modules/guide').then(({ GuidePdfPreviewDialog: Component }) => ({
+    default: Component,
+  })),
+);
 
 interface Guide {
   icon: string;
@@ -73,15 +77,17 @@ export const RelevantGuides = () => {
       </section>
 
       {selectedGuide && (
-        <GuidePdfPreviewDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setSelectedGuide(null);
-          }}
-          template={selectedGuide.pdfSlug}
-          title={t(selectedGuide.titleKey)}
-          fileName={`${selectedGuide.pdfSlug}.pdf`}
-        />
+        <Suspense fallback={null}>
+          <GuidePdfPreviewDialog
+            open
+            onOpenChange={(open) => {
+              if (!open) setSelectedGuide(null);
+            }}
+            template={selectedGuide.pdfSlug}
+            title={t(selectedGuide.titleKey)}
+            fileName={`${selectedGuide.pdfSlug}.pdf`}
+          />
+        </Suspense>
       )}
     </>
   );
