@@ -4,8 +4,7 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { Toast } from '../Toast';
-import { showToast } from '../toastStore';
+import { showToast, Toast } from '../Toast';
 
 const dismissAll = () => {
   screen
