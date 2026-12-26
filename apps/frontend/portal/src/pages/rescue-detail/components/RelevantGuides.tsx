@@ -1,9 +1,8 @@
+import type { GuideSlug } from '@pawhaven/shared/types';
 import { Button } from '@pawhaven/ui';
 import { BookOpen } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import type { GuideSlug } from '@pawhaven/shared/types';
 
 const GuidePdfPreviewDialog = lazy(() =>
   import('@/modules/guide').then(({ GuidePdfPreviewDialog: Component }) => ({
@@ -36,7 +35,7 @@ const GUIDES: Guide[] = [
   },
   {
     icon: '🚗',
-    titleKey: 'rescueDetail.guide_vehicle',
+    titleKey: 'rescueGuide.documents.firstAid.title',
     readTimeKey: 'rescueDetail.guide_vehicle_read',
     pdfSlug: 'firstAid',
     pdfTitleKey: 'rescueGuide.documents.firstAid.title',
