@@ -66,6 +66,21 @@ jobs:
       - name: Lint GitHub Actions workflows
         uses: ./.github/actions/quality-gate-workflow-lint
 
+  security:
+    name: Dependency Review
+    needs: [changes]
+    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Review introduced dependencies
+        uses: ./.github/actions/quality-gate-security
+
   gate-preflight:
     name: Preflight Gate
     needs: [changes, title, workflow-lint, security]
