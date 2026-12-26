@@ -174,6 +174,7 @@ jobs:
         with:
           deps: ${{ needs.changes.outputs.deps }}
 
+  # Hard barrier: downstream checks run only after this gate succeeds.
   gate-build:
     name: Build and Test Gate
     needs: [changes, gate-core, unit, build]
