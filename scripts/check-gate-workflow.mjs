@@ -2,6 +2,7 @@
 /**
  * Validate the staged GitHub Actions gate graph and its failure semantics.
  * Downstream checks may run only after the build/test gate succeeds.
+ * Keep this contract aligned with the staged workflow in main.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
