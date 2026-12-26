@@ -19,7 +19,3 @@ runs:
     - name: Lint workflows
       shell: bash
       run: '"${RUNNER_TEMP}/actionlint" -color'
-
-    - name: Intentional failure for workflow-lint gate verification
-      shell: bash
-      run: exit 1
