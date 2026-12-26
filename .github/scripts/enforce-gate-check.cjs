@@ -35,6 +35,9 @@ const securityRequired = env.GITHUB_EVENT_NAME === 'pull_request';
 
 const checks = [
   ['changes', env.CHANGES, true],
+  ['preflight-gate', env.GATE_PREFLIGHT, true],
+  ['core-gate', env.GATE_CORE, true],
+  ['build-gate', env.GATE_BUILD, true],
   ['title', env.TITLE, titleRequired],
   ['workflow-lint', env.WORKFLOW_LINT, workflowLintRequired],
   ['static', env.STATIC, true],
