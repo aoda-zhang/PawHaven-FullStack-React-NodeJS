@@ -142,3 +142,16 @@ test('reports the actual line for a class in a multiline template literal', () =
   assert.equal(findings.length, 1);
   assert.equal(findings[0].line, 2);
 });
+
+
+test('maps escaped template line continuations to their physical source line', () => {
+  const tick = String.fromCharCode(96);
+  const findings = scanCssVariableClasses([
+    'const classes = ' + tick + 'prefix\\',
+    '  w-[var(--sidebar-width)]',
+    tick + ';',
+    '<div className={classes} />;',
+  ].join('\n'));
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].line, 2);
+});
