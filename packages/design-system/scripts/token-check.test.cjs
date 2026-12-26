@@ -65,3 +65,23 @@ test('does not report a variable used only as display text', () => {
 
   assert.equal(findings.length, 0);
 });
+
+test('follows object properties used through member expressions', () => {
+  const findings = scanCssVariableClasses(`
+    const item = { className: 'w-[var(--sidebar-width)]' };
+    <div className={item.className} />
+  `);
+  assert.equal(findings.length, 1);
+});
+
+test('parses original JSX when a URL precedes the class attribute', () => {
+  const findings = scanCssVariableClasses(
+    '<div>https://example.com/path</div><div className="w-[var(--sidebar-width)]" />',
+  );
+  assert.equal(findings.length, 1);
+});
+
+test('detects Tailwind parenthesized CSS-variable shorthand', () => {
+  const findings = scanCssVariableClasses('<div className="bg-(--my-color)" />');
+  assert.equal(findings.length, 1);
+});
