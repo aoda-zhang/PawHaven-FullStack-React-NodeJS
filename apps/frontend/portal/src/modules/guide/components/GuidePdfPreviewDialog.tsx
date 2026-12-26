@@ -1,10 +1,9 @@
 import { getLocale } from '@pawhaven/frontend-core';
+import type { GuideSlug } from '@pawhaven/shared/types';
 import { Dialog, FileDownloadButton, showToast } from '@pawhaven/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Document, Page, pdfjs } from 'react-pdf';
-
-import type { GuideSlug } from '@pawhaven/shared/types';
 
 import { useGuidePdfPreview } from '../api/guidePdf.queries';
 
@@ -33,11 +32,11 @@ export const GuidePdfPreviewDialog = ({
 }: GuidePdfPreviewDialogProps) => {
   const { t } = useTranslation();
   const locale = getLocale();
-  const { data: file, isPending, isError } = useGuidePdfPreview(
-    template,
-    locale,
-    open,
-  );
+  const {
+    data: file,
+    isPending,
+    isError,
+  } = useGuidePdfPreview(template, locale, open);
   const [failedFile, setFailedFile] = useState<Blob | null>(null);
   const [loadedDocument, setLoadedDocument] = useState<{
     file: Blob;
@@ -70,6 +69,74 @@ export const GuidePdfPreviewDialog = ({
       ? loadedDocument.numPages
       : 0;
 
+  const previewContent = (() => {
+    if ((isError && !file) || hasRenderError) {
+      return (
+        <p className="text-error py-12 text-sm" role="alert">
+          {t('rescueGuide.preview_failed')}
+        </p>
+      );
+    }
+
+    if (isPending) {
+      return (
+        <p className="text-text-secondary py-12 text-sm" role="status">
+          {t('rescueGuide.preview_loading')}
+        </p>
+      );
+    }
+
+    if (!file) return null;
+
+    return (
+      <Document
+        file={file}
+        onLoadSuccess={({ numPages: totalPages }) =>
+          setLoadedDocument({ file, numPages: totalPages })
+        }
+        onLoadError={() => setFailedFile(file)}
+        loading={
+          <p className="text-text-secondary py-12 text-sm" role="status">
+            {t('rescueGuide.preview_rendering')}
+          </p>
+        }
+      >
+        <div className="rounded-panel bg-muted/40 flex w-full min-w-0 flex-col items-center gap-4 p-4">
+          <div ref={pageContainerRef} className="w-full min-w-0">
+            {pageWidth > 0 &&
+              Array.from({ length: numPages }, (_, index) => (
+                <Page
+                  key={index + 1}
+                  pageNumber={index + 1}
+                  width={pageWidth}
+                  className="max-w-full [&>canvas]:h-auto [&>canvas]:max-w-full"
+                  renderAnnotationLayer
+                  renderTextLayer
+                  loading={
+                    <p
+                      className="text-text-secondary py-12 text-sm"
+                      role="status"
+                    >
+                      {t('rescueGuide.preview_rendering')}
+                    </p>
+                  }
+                  error={
+                    <p
+                      className="text-error py-12 text-sm"
+                      role="alert"
+                    >
+                      {t('rescueGuide.preview_failed')}
+                    </p>
+                  }
+                  onRenderError={() => setFailedFile(file)}
+                />
+              ))}
+          </div>
+        </div>
+      </Document>
+    );
+  })();
+
   return (
     <Dialog
       open={open}
@@ -96,58 +163,7 @@ export const GuidePdfPreviewDialog = ({
         )
       }
     >
-      {((isError && !file) || hasRenderError) ? (
-        <p className="text-destructive py-12 text-sm" role="alert">
-          {t('rescueGuide.preview_failed')}
-        </p>
-      ) : isPending ? (
-        <p className="text-text-secondary py-12 text-sm" role="status">
-          {t('rescueGuide.preview_loading')}
-        </p>
-      ) : file ? (
-        <Document
-          file={file}
-          onLoadSuccess={({ numPages: totalPages }) =>
-            setLoadedDocument({ file, numPages: totalPages })
-          }
-          onLoadError={() => setFailedFile(file)}
-          loading={
-            <p className="text-text-secondary py-12 text-sm" role="status">
-              {t('rescueGuide.preview_rendering')}
-            </p>
-          }
-        >
-          <div className="bg-muted/40 flex w-full min-w-0 flex-col items-center gap-4 rounded-panel p-4">
-            <div ref={pageContainerRef} className="w-full min-w-0">
-              {pageWidth > 0 &&
-                Array.from({ length: numPages }, (_, index) => (
-                  <Page
-                    key={index + 1}
-                    pageNumber={index + 1}
-                    width={pageWidth}
-                    className="max-w-full [&>canvas]:h-auto [&>canvas]:max-w-full"
-                    renderAnnotationLayer
-                    renderTextLayer
-                    loading={
-                      <p
-                        className="text-text-secondary py-12 text-sm"
-                        role="status"
-                      >
-                        {t('rescueGuide.preview_rendering')}
-                      </p>
-                    }
-                    error={
-                      <p className="text-destructive py-12 text-sm" role="alert">
-                        {t('rescueGuide.preview_failed')}
-                      </p>
-                    }
-                    onRenderError={() => setFailedFile(file)}
-                  />
-                ))}
-            </div>
-          </div>
-        </Document>
-      ) : null}
+      {previewContent}
     </Dialog>
   );
 };
