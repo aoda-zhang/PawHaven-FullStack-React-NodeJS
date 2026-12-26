@@ -170,7 +170,7 @@ const CLASS_PATTERNS = {
       'colour function in an arbitrary value — use a semantic design token',
   },
   'css-variable-arbitrary': {
-    pattern: '(?:\\b[\\w-]+-)?(?:\\[[^\\]]*var\\(\\s*--[\\w-]+|\\(--[\\w-]+\\))',
+    pattern: '(?:\\b[\\w-]+-)?\\[[^\\]]*var\\(\\s*--[\\w-]+',
     message:
       'direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility',
   },
@@ -222,6 +222,14 @@ const CLASS_PATTERNS = {
     message: '@apply with a raw palette class — apply a semantic token utility',
   },
 };
+
+// Tailwind's parenthesized CSS-variable shorthand is valid in class names,
+// but the same syntax is also ordinary CSS var(--token) in stylesheet values.
+// Keep it out of CSS_RULES and apply it only to JSX className values.
+const CLASS_NAME_CSS_VARIABLE_PATTERN = new RegExp(
+  '(?:\\\\b[\\\\w-]+-)?(?:\\\\[[^\\\\]]*var\\\\(\\\\s*--[\\\\w-]+|\\\\(--[\\\\w-]+\\\\))',
+  'g',
+);
 
 const CSS_RULES = Object.entries(CLASS_PATTERNS).map(([id, rule]) =>
   cssRule(id, new RegExp(rule.pattern), rule.message),
@@ -319,6 +327,24 @@ function collectClassNameValues(file, original) {
         ts.isPropertyAccessExpression(node) &&
         node.name.text === 'className'
       ) {
+        const objectName = ts.isIdentifier(node.expression)
+          ? node.expression.text
+          : null;
+        const objectBinding = objectName ? bindings.get(objectName) : null;
+        if (objectBinding) {
+          const findProperty = (candidate) => {
+            if (
+              ts.isPropertyAssignment(candidate) &&
+              candidate.name.getText(sourceFile).replaceAll(/["']/g, '') ===
+                'className'
+            ) {
+              collectValues(candidate.initializer);
+              return;
+            }
+            ts.forEachChild(candidate, findProperty);
+          };
+          findProperty(objectBinding);
+        }
         for (const property of classNameProperties) {
           if (!visitedProperties.has(property)) {
             visitedProperties.add(property);
