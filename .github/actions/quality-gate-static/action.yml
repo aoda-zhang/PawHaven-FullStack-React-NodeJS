@@ -13,8 +13,8 @@ inputs:
     description: Changed-area flag for i18n
     required: false
     default: 'false'
-  css:
-    description: Changed-area flag for css
+  tokens:
+    description: Changed-area flag for files scanned by token-check
     required: false
     default: 'false'
 runs:
@@ -37,7 +37,7 @@ runs:
       run: pnpm check:i18n -- --base "${BASE:-HEAD~1}"
 
     - name: Design token audit
-      if: ${{ inputs.css == 'true' || inputs.deps == 'true' }}
+      if: ${{ inputs.tokens == 'true' || inputs.deps == 'true' }}
       shell: bash
       run: pnpm token-check
 
