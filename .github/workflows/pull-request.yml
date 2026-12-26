@@ -66,10 +66,31 @@ jobs:
       - name: Lint GitHub Actions workflows
         uses: ./.github/actions/quality-gate-workflow-lint
 
+  gate-preflight:
+    name: Preflight Gate
+    needs: [changes, title, workflow-lint, security]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Evaluate preflight checks
+        env:
+          PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
+          EVENT_NAME: ${{ github.event_name }}
+          CHANGES: ${{ needs.changes.result }}
+          TITLE: ${{ needs.title.result }}
+          WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
+          SECURITY: ${{ needs.security.result }}
+          CI: ${{ needs.changes.outputs.ci }}
+          DEPS: ${{ needs.changes.outputs.deps }}
+        run: node .github/scripts/evaluate-gate-stage.cjs preflight
+
   static:
     name: Static Analysis
-    needs: [changes]
-    if: ${{ always() && needs.changes.result == 'success' }}
+    needs: [changes, gate-preflight]
+    if: ${{ always() && needs.gate-preflight.result == 'success' && needs.changes.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -87,10 +108,24 @@ jobs:
           i18n: ${{ needs.changes.outputs.i18n }}
           tokens: ${{ needs.changes.outputs.tokens }}
 
+  gate-core:
+    name: Core Quality Gate
+    needs: [static]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Evaluate core quality
+        env:
+          STATIC: ${{ needs.static.result }}
+        run: node .github/scripts/evaluate-gate-stage.cjs core
+
   unit:
     name: Unit Tests
-    needs: [changes]
-    if: ${{ always() && needs.changes.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    needs: [changes, gate-core]
+    if: ${{ always() && needs.gate-core.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -107,8 +142,8 @@ jobs:
 
   build:
     name: Workspace Build
-    needs: [changes]
-    if: ${{ always() && needs.changes.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    needs: [changes, gate-core]
+    if: ${{ always() && needs.gate-core.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -123,10 +158,27 @@ jobs:
         with:
           deps: ${{ needs.changes.outputs.deps }}
 
+  gate-build:
+    name: Build and Test Gate
+    needs: [changes, unit, build]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Evaluate build and test results
+        env:
+          CODE: ${{ needs.changes.outputs.code }}
+          DEPS: ${{ needs.changes.outputs.deps }}
+          UNIT: ${{ needs.unit.result }}
+          BUILD: ${{ needs.build.result }}
+        run: node .github/scripts/evaluate-gate-stage.cjs build
+
   a11y:
     name: Accessibility
-    needs: [changes]
-    if: ${{ always() && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -139,8 +191,8 @@ jobs:
 
   react-doctor:
     name: React Doctor
-    needs: [changes]
-    if: ${{ always() && needs.changes.result == 'success' && (needs.changes.outputs.react == 'true' || needs.changes.outputs.deps == 'true') }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.react == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -153,8 +205,8 @@ jobs:
 
   ui-package:
     name: UI Package Contract
-    needs: [changes]
-    if: ${{ always() && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -167,8 +219,8 @@ jobs:
 
   catalogue:
     name: Component Catalogue
-    needs: [changes]
-    if: ${{ always() && needs.changes.result == 'success' && needs.changes.outputs.ui == 'true' }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.ui == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -178,21 +230,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Verify Storybook catalogue and story accessibility
         uses: ./.github/actions/quality-gate-catalogue
-
-  security:
-    name: Dependency Review
-    needs: [changes]
-    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Review introduced dependencies
-        uses: ./.github/actions/quality-gate-security
 
   osv:
     name: Dependency CVEs (OSV)
@@ -214,14 +251,17 @@ jobs:
       - changes
       - title
       - workflow-lint
+      - security
+      - gate-preflight
       - static
+      - gate-core
       - unit
       - build
+      - gate-build
       - a11y
       - react-doctor
       - ui-package
       - catalogue
-      - security
       - osv
     if: ${{ always() }}
     runs-on: ubuntu-latest
