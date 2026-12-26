@@ -85,7 +85,7 @@ export const FormTextArea = ({
               style={style}
               className={cn(
                 'border-border bg-background focus:border-primary text-text rounded-input-large w-full border px-3 py-2 text-sm transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-                'max-h-(--form-textarea-max-height) min-h-(--form-textarea-min-height)',
+                'resize-y',
               )}
             />
             {isInvalid && (
