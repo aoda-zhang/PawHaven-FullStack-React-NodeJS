@@ -273,8 +273,6 @@ function collectClassNameValues(file, original) {
   );
   const bindings = new Map();
   const attributes = [];
-  const classNameProperties = [];
-
   const collectBindings = (node) => {
     if (
       ts.isVariableDeclaration(node) &&
@@ -286,18 +284,6 @@ function collectClassNameValues(file, original) {
     ts.forEachChild(node, collectBindings);
   };
   collectBindings(sourceFile);
-
-  const collectClassNameProperties = (node) => {
-    if (
-      ts.isPropertyAssignment(node) &&
-      ts.isIdentifier(node.name) &&
-      node.name.text === 'className'
-    ) {
-      classNameProperties.push(node.initializer);
-    }
-    ts.forEachChild(node, collectClassNameProperties);
-  };
-  collectClassNameProperties(sourceFile);
 
   const collectAttributes = (node) => {
     if (
@@ -319,7 +305,6 @@ function collectClassNameValues(file, original) {
     if (!expression) continue;
 
     const visitedBindings = new Set();
-    const visitedProperties = new Set();
     const collectValues = (node) => {
       if (
         ts.isPropertyAccessExpression(node) &&
@@ -342,12 +327,6 @@ function collectClassNameValues(file, original) {
             ts.forEachChild(candidate, findProperty);
           };
           findProperty(objectBinding);
-        }
-        for (const property of classNameProperties) {
-          if (!visitedProperties.has(property)) {
-            visitedProperties.add(property);
-            collectValues(property);
-          }
         }
       }
       if (ts.isIdentifier(node)) {
