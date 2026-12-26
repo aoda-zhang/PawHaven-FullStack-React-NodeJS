@@ -80,6 +80,7 @@ runs:
             - 'packages/frontend-core/**'
           # Keep this filter aligned with token-check.cjs CSS_DIRS and SOURCE_SCOPES.
           tokens:
+            - 'packages/design-system/scripts/**'
             - 'packages/design-system/**/*.css'
             - 'packages/ui/**/*.css'
             - 'packages/frontend-core/**/*.css'
