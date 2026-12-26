@@ -8,6 +8,10 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Intentional failure for staged-gate verification
+      shell: bash
+      run: exit 1
+
     - name: Set up the workspace
       uses: ./.github/actions/setup
 
