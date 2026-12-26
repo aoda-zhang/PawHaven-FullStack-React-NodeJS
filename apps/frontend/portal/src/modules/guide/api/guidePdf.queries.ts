@@ -1,6 +1,5 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
-
 import type { GuideSlug } from '@pawhaven/shared/types';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { downloadGuidePdf } from './guidePdf.api';
 import { guidePdfQueryKeys } from './guidePdf.queryKeys';
