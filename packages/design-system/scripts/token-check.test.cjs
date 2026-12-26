@@ -85,3 +85,60 @@ test('detects Tailwind parenthesized CSS-variable shorthand', () => {
   const findings = scanCssVariableClasses('<div className="bg-(--my-color)" />');
   assert.equal(findings.length, 1);
 });
+
+
+test('resolves same-named class variables in their own lexical scopes', () => {
+  const findings = scanCssVariableClasses([
+    'function First() {',
+    "  const classes = 'text-[var(--color-primary)]';",
+    '  return <div className={classes} />;',
+    '}',
+    'function Second() {',
+    "  const classes = 'w-full';",
+    '  return <div className={classes} />;',
+    '}',
+  ].join('\n'));
+  assert.equal(findings.length, 1);
+});
+
+test('does not recurse forever through a self-referencing className property', () => {
+  const findings = scanCssVariableClasses([
+    'const styles = {',
+    '  className: (compact: boolean) =>',
+    "    compact ? 'w-full' : styles.className(true),",
+    '};',
+    '<div className={styles.className(false)} />;',
+  ].join('\n'));
+  assert.equal(findings.length, 0);
+});
+
+test('resolves the selected object direct className property, not a nested one', () => {
+  const findings = scanCssVariableClasses([
+    'const item = {',
+    "  nested: { className: 'w-full' },",
+    "  className: 'text-[var(--color-primary)]',",
+    '};',
+    '<div className={item.className} />;',
+  ].join('\n'));
+  assert.equal(findings.length, 1);
+});
+
+test('does not treat a conditional predicate as a class value', () => {
+  const findings = scanCssVariableClasses([
+    "const label = 'w-[var(--sidebar-width)]';",
+    "<div className={label ? 'w-full' : 'w-auto'} />;",
+  ].join('\n'));
+  assert.equal(findings.length, 0);
+});
+
+test('reports the actual line for a class in a multiline template literal', () => {
+  const tick = String.fromCharCode(96);
+  const findings = scanCssVariableClasses([
+    'const classes = ' + tick,
+    '  w-[var(--sidebar-width)]',
+    tick + ';',
+    '<div className={classes} />;',
+  ].join('\n'));
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].line, 2);
+});
