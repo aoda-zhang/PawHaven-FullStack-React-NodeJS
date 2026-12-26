@@ -79,6 +79,8 @@ vi.mock('react-pdf', async () => {
   };
 });
 
+let resizeCallback: ResizeObserverCallback | undefined;
+
 class ResizeObserverMock {
   private callback: ResizeObserverCallback;
 
@@ -99,12 +101,16 @@ class ResizeObserverMock {
     );
   };
 
-  disconnect = () => undefined;
+  disconnect() {
+    this.callback = () => undefined;
+    resizeCallback = undefined;
+  }
 
-  unobserve = () => undefined;
+  unobserve() {
+    this.callback = () => undefined;
+    resizeCallback = undefined;
+  }
 }
-
-let resizeCallback: ResizeObserverCallback | undefined;
 
 describe('GuidePdfPreviewDialog', () => {
   beforeEach(() => {
