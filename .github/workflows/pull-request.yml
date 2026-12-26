@@ -65,26 +65,6 @@ jobs:
       - name: Lint GitHub Actions workflows
         uses: ./.github/actions/quality-gate-workflow-lint
 
-  preflight:
-    name: Preflight
-    needs: [changes, workflow-lint]
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Require preflight checks to pass
-        env:
-          CHANGES_RESULT: ${{ needs.changes.result }}
-          WORKFLOW_LINT_RESULT: ${{ needs.workflow-lint.result }}
-          PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
-          CI: ${{ needs.changes.outputs.ci }}
-          DEPS: ${{ needs.changes.outputs.deps }}
-        run: node .github/scripts/validate-gate-preflight.cjs
-
   static:
     name: Static Analysis
     needs: [changes]
@@ -233,7 +213,6 @@ jobs:
       - changes
       - title
       - workflow-lint
-      - preflight
       - static
       - unit
       - build
@@ -263,7 +242,6 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           TITLE: ${{ needs.title.result }}
           WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
-          PREFLIGHT: ${{ needs.preflight.result }}
           STATIC: ${{ needs.static.result }}
           UNIT: ${{ needs.unit.result }}
           BUILD: ${{ needs.build.result }}
@@ -289,7 +267,6 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           TITLE: ${{ needs.title.result }}
           WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
-          PREFLIGHT: ${{ needs.preflight.result }}
           STATIC: ${{ needs.static.result }}
           UNIT: ${{ needs.unit.result }}
           BUILD: ${{ needs.build.result }}
