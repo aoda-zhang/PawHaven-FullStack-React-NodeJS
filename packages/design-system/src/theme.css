@@ -82,7 +82,6 @@
   /* ═══ Semantic Sizing ══════════════════════════════════ */
   --size-dialog-preview-max-width: 75rem;
   --size-dialog-preview-max-height: 56.25rem;
-  --size-dialog-preview-content-offset: 15rem;
 
   /* ═══ Spacing Aliases ═════════════════════════════════ */
   --spacing-gutter: var(--spacing-5);
