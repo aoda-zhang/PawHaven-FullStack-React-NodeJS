@@ -163,7 +163,7 @@ test('does not resolve an outer class variable through a shadowing function para
     'function Card({ label }) {',
     '  return <div className={label} />;',
     '}',
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(findings.length, 0);
 });
 
@@ -173,7 +173,7 @@ test('resolves module-level class constants declared after the component', () =>
     '  return <div className={classes} />;',
     '}',
     "const classes = 'w-[var(--sidebar-width)]';",
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(findings.length, 1);
 });
 
@@ -182,7 +182,7 @@ test('resolves className values supplied through object spreads', () => {
     "const base = { className: 'text-[var(--color-primary)]' };",
     'const item = { ...base };',
     '<div className={item.className} />;',
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(findings.length, 1);
 });
 
@@ -191,7 +191,7 @@ test('respects a later explicit className override after an object spread', () =
     "const base = { className: 'text-[var(--color-primary)]' };",
     "const item = { ...base, className: 'w-full' };",
     '<div className={item.className} />;',
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(findings.length, 0);
 });
 
@@ -200,6 +200,6 @@ test('respects a later spread override of an earlier className property', () => 
     "const base = { className: 'w-full' };",
     "const item = { className: 'text-[var(--color-primary)]', ...base };",
     '<div className={item.className} />;',
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(findings.length, 0);
 });
