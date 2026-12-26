@@ -26,6 +26,7 @@ jobs:
       code: ${{ steps.classify.outputs.code }}
       backend: ${{ steps.classify.outputs.backend }}
       frontend: ${{ steps.classify.outputs.frontend }}
+      react: ${{ steps.classify.outputs.react }}
       ui: ${{ steps.classify.outputs.ui }}
       i18n: ${{ steps.classify.outputs.i18n }}
       tokens: ${{ steps.classify.outputs.tokens }}
@@ -139,7 +140,7 @@ jobs:
   react-doctor:
     name: React Doctor
     needs: [changes]
-    if: ${{ always() && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
+    if: ${{ always() && needs.changes.result == 'success' && (needs.changes.outputs.react == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
