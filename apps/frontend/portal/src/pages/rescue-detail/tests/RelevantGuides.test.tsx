@@ -77,8 +77,6 @@ describe('RelevantGuides', () => {
 
     const preview = await screen.findByTestId('guide-preview');
     expect(preview).toHaveAttribute('data-template', 'firstAid');
-    expect(
-      screen.getByText('rescueGuide.documents.firstAid.title'),
-    ).toBeInTheDocument();
+    expect(preview).toHaveTextContent('rescueGuide.documents.firstAid.title');
   });
 });
