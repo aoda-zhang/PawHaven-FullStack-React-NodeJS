@@ -3,9 +3,8 @@ import { Download, Eye } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { downloadGuidePdf } from '@/modules/guide/api/guidePdf.api';
-
 import type { RescueGuideDownloadItem } from '../types';
+import { downloadGuidePdf } from '@/modules/guide/api/guidePdf.api';
 
 const GuidePdfPreviewDialog = lazy(() =>
   import('@/modules/guide').then(({ GuidePdfPreviewDialog: Component }) => ({
