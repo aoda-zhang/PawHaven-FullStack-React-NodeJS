@@ -16,4 +16,7 @@ export const downloadGuidePdf = (
         { template },
         { signal },
       )
-    : apiClient.postBlob<{ template: GuideSlug }>('/core/guide/pdf', { template });
+    : apiClient.postBlob<{ template: GuideSlug }>(
+        '/core/guide/pdf',
+        { template },
+      );
