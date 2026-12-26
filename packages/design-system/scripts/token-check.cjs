@@ -169,7 +169,7 @@ const CLASS_PATTERNS = {
       'colour function in an arbitrary value — use a semantic design token',
   },
   'css-variable-arbitrary': {
-    pattern: '\\b[\\w-]+-\\[[^\\]]*\\bvar\\(\\s*--[\\w-]+',
+    pattern: '\\b[\\w-]+-\\[[^\\]]*var\\(\\s*--[\\w-]+',
     message:
       'direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility',
   },
@@ -233,7 +233,7 @@ const SOURCE_RULES = [
     'raw hex colour — read the colour from a design token',
   ),
   ...Object.entries(CLASS_PATTERNS)
-    .filter(([id]) => id !== 'apply-palette')
+    .filter(([id]) => id !== 'apply-palette' && id !== 'css-variable-arbitrary')
     .map(([id, rule]) => sourceRule(id, rule.pattern, rule.message)),
   sourceRule(
     'inline-attribute-color',
@@ -245,6 +245,16 @@ const SOURCE_RULES = [
 // Inline styles are only the `style={{ ... }}` attribute: an object field that
 // happens to be called `color` elsewhere is data, not a style.
 const STYLE_ATTRIBUTE = /style\s*=\s*\{\s*\{([\s\S]*?)\}\s*\}/g;
+
+// CSS-variable arbitrary values are checked only inside JSX className
+// attributes. Other attributes and ordinary text may legitimately contain
+// strings such as \`var(--token)\` that are not Tailwind classes.
+const CLASS_NAME_ATTRIBUTE =
+  /\bclassName\s*=\s*(?:"([^"]*)"|'([^']*)'|\{((?:[^{}]|\{[^{}]*\})*)\})/g;
+const CSS_VARIABLE_CLASS_VALUE = new RegExp(
+  CLASS_PATTERNS['css-variable-arbitrary'].pattern,
+  'g',
+);
 
 const STYLE_COLOR_PROPERTY = new RegExp(
   `\\b(?:color|background|backgroundColor|borderColor|borderTopColor|borderRightColor|borderBottomColor|borderLeftColor|outlineColor|textDecorationColor|caretColor|accentColor|fill|stroke|stopColor|floodColor|lightingColor|boxShadow|textShadow)\\s*:\\s*['"\`]\\s*(?:#[0-9a-fA-F]{3,8}\\b|${COLOR_FUNCTION}\\(|(?:${ARBITRARY_NAMED_COLORS.join('|')})\\b)`,
@@ -597,6 +607,23 @@ function scanSource(file, original) {
       }
     }
   });
+
+  for (const attribute of code.matchAll(CLASS_NAME_ATTRIBUTE)) {
+    const value = attribute[1] ?? attribute[2] ?? attribute[3] ?? '';
+    const valueOffset = attribute.index + attribute[0].indexOf(value);
+    CSS_VARIABLE_CLASS_VALUE.lastIndex = 0;
+
+    for (const match of value.matchAll(CSS_VARIABLE_CLASS_VALUE)) {
+      findings.push(
+        toFinding(
+          file,
+          lineOf(code, valueOffset + match.index),
+          'css-variable-arbitrary',
+          \`direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility (\${match[0]})\`,
+        ),
+      );
+    }
+  }
 
   for (const block of code.matchAll(STYLE_ATTRIBUTE)) {
     const body = block[1];
