@@ -1,5 +1,6 @@
+import { getLocale } from '@pawhaven/frontend-core';
 import { Dialog, FileDownloadButton, showToast } from '@pawhaven/ui';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Document, Page, pdfjs } from 'react-pdf';
 
@@ -31,15 +32,37 @@ export const GuidePdfPreviewDialog = ({
   fileName,
 }: GuidePdfPreviewDialogProps) => {
   const { t } = useTranslation();
-  const { data: file, isPending, isError } = useGuidePdfPreview(template, open);
+  const locale = getLocale();
+  const { data: file, isPending, isError } = useGuidePdfPreview(template, locale, open);
   const [failedFile, setFailedFile] = useState<Blob | null>(null);
   const [loadedDocument, setLoadedDocument] = useState<{
     file: Blob;
     numPages: number;
   } | null>(null);
+  const [pageContainer, setPageContainer] = useState<HTMLDivElement | null>(null);
+  const [pageWidth, setPageWidth] = useState(0);
+
+  const pageContainerRef = useCallback((element: HTMLDivElement | null) => {
+    setPageContainer(element);
+  }, []);
+
+  useEffect(() => {
+    if (!pageContainer) return undefined;
+
+    const observer = new ResizeObserver((entries) => {
+      const [entry] = entries;
+      if (entry) setPageWidth(Math.floor(entry.contentRect.width));
+    });
+
+    observer.observe(pageContainer);
+    return () => observer.disconnect();
+  }, [pageContainer]);
 
   const hasRenderError = file !== undefined && failedFile === file;
-  const numPages = loadedDocument?.file === file ? loadedDocument.numPages : 0;
+  const numPages =
+    loadedDocument !== null && loadedDocument.file === file
+      ? loadedDocument.numPages
+      : 0;
 
   return (
     <Dialog
@@ -88,18 +111,31 @@ export const GuidePdfPreviewDialog = ({
             </p>
           }
         >
-          <div className="bg-muted/40 flex flex-col items-center gap-4 rounded-panel p-4">
-            {Array.from({ length: numPages }, (_, index) => (
-              <Page
-                key={index + 1}
-                pageNumber={index + 1}
-                width={720}
-                className="max-w-full [&>canvas]:h-auto [&>canvas]:max-w-full"
-                renderAnnotationLayer
-                renderTextLayer
-                onRenderError={() => setFailedFile(file)}
-              />
-            ))}
+          <div className="bg-muted/40 flex w-full min-w-0 flex-col items-center gap-4 rounded-panel p-4">
+            <div ref={pageContainerRef} className="w-full min-w-0">
+              {pageWidth > 0 &&
+                Array.from({ length: numPages }, (_, index) => (
+                  <Page
+                    key={index + 1}
+                    pageNumber={index + 1}
+                    width={pageWidth}
+                    className="max-w-full [&>canvas]:h-auto [&>canvas]:max-w-full"
+                    renderAnnotationLayer
+                    renderTextLayer
+                    loading={
+                      <p className="text-text-secondary py-12 text-sm" role="status">
+                        {t('rescueGuide.preview_rendering')}
+                      </p>
+                    }
+                    error={
+                      <p className="text-destructive py-12 text-sm" role="alert">
+                        {t('rescueGuide.preview_failed')}
+                      </p>
+                    }
+                    onRenderError={() => setFailedFile(file)}
+                  />
+                ))}
+            </div>
           </div>
         </Document>
       ) : null}

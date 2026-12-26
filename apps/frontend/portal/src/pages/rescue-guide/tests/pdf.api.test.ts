@@ -37,6 +37,19 @@ describe('pdf api', () => {
     expect(result).toBe(blob);
   });
 
+  it('passes query cancellation through to the binary request', async () => {
+    const controller = new AbortController();
+    mockedPostBlob.mockResolvedValue(new Blob(['pdf']));
+
+    await downloadGuidePdf('firstAid', controller.signal);
+
+    expect(mockedPostBlob).toHaveBeenCalledWith(
+      downloadEndpoint,
+      { template: 'firstAid' },
+      { signal: controller.signal },
+    );
+  });
+
   it('no longer sends the locale in the body, since it travels as a header', async () => {
     mockedPostBlob.mockResolvedValue(new Blob(['pdf']));
 

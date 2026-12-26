@@ -47,7 +47,7 @@ export const Dialog = ({
         <DialogPrimitive.Overlay className="bg-foreground/50 fixed inset-0 z-50" />
         <DialogPrimitive.Content
           className={cn(
-            'rounded-dialog border-border bg-card text-foreground shadow-modal fixed inset-3 z-50 m-auto h-fit w-auto max-h-full max-w-96 overflow-y-auto border p-0',
+            'rounded-dialog border-border bg-card text-foreground shadow-modal fixed inset-3 z-50 m-auto h-fit max-h-full w-auto max-w-96 overflow-y-auto border p-0',
             contentClassName,
           )}
           onCloseAutoFocus={() => {
@@ -55,7 +55,7 @@ export const Dialog = ({
             if (opener?.isConnected) opener.focus({ preventScroll: true });
           }}
         >
-          <div className={cn("space-y-5 p-5", bodyClassName)}>
+          <div className={cn('space-y-5 p-5', bodyClassName)}>
             <header className="flex items-start justify-between gap-4">
               <div className="min-w-0 space-y-2">
                 <DialogPrimitive.Title className="text-lg font-semibold">
