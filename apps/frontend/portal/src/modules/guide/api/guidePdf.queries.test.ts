@@ -47,6 +47,12 @@ describe('guide PDF preview queries', () => {
     ]);
   });
 
+  it('keeps different locales in separate preview cache entries', () => {
+    expect(guidePdfQueryKeys.preview('firstAid', 'en-US')).not.toEqual(
+      guidePdfQueryKeys.preview('firstAid', 'de-DE'),
+    );
+  });
+
   it('sets the preview cache lifetime to zero', () => {
     const options = guidePdfPreviewQueryOptions('firstAid', 'en-US');
 
