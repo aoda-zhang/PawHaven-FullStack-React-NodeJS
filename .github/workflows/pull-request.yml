@@ -134,6 +134,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Evaluate core quality
         env:
+          PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
           STATIC: ${{ needs.static.result }}
         run: node .github/scripts/evaluate-gate-stage.cjs core
 
@@ -175,7 +176,7 @@ jobs:
 
   gate-build:
     name: Build and Test Gate
-    needs: [changes, unit, build]
+    needs: [changes, gate-core, unit, build]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -184,6 +185,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Evaluate build and test results
         env:
+          PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
           CORE_GATE: ${{ needs.gate-core.result }}
           CODE: ${{ needs.changes.outputs.code }}
           DEPS: ${{ needs.changes.outputs.deps }}
