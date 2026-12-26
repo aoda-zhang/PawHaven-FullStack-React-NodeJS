@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { downloadGuidePdf } from '@/modules/guide/api/guidePdf.api';
-
 import { apiClient } from '@/shared/utils/apiClient';
 
 vi.mock('@/shared/utils/apiClient', () => ({
