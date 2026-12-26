@@ -170,7 +170,7 @@ const CLASS_PATTERNS = {
       'colour function in an arbitrary value — use a semantic design token',
   },
   'css-variable-arbitrary': {
-    pattern: '(?:\\b[\\w-]+-)?\\[[^\\]]*var\\(\\s*--[\\w-]+',
+    pattern: '(?:\\b[\\w-]+-)?(?:\\[[^\\]]*var\\(\\s*--[\\w-]+|\\(--[\\w-]+\\))',
     message:
       'direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility',
   },
@@ -250,7 +250,7 @@ const STYLE_ATTRIBUTE = /style\s*=\s*\{\s*\{([\s\S]*?)\}\s*\}/g;
 // Resolve string literals used by JSX className expressions, including
 // nested helper calls and local class-list variables. Parsing JSX avoids the
 // brace/quote limitations of a regular-expression attribute matcher.
-function collectClassNameValues(file, code) {
+function collectClassNameValues(file, original) {
   const extension = file.slice(file.lastIndexOf('.')).toLowerCase();
   const scriptKind =
     extension === '.tsx'
@@ -267,6 +267,7 @@ function collectClassNameValues(file, code) {
   );
   const bindings = new Map();
   const attributes = [];
+  const classNameProperties = [];
 
   const collectBindings = (node) => {
     if (
@@ -279,6 +280,14 @@ function collectClassNameValues(file, code) {
     ts.forEachChild(node, collectBindings);
   };
   collectBindings(sourceFile);
+
+  const collectClassNameProperties = (node) => {
+    if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === 'className') {
+      classNameProperties.push(node.initializer);
+    }
+    ts.forEachChild(node, collectClassNameProperties);
+  };
+  collectClassNameProperties(sourceFile);
 
   const collectAttributes = (node) => {
     if (
@@ -300,7 +309,16 @@ function collectClassNameValues(file, code) {
     if (!expression) continue;
 
     const visitedBindings = new Set();
+    const visitedProperties = new Set();
     const collectValues = (node) => {
+      if (ts.isPropertyAccessExpression(node) && node.name.text === 'className') {
+        for (const property of classNameProperties) {
+          if (!visitedProperties.has(property)) {
+            visitedProperties.add(property);
+            collectValues(property);
+          }
+        }
+      }
       if (ts.isIdentifier(node)) {
         const binding = bindings.get(node.text);
         if (binding && !visitedBindings.has(node.text)) {
