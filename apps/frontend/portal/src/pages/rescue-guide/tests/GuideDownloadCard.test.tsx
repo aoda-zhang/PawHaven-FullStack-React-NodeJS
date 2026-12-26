@@ -36,12 +36,20 @@ vi.mock('@/modules/guide', () => ({
 vi.mock('@pawhaven/ui', () => ({
   Button: ({
     children,
-    variant,
-    ...props
-  }: ComponentProps<'button'> & { variant?: string }) => {
-    void variant;
-    return <button {...props}>{children}</button>;
-  },
+    className,
+    disabled,
+    onClick,
+    type,
+  }: ComponentProps<'button'> & { variant?: string }) => (
+    <button
+      className={className}
+      disabled={disabled}
+      onClick={onClick}
+      type={type}
+    >
+      {children}
+    </button>
+  ),
   FileDownloadButton: ({
     children,
     fileFetchRequest,
