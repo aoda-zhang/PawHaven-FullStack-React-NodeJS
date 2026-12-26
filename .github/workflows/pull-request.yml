@@ -328,6 +328,9 @@ jobs:
       - name: Enforce required checks
         env:
           CHANGES: ${{ needs.changes.result }}
+          GATE_PREFLIGHT: ${{ needs.gate-preflight.result }}
+          GATE_CORE: ${{ needs.gate-core.result }}
+          GATE_BUILD: ${{ needs.gate-build.result }}
           TITLE: ${{ needs.title.result }}
           WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
           STATIC: ${{ needs.static.result }}
