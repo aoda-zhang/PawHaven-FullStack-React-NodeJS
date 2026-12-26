@@ -121,10 +121,7 @@ export const GuidePdfPreviewDialog = ({
                     </p>
                   }
                   error={
-                    <p
-                      className="text-error py-12 text-sm"
-                      role="alert"
-                    >
+                    <p className="text-error py-12 text-sm" role="alert">
                       {t('rescueGuide.preview_failed')}
                     </p>
                   }
