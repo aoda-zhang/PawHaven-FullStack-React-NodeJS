@@ -306,6 +306,25 @@ function collectClassNameValues(file, original) {
   };
   collectDeclarations(sourceFile);
 
+  const bindingPatternIncludes = (name, identifier) => {
+    if (ts.isIdentifier(name)) return name.text === identifier;
+    if (ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name)) {
+      return name.elements.some(
+        (element) =>
+          !ts.isOmittedExpression(element) &&
+          bindingPatternIncludes(element.name, identifier),
+      );
+    }
+    return false;
+  };
+
+  const isInsideFunction = (node) => {
+    for (let current = node.parent; current; current = current.parent) {
+      if (ts.isFunctionLike(current)) return true;
+    }
+    return false;
+  };
+
   const resolveBinding = (identifier) => {
     for (
       let current = identifier.parent;
@@ -313,12 +332,30 @@ function collectClassNameValues(file, original) {
       current = current.parent
     ) {
       if (!isScope(current) && !ts.isFunctionLike(current)) continue;
+
+      // A parameter shadows declarations in every outer scope, including
+      // module-level constants with the same name.
+      if (
+        ts.isFunctionLike(current) &&
+        current.parameters.some((parameter) =>
+          bindingPatternIncludes(parameter.name, identifier.text),
+        )
+      ) {
+        return null;
+      }
+
       const declarations = declarationsByScope
         .get(current)
         ?.get(identifier.text);
       if (declarations?.length) {
+        const allowDeferredModuleBinding =
+          current === sourceFile && isInsideFunction(identifier);
         const visible = declarations
-          .filter((declaration) => declaration.getStart(sourceFile) <= identifier.getStart(sourceFile))
+          .filter(
+            (declaration) =>
+              allowDeferredModuleBinding ||
+              declaration.getStart(sourceFile) <= identifier.getStart(sourceFile),
+          )
           .at(-1);
         if (visible) return visible;
       }
@@ -429,23 +466,75 @@ function collectClassNameValues(file, original) {
           : null;
 
         if (objectInitializer) {
-          const property = objectInitializer.properties.find((candidate) => {
+          const isClassNameProperty = (property) => {
             if (
-              ts.isPropertyAssignment(candidate) ||
-              ts.isMethodDeclaration(candidate) ||
-              ts.isGetAccessorDeclaration(candidate)
+              ts.isPropertyAssignment(property) ||
+              ts.isMethodDeclaration(property) ||
+              ts.isGetAccessorDeclaration(property)
             ) {
-              const name = candidate.name;
+              const name = property.name;
               return (
-                (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) &&
+                (ts.isIdentifier(name) ||
+                  ts.isStringLiteral(name) ||
+                  ts.isNumericLiteral(name)) &&
                 name.text === 'className'
               );
             }
-            return ts.isShorthandPropertyAssignment(candidate) &&
-              candidate.name.text === 'className';
-          });
+            return (
+              ts.isShorthandPropertyAssignment(property) &&
+              property.name.text === 'className'
+            );
+          };
 
-          if (property && !visitedProperties.has(property)) {
+          // Object spread follows JavaScript's last-write-wins semantics.
+          // Walk backwards so a later explicit property or spread wins.
+          const findClassNameProperty = (object, visitedObjects = new Set()) => {
+            if (visitedObjects.has(object)) return null;
+            visitedObjects.add(object);
+
+            for (let index = object.properties.length - 1; index >= 0; index--) {
+              const candidate = object.properties[index];
+              if (isClassNameProperty(candidate)) {
+                return { property: candidate, owner: object };
+              }
+
+              if (ts.isSpreadAssignment(candidate)) {
+                const spreadExpression = ts.skipParentheses(candidate.expression);
+                let spreadObject = ts.isObjectLiteralExpression(spreadExpression)
+                  ? spreadExpression
+                  : null;
+
+                if (!spreadObject && ts.isIdentifier(spreadExpression)) {
+                  const spreadBinding = resolveBinding(spreadExpression);
+                  const spreadInitializer = spreadBinding?.initializer
+                    ? ts.skipParentheses(spreadBinding.initializer)
+                    : null;
+                  if (spreadInitializer && ts.isObjectLiteralExpression(spreadInitializer)) {
+                    spreadObject = spreadInitializer;
+                  }
+                }
+
+                // An unresolved later spread may override className. Do not
+                // report an earlier value that may not be the effective one.
+                if (!spreadObject) return { unknown: true };
+
+                const spreadProperty = findClassNameProperty(
+                  spreadObject,
+                  visitedObjects,
+                );
+                if (spreadProperty) return spreadProperty;
+              }
+            }
+            return null;
+          };
+
+          const resolvedProperty = findClassNameProperty(objectInitializer);
+          const property = resolvedProperty?.property;
+          if (
+            property &&
+            !resolvedProperty.unknown &&
+            !visitedProperties.has(property)
+          ) {
             visitedProperties.add(property);
             if (ts.isPropertyAssignment(property)) {
               collectValues(property.initializer);
