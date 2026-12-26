@@ -144,8 +144,8 @@ jobs:
 
   a11y:
     name: Accessibility
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.frontend == 'true' }}
+    needs: [changes, preflight]
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -158,8 +158,8 @@ jobs:
 
   react-doctor:
     name: React Doctor
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.frontend == 'true' }}
+    needs: [changes, preflight]
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -172,8 +172,8 @@ jobs:
 
   ui-package:
     name: UI Package Contract
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.frontend == 'true' }}
+    needs: [changes, preflight]
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -186,8 +186,8 @@ jobs:
 
   catalogue:
     name: Component Catalogue
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.ui == 'true' }}
+    needs: [changes, preflight]
+    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.changes.outputs.ui == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -200,8 +200,8 @@ jobs:
 
   security:
     name: Dependency Review
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    needs: [changes, preflight]
+    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.preflight.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -215,8 +215,8 @@ jobs:
 
   osv:
     name: Dependency CVEs (OSV)
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && (github.event_name == 'pull_request' || needs.changes.outputs.deps == 'true') && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    needs: [changes, preflight]
+    if: ${{ always() && (github.event_name == 'pull_request' || needs.changes.outputs.deps == 'true') && needs.changes.result == 'success' && needs.preflight.result == 'success' }}
     permissions:
       actions: read
       contents: read
