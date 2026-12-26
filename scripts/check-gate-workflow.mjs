@@ -73,7 +73,8 @@ function needsEntries(block) {
   if (declaration) return [declaration];
 
   const entries = [];
-  for (const line of lines.slice(index + 1)) {
+  for (let lineIndex = index + 1; lineIndex < lines.length; lineIndex += 1) {
+    const line = lines[lineIndex];
     if (/^    [^ ]/.test(line) || /^  [^ ]/.test(line)) break;
     const item = line.match(/^      -\s*([a-z0-9_-]+)\s*$/);
     if (item) entries.push(item[1]);
@@ -157,10 +158,10 @@ const expectedJobs = {
   },
 };
 
-for (const [name, expected] of Object.entries(expectedJobs)) {
+Object.entries(expectedJobs).forEach(([name, expected]) => {
   const block = jobBlock(name);
   assert(Boolean(block), 'Missing job "' + name + '".');
-  if (!block) continue;
+  if (!block) return;
   assert(
     sameItems(needsEntries(block), expected.needs),
     'Job "' + name + '" has an invalid or incomplete dependency list.',
@@ -169,7 +170,7 @@ for (const [name, expected] of Object.entries(expectedJobs)) {
     expressionLine(block, 'if') === expected.condition,
     'Job "' + name + '" does not have the exact staged-gate condition.',
   );
-}
+});
 
 const gateCheck = jobBlock('gate-check');
 assert(Boolean(gateCheck), 'Missing job "gate-check".');
@@ -334,17 +335,17 @@ const scenarios = [
   ],
 ];
 
-for (const [name, status, expected] of scenarios) {
+scenarios.forEach(([name, status, expected]) => {
   assert(
     buildGatePasses(status) === expected,
     'Build-gate scenario failed: ' + name + '.',
   );
-}
+});
 
 if (errors.length) {
-  for (const error of errors) {
+  errors.forEach((error) => {
     console.error('gate-workflow-check: FAIL — ' + error);
-  }
+  });
   process.exit(1);
 }
 
