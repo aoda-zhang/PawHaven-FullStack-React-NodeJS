@@ -72,7 +72,7 @@ describe('RelevantGuides', () => {
     render(<RelevantGuides />);
 
     fireEvent.click(
-      screen.getByRole('button', { name: /rescueDetail\\.guide_vehicle/ }),
+      screen.getByRole('button', { name: /rescueDetail\.guide_vehicle/ }),
     );
 
     const preview = await screen.findByTestId('guide-preview');
