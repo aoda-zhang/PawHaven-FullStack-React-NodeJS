@@ -10,6 +10,10 @@ packages:
   - '!**/prisma/**/client'
   - '!**/src/prisma/**/client'
 
+# Make the PDF.js worker resolvable by Vite under pnpm's strict node_modules layout.
+publicHoistPattern:
+  - pdfjs-dist
+
 allowBuilds:
   '@google/genai': true
   '@nestjs/core': true

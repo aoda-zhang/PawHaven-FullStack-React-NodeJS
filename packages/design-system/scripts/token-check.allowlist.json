@@ -21,14 +21,6 @@
     "reason": "PDF print line height stays fixed so generated pages paginate predictably."
   },
   {
-    "file": "packages/ui/src/components/dialog/Dialog.tsx",
-    "line": 42,
-    "rule": "arbitrary-calc-length",
-    "count": 2,
-    "issue": 232,
-    "reason": "Dialog viewport gutter is a calc against its own layout width; the width and max-height both need a spacing token."
-  },
-  {
     "file": "apps/frontend/portal/src/pages/auth/AuthLayout.tsx",
     "line": 35,
     "rule": "arbitrary-rem",
@@ -41,19 +33,5 @@
     "rule": "arbitrary-calc-length",
     "issue": 232,
     "reason": "Auth panel max height is a one-off viewport calc; needs a sizing token."
-  },
-  {
-    "file": "apps/frontend/portal/src/pages/home/components/Hero.tsx",
-    "line": 36,
-    "rule": "arbitrary-rem",
-    "issue": 232,
-    "reason": "Hero minimum height is a one-off layout constraint; needs a sizing token."
-  },
-  {
-    "file": "apps/frontend/portal/src/pages/home/components/Hero.tsx",
-    "line": 95,
-    "rule": "arbitrary-rem",
-    "issue": 232,
-    "reason": "Hero image height is a one-off layout constraint; needs a sizing token."
   }
 ]

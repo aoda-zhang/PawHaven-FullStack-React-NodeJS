@@ -8,6 +8,11 @@
    built-ins — use those directly instead of custom utilities.
    ============================================================ */
 
+@utility dialog-preview-size {
+  height: min(90vh, var(--size-dialog-preview-max-height));
+  max-width: min(96vw, var(--size-dialog-preview-max-width));
+}
+
 @utility full-width {
   width: 100vw;
   margin-left: calc(50% - 50vw);

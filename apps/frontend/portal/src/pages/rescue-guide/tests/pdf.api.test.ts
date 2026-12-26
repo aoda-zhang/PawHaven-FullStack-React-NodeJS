@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { downloadPdf } from '../api/pdf.api';
-
+import { downloadGuidePdf } from '@/modules/guide/api/guidePdf.api';
 import { apiClient } from '@/shared/utils/apiClient';
 
 vi.mock('@/shared/utils/apiClient', () => ({
@@ -28,7 +27,7 @@ describe('pdf api', () => {
     const blob = new Blob(['pdf']);
     mockedPostBlob.mockResolvedValue(blob);
 
-    const result = await downloadPdf('rescueGuide');
+    const result = await downloadGuidePdf('rescueGuide');
 
     expect(mockedPostBlob).toHaveBeenCalledTimes(1);
     expect(mockedPostBlob).toHaveBeenCalledWith(downloadEndpoint, {
@@ -37,10 +36,23 @@ describe('pdf api', () => {
     expect(result).toBe(blob);
   });
 
+  it('passes query cancellation through to the binary request', async () => {
+    const controller = new AbortController();
+    mockedPostBlob.mockResolvedValue(new Blob(['pdf']));
+
+    await downloadGuidePdf('firstAid', controller.signal);
+
+    expect(mockedPostBlob).toHaveBeenCalledWith(
+      downloadEndpoint,
+      { template: 'firstAid' },
+      { signal: controller.signal },
+    );
+  });
+
   it('no longer sends the locale in the body, since it travels as a header', async () => {
     mockedPostBlob.mockResolvedValue(new Blob(['pdf']));
 
-    await downloadPdf('firstAid');
+    await downloadGuidePdf('firstAid');
 
     const [, body] = mockedPostBlob.mock.calls[0];
     expect(body).not.toHaveProperty('locale');

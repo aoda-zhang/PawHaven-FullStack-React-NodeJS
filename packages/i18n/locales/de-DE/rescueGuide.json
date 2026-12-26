@@ -22,6 +22,8 @@
         "description": "Wie du ein verletztes Tier sichtest, stabilisierst und transportierst, ohne es zu verschlimmern."
       }
     },
+    "view": "Ansehen",
+    "preview_failed": "Die PDF-Vorschau konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.",
     "download": "PDF herunterladen",
     "download_failed": "Download fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "steps_title": "Fünf Grundlagen vor dem Handeln",
@@ -46,6 +48,9 @@
         "title": "Rettung auf PawHaven teilen",
         "desc": "Teile deine Rettungsgeschichte auf PawHaven, damit mehr Menschen helfen können."
       }
-    ]
+    ],
+    "preview_close": "Vorschau schließen",
+    "preview_loading": "PDF wird geladen…",
+    "preview_rendering": "PDF wird dargestellt…"
   }
 }
