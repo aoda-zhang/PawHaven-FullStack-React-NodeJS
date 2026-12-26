@@ -41,7 +41,9 @@ describe('RelevantGuides', () => {
 
     const preview = await screen.findByTestId('guide-preview');
     expect(preview).toHaveAttribute('data-template', 'injuryResponse');
-    expect(screen.getByText('rescueDetail.guide_injured')).toBeInTheDocument();
+    expect(
+      screen.getByText('rescueGuide.documents.injuryResponse.title'),
+    ).toBeInTheDocument();
     expect(screen.getByText('injuryResponse.pdf')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'close-preview' }));
@@ -50,7 +52,7 @@ describe('RelevantGuides', () => {
     );
   });
 
-  it('opens the selected kitten-care guide rather than reusing another guide', async () => {
+  it('opens the selected kitten-care guide with its catalogue title', async () => {
     render(<RelevantGuides />);
 
     fireEvent.click(
@@ -61,5 +63,22 @@ describe('RelevantGuides', () => {
       'data-template',
       'kittenCare',
     );
+    expect(
+      screen.getByText('rescueGuide.documents.kittenCare.title'),
+    ).toBeInTheDocument();
+  });
+
+  it('uses the catalogue title for the general first-aid PDF shown by the vehicle card', async () => {
+    render(<RelevantGuides />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /rescueDetail\\.guide_vehicle/ }),
+    );
+
+    const preview = await screen.findByTestId('guide-preview');
+    expect(preview).toHaveAttribute('data-template', 'firstAid');
+    expect(
+      screen.getByText('rescueGuide.documents.firstAid.title'),
+    ).toBeInTheDocument();
   });
 });
