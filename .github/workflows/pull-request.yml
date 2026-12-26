@@ -28,7 +28,7 @@ jobs:
       frontend: ${{ steps.classify.outputs.frontend }}
       ui: ${{ steps.classify.outputs.ui }}
       i18n: ${{ steps.classify.outputs.i18n }}
-      css: ${{ steps.classify.outputs.css }}
+      tokens: ${{ steps.classify.outputs.tokens }}
       deps: ${{ steps.classify.outputs.deps }}
       ci: ${{ steps.classify.outputs.ci }}
     steps:
@@ -87,8 +87,8 @@ jobs:
 
   static:
     name: Static Analysis
-    needs: [changes, preflight]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' }}
+    needs: [changes]
+    if: ${{ always() && needs.changes.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -104,12 +104,12 @@ jobs:
           code: ${{ needs.changes.outputs.code }}
           deps: ${{ needs.changes.outputs.deps }}
           i18n: ${{ needs.changes.outputs.i18n }}
-          css: ${{ needs.changes.outputs.css }}
+          tokens: ${{ needs.changes.outputs.tokens }}
 
   unit:
     name: Unit Tests
-    needs: [changes, preflight]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    needs: [changes]
+    if: ${{ always() && needs.changes.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
