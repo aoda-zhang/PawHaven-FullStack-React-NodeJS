@@ -1,10 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 
+import { getLocale } from '@pawhaven/frontend-core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { getLocale } from '@pawhaven/frontend-core';
 
 import { GuidePdfPreviewDialog } from './GuidePdfPreviewDialog';
 
@@ -80,15 +79,15 @@ vi.mock('react-pdf', async () => {
   };
 });
 
-let resizeCallback: ResizeObserverCallback | undefined;
-
 class ResizeObserverMock {
+  private callback: ResizeObserverCallback;
+
   constructor(callback: ResizeObserverCallback) {
-    resizeCallback = callback;
+    this.callback = callback;
   }
 
-  observe(target: Element) {
-    resizeCallback?.(
+  observe = (target: Element) => {
+    this.callback(
       [
         {
           target,
@@ -97,11 +96,14 @@ class ResizeObserverMock {
       ],
       this as unknown as ResizeObserver,
     );
-  }
+  };
 
-  disconnect() {}
-  unobserve() {}
+  disconnect = () => undefined;
+
+  unobserve = () => undefined;
 }
+
+let resizeCallback: ResizeObserverCallback | undefined;
 
 describe('GuidePdfPreviewDialog', () => {
   beforeEach(() => {
