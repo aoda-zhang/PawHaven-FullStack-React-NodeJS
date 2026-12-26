@@ -9,7 +9,7 @@
 // Checks:
 //   Colour       raw-hex, raw-color-function, raw-color-declaration, raw-token-definition,
 //                named/hex/function arbitrary values, palette names (including no-shade
-//                and axis variants), var(--color-*) bypasses, JSX inline colour
+//                and axis variants), direct CSS-variable arbitrary values, JSX inline colour
 //   Typography   arbitrary font size/weight/line-height/letter-spacing/family and raw
 //                CSS typography declarations
 //   Radius       raw radius utilities, arbitrary radius, raw border-radius declarations
@@ -21,6 +21,7 @@
 // Exit 0 = clean, 1 = violation, 2 = input error.
 const { existsSync, readFileSync, readdirSync, statSync } = require('node:fs');
 const { join, relative, resolve, sep } = require('node:path');
+const ts = require('typescript');
 
 const defaultRepoRoot = resolve(__dirname, '..', '..', '..');
 const repoRoot = process.env.TOKEN_CHECK_ROOT
@@ -168,10 +169,10 @@ const CLASS_PATTERNS = {
     message:
       'colour function in an arbitrary value — use a semantic design token',
   },
-  'var-bypass': {
-    pattern: `\\b${COLOR_UTILITY}-\\[(?:color:)?var\\(--color-`,
+  'css-variable-arbitrary': {
+    pattern: '(?:\\b[\\w-]+-)?\\[[^\\]]*var\\(\\s*--[\\w-]+',
     message:
-      'CSS-variable bypass — use the design token utility class directly',
+      'direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility',
   },
   'palette-name': {
     pattern: `\\b${COLOR_UTILITY}-${PALETTE_NAME}(?:-\\d{1,3})?(?![\\w-])`,
@@ -222,6 +223,12 @@ const CLASS_PATTERNS = {
   },
 };
 
+// Tailwind's parenthesized CSS-variable shorthand is valid in class names,
+// but the same syntax is also ordinary CSS var(--token) in stylesheet values.
+// Keep it out of CSS_RULES and apply it only to JSX className values.
+const CLASS_NAME_CSS_VARIABLE_PATTERN =
+  /(?:\b[\w-]+-)?(?:\[[^\]]*var\(\s*--[\w-]+|\(--[\w-]+\))/g;
+
 const CSS_RULES = Object.entries(CLASS_PATTERNS).map(([id, rule]) =>
   cssRule(id, new RegExp(rule.pattern), rule.message),
 );
@@ -233,7 +240,7 @@ const SOURCE_RULES = [
     'raw hex colour — read the colour from a design token',
   ),
   ...Object.entries(CLASS_PATTERNS)
-    .filter(([id]) => id !== 'apply-palette')
+    .filter(([id]) => id !== 'apply-palette' && id !== 'css-variable-arbitrary')
     .map(([id, rule]) => sourceRule(id, rule.pattern, rule.message)),
   sourceRule(
     'inline-attribute-color',
@@ -246,6 +253,331 @@ const SOURCE_RULES = [
 // happens to be called `color` elsewhere is data, not a style.
 const STYLE_ATTRIBUTE = /style\s*=\s*\{\s*\{([\s\S]*?)\}\s*\}/g;
 
+// Resolve string literals used by JSX className expressions, including
+// nested helper calls and local class-list variables. Parsing JSX avoids the
+// brace/quote limitations of a regular-expression attribute matcher.
+function collectClassNameValues(file, original) {
+  const extension = file.slice(file.lastIndexOf('.')).toLowerCase();
+  const scriptKind =
+    extension === '.tsx'
+      ? ts.ScriptKind.TSX
+      : extension === '.jsx' || extension === '.js'
+        ? ts.ScriptKind.JSX
+        : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(
+    file,
+    original,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKind,
+  );
+
+  const isScope = (node) =>
+    ts.isSourceFile(node) ||
+    ts.isBlock(node) ||
+    ts.isModuleBlock(node) ||
+    ts.isCaseBlock(node);
+
+  const declarationsByScope = new Map();
+  const enclosingScope = (node) => {
+    for (let current = node.parent; current; current = current.parent) {
+      if (isScope(current) || ts.isFunctionLike(current)) return current;
+    }
+    return sourceFile;
+  };
+
+  const collectDeclarations = (node) => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer
+    ) {
+      const scope = enclosingScope(node);
+      let declarations = declarationsByScope.get(scope);
+      if (!declarations) {
+        declarations = new Map();
+        declarationsByScope.set(scope, declarations);
+      }
+      const existing = declarations.get(node.name.text) ?? [];
+      existing.push(node);
+      declarations.set(node.name.text, existing);
+    }
+    ts.forEachChild(node, collectDeclarations);
+  };
+  collectDeclarations(sourceFile);
+
+  const bindingPatternIncludes = (name, identifier) => {
+    if (ts.isIdentifier(name)) return name.text === identifier;
+    if (ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name)) {
+      return name.elements.some(
+        (element) =>
+          !ts.isOmittedExpression(element) &&
+          bindingPatternIncludes(element.name, identifier),
+      );
+    }
+    return false;
+  };
+
+  const isInsideFunction = (node) => {
+    for (let current = node.parent; current; current = current.parent) {
+      if (ts.isFunctionLike(current)) return true;
+    }
+    return false;
+  };
+
+  const resolveBinding = (identifier) => {
+    for (
+      let current = identifier.parent;
+      current;
+      current = current.parent
+    ) {
+      if (!isScope(current) && !ts.isFunctionLike(current)) continue;
+
+      // A parameter shadows declarations in every outer scope, including
+      // module-level constants with the same name.
+      if (
+        ts.isFunctionLike(current) &&
+        current.parameters.some((parameter) =>
+          bindingPatternIncludes(parameter.name, identifier.text),
+        )
+      ) {
+        return null;
+      }
+
+      const declarations = declarationsByScope
+        .get(current)
+        ?.get(identifier.text);
+      if (declarations?.length) {
+        const allowDeferredModuleBinding =
+          current === sourceFile && isInsideFunction(identifier);
+        const visible = declarations
+          .filter(
+            (declaration) =>
+              allowDeferredModuleBinding ||
+              declaration.getStart(sourceFile) <= identifier.getStart(sourceFile),
+          )
+          .at(-1);
+        if (visible) return visible;
+      }
+    }
+    return null;
+  };
+
+  const attributes = [];
+  const collectAttributes = (node) => {
+    if (
+      ts.isJsxAttribute(node) &&
+      (node.name.text === 'className' || node.name.text === 'class')
+    ) {
+      attributes.push(node.initializer);
+    }
+    ts.forEachChild(node, collectAttributes);
+  };
+  collectAttributes(sourceFile);
+
+  const sourceOffsetForLiteral = (node, valueIndex) => {
+    const nodeStart = node.getStart(sourceFile);
+    let rawStart = nodeStart + 1;
+    let rawEnd = node.getEnd();
+
+    if (
+      ts.isStringLiteral(node) ||
+      node.kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral ||
+      node.kind === ts.SyntaxKind.TemplateTail
+    ) {
+      rawEnd -= 1;
+    } else if (
+      node.kind === ts.SyntaxKind.TemplateHead ||
+      node.kind === ts.SyntaxKind.TemplateMiddle
+    ) {
+      rawEnd -= 2;
+    }
+
+    let cookedIndex = 0;
+    for (let rawIndex = rawStart; rawIndex < rawEnd;) {
+      const sourceIndex = rawIndex;
+      let outputLength = 1;
+
+      if (original[rawIndex] === '\\') {
+        rawIndex += 1;
+        const escaped = original[rawIndex];
+
+        if (escaped === '\n' || escaped === '\r') {
+          if (escaped === '\r' && original[rawIndex + 1] === '\n') {
+            rawIndex += 2;
+          } else {
+            rawIndex += 1;
+          }
+          outputLength = 0;
+        } else if (escaped === 'x') {
+          rawIndex += 3;
+        } else if (escaped === 'u') {
+          if (original[rawIndex + 1] === '{') {
+            const close = original.indexOf('}', rawIndex + 2);
+            const codePoint = Number.parseInt(
+              original.slice(rawIndex + 2, close),
+              16,
+            );
+            outputLength = codePoint > 0xffff ? 2 : 1;
+            rawIndex = close + 1;
+          } else {
+            rawIndex += 5;
+          }
+        } else {
+          rawIndex += 1;
+        }
+      } else {
+        rawIndex += 1;
+      }
+
+      if (cookedIndex + outputLength > valueIndex) return sourceIndex;
+      cookedIndex += outputLength;
+    }
+
+    return rawEnd;
+  };
+
+  const values = [];
+  for (const initializer of attributes) {
+    if (!initializer) continue;
+    const expression = ts.isJsxExpression(initializer)
+      ? initializer.expression
+      : initializer;
+    if (!expression) continue;
+
+    const visitedBindings = new Set();
+    const visitedProperties = new Set();
+    const collectValues = (node) => {
+      if (ts.isConditionalExpression(node)) {
+        collectValues(node.whenTrue);
+        collectValues(node.whenFalse);
+        return;
+      }
+
+      if (
+        ts.isPropertyAccessExpression(node) &&
+        node.name.text === 'className' &&
+        ts.isIdentifier(node.expression)
+      ) {
+        const binding = resolveBinding(node.expression);
+        const objectInitializer = binding?.initializer &&
+          ts.isObjectLiteralExpression(ts.skipParentheses(binding.initializer))
+          ? ts.skipParentheses(binding.initializer)
+          : null;
+
+        if (objectInitializer) {
+          const isClassNameProperty = (property) => {
+            if (
+              ts.isPropertyAssignment(property) ||
+              ts.isMethodDeclaration(property) ||
+              ts.isGetAccessorDeclaration(property)
+            ) {
+              const name = property.name;
+              return (
+                (ts.isIdentifier(name) ||
+                  ts.isStringLiteral(name) ||
+                  ts.isNumericLiteral(name)) &&
+                name.text === 'className'
+              );
+            }
+            return (
+              ts.isShorthandPropertyAssignment(property) &&
+              property.name.text === 'className'
+            );
+          };
+
+          // Object spread follows JavaScript's last-write-wins semantics.
+          // Walk backwards so a later explicit property or spread wins.
+          const findClassNameProperty = (object, visitedObjects = new Set()) => {
+            if (visitedObjects.has(object)) return null;
+            visitedObjects.add(object);
+
+            for (let index = object.properties.length - 1; index >= 0; index--) {
+              const candidate = object.properties[index];
+              if (isClassNameProperty(candidate)) {
+                return { property: candidate, owner: object };
+              }
+
+              if (ts.isSpreadAssignment(candidate)) {
+                const spreadExpression = ts.skipParentheses(candidate.expression);
+                let spreadObject = ts.isObjectLiteralExpression(spreadExpression)
+                  ? spreadExpression
+                  : null;
+
+                if (!spreadObject && ts.isIdentifier(spreadExpression)) {
+                  const spreadBinding = resolveBinding(spreadExpression);
+                  const spreadInitializer = spreadBinding?.initializer
+                    ? ts.skipParentheses(spreadBinding.initializer)
+                    : null;
+                  if (spreadInitializer && ts.isObjectLiteralExpression(spreadInitializer)) {
+                    spreadObject = spreadInitializer;
+                  }
+                }
+
+                // An unresolved later spread may override className. Do not
+                // report an earlier value that may not be the effective one.
+                if (!spreadObject) return { unknown: true };
+
+                const spreadProperty = findClassNameProperty(
+                  spreadObject,
+                  visitedObjects,
+                );
+                if (spreadProperty) return spreadProperty;
+              }
+            }
+            return null;
+          };
+
+          const resolvedProperty = findClassNameProperty(objectInitializer);
+          const property = resolvedProperty?.property;
+          if (
+            property &&
+            !resolvedProperty.unknown &&
+            !visitedProperties.has(property)
+          ) {
+            visitedProperties.add(property);
+            if (ts.isPropertyAssignment(property)) {
+              collectValues(property.initializer);
+            } else if (ts.isShorthandPropertyAssignment(property)) {
+              collectValues(property.name);
+            } else {
+              collectValues(property);
+            }
+          }
+          return;
+        }
+      }
+
+      if (ts.isIdentifier(node)) {
+        const binding = resolveBinding(node);
+        if (binding && !visitedBindings.has(binding)) {
+          visitedBindings.add(binding);
+          collectValues(binding.initializer);
+          return;
+        }
+      }
+
+      if (
+        ts.isStringLiteral(node) ||
+        node.kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral ||
+        node.kind === ts.SyntaxKind.TemplateHead ||
+        node.kind === ts.SyntaxKind.TemplateMiddle ||
+        node.kind === ts.SyntaxKind.TemplateTail
+      ) {
+        values.push({
+          value: node.text,
+          sourceOffset: (index) => sourceOffsetForLiteral(node, index),
+        });
+        return;
+      }
+
+      ts.forEachChild(node, collectValues);
+    };
+    collectValues(expression);
+  }
+
+  return values;
+}
 const STYLE_COLOR_PROPERTY = new RegExp(
   `\\b(?:color|background|backgroundColor|borderColor|borderTopColor|borderRightColor|borderBottomColor|borderLeftColor|outlineColor|textDecorationColor|caretColor|accentColor|fill|stroke|stopColor|floodColor|lightingColor|boxShadow|textShadow)\\s*:\\s*['"\`]\\s*(?:#[0-9a-fA-F]{3,8}\\b|${COLOR_FUNCTION}\\(|(?:${ARBITRARY_NAMED_COLORS.join('|')})\\b)`,
   'g',
@@ -597,6 +929,19 @@ function scanSource(file, original) {
       }
     }
   });
+
+  for (const { value, sourceOffset } of collectClassNameValues(file, original)) {
+    for (const match of value.matchAll(CLASS_NAME_CSS_VARIABLE_PATTERN)) {
+      findings.push(
+        toFinding(
+          file,
+          lineOf(original, sourceOffset(match.index)),
+          'css-variable-arbitrary',
+          `direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility (${match[0]})`,
+        ),
+      );
+    }
+  }
 
   for (const block of code.matchAll(STYLE_ATTRIBUTE)) {
     const body = block[1];

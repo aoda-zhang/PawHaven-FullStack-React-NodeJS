@@ -121,7 +121,7 @@ update in JavaScript.
 | Command            | What it checks                                                                                                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm lint`        | The plugin rules plus ordinary lint. Runs in CI; the commit hook runs lint-staged (ESLint + Prettier) on staged files.                                                      |
-| `pnpm token-check` | Token drift across the workspace — CSS **and** source files: raw hex, palette names, hardcoded px, raw radius, `var(--color-*)` bypasses, plus semantic-layer comment drift |
+| `pnpm token-check` | Token drift across the workspace — CSS **and** source files: raw hex, palette names, hardcoded px, raw radius, direct CSS-variable references inside Tailwind arbitrary values, plus semantic-layer comment drift |
 | `pnpm check:i18n`  | Whether a translation key exists — the same "wrong but invisible" class of problem                                                                                          |
 
 `pnpm token-check` earns its place because the plugin governs **how components write colour**,

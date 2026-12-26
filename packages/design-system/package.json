@@ -15,7 +15,8 @@
     "src/**"
   ],
   "scripts": {
-    "token-check": "node scripts/token-check.cjs"
+    "token-check": "node scripts/token-check.cjs",
+    "test": "node --test scripts/token-check.test.cjs"
   },
   "devDependencies": {
     "@pawhaven/eslint-config": "workspace:*",
