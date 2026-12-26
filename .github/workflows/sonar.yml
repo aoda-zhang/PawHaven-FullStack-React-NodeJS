@@ -6,6 +6,7 @@ run-name: Sonar · ${{ github.head_ref || github.ref_name }}
 
 on:
   pull_request:
+    # Re-evaluate coverage against every synchronized PR head.
     types: [opened, synchronize, reopened]
     branches: [develop, main]
   push:
