@@ -28,6 +28,7 @@ switch (stage) {
     check('static analysis', env.STATIC, true);
     break;
   case 'build': {
+    check('core quality gate', env.CORE_GATE, true);
     const required = env.CODE === 'true' || env.DEPS === 'true';
     check('unit tests', env.UNIT, required);
     check('workspace build', env.BUILD, required);
