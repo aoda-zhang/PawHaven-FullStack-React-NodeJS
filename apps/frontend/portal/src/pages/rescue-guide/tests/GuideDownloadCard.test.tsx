@@ -1,8 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ComponentProps, ReactNode } from 'react';
 import { Heart } from 'lucide-react';
+import type { ComponentProps, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GuideDownloadCard } from '../components/GuideDownloadCard';
@@ -36,10 +36,12 @@ vi.mock('@/modules/guide', () => ({
 vi.mock('@pawhaven/ui', () => ({
   Button: ({
     children,
+    variant,
     ...props
-  }: ComponentProps<'button'> & { variant?: string }) => (
-    <button {...props}>{children}</button>
-  ),
+  }: ComponentProps<'button'> & { variant?: string }) => {
+    void variant;
+    return <button {...props}>{children}</button>;
+  },
   FileDownloadButton: ({
     children,
     fileFetchRequest,

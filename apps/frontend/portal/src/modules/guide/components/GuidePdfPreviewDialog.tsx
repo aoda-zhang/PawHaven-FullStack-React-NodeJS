@@ -33,13 +33,19 @@ export const GuidePdfPreviewDialog = ({
 }: GuidePdfPreviewDialogProps) => {
   const { t } = useTranslation();
   const locale = getLocale();
-  const { data: file, isPending, isError } = useGuidePdfPreview(template, locale, open);
+  const { data: file, isPending, isError } = useGuidePdfPreview(
+    template,
+    locale,
+    open,
+  );
   const [failedFile, setFailedFile] = useState<Blob | null>(null);
   const [loadedDocument, setLoadedDocument] = useState<{
     file: Blob;
     numPages: number;
   } | null>(null);
-  const [pageContainer, setPageContainer] = useState<HTMLDivElement | null>(null);
+  const [pageContainer, setPageContainer] = useState<HTMLDivElement | null>(
+    null,
+  );
   const [pageWidth, setPageWidth] = useState(0);
 
   const pageContainerRef = useCallback((element: HTMLDivElement | null) => {
@@ -123,7 +129,10 @@ export const GuidePdfPreviewDialog = ({
                     renderAnnotationLayer
                     renderTextLayer
                     loading={
-                      <p className="text-text-secondary py-12 text-sm" role="status">
+                      <p
+                        className="text-text-secondary py-12 text-sm"
+                        role="status"
+                      >
                         {t('rescueGuide.preview_rendering')}
                       </p>
                     }

@@ -6,7 +6,10 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { downloadGuidePdf } from './guidePdf.api';
-import { guidePdfPreviewQueryOptions, useGuidePdfPreview } from './guidePdf.queries';
+import {
+  guidePdfPreviewQueryOptions,
+  useGuidePdfPreview,
+} from './guidePdf.queries';
 import { guidePdfQueryKeys } from './guidePdf.queryKeys';
 
 vi.mock('./guidePdf.api', () => ({

@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
-import type { ReactNode } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getLocale } from '@pawhaven/frontend-core';
@@ -152,7 +152,9 @@ describe('GuidePdfPreviewDialog', () => {
       />,
     );
 
-    await waitFor(() => expect(screen.getByTestId('pdf-page')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByTestId('pdf-page')).toBeInTheDocument(),
+    );
 
     const pageContainer = screen.getByTestId('pdf-page').parentElement;
     expect(pageContainer).not.toBeNull();
