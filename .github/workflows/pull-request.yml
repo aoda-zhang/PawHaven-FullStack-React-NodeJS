@@ -4,7 +4,7 @@ run-name: Gate Check · ${{ github.head_ref || github.ref_name }}
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
-    branches: [develop, main]
+    branches: [develop, main, ci-test-base]
   push:
     branches: [develop, main]
   workflow_dispatch:
