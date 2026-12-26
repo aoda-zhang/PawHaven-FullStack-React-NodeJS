@@ -255,6 +255,7 @@ jobs:
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
           CODE: ${{ needs.changes.outputs.code }}
           FRONTEND: ${{ needs.changes.outputs.frontend }}
+          REACT: ${{ needs.changes.outputs.react }}
           UI: ${{ needs.changes.outputs.ui }}
           DEPS: ${{ needs.changes.outputs.deps }}
           CI: ${{ needs.changes.outputs.ci }}
@@ -280,6 +281,7 @@ jobs:
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
           CODE: ${{ needs.changes.outputs.code }}
           FRONTEND: ${{ needs.changes.outputs.frontend }}
+          REACT: ${{ needs.changes.outputs.react }}
           UI: ${{ needs.changes.outputs.ui }}
           DEPS: ${{ needs.changes.outputs.deps }}
           CI: ${{ needs.changes.outputs.ci }}
