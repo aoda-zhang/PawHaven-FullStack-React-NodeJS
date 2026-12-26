@@ -338,6 +338,68 @@ function collectClassNameValues(file, original) {
   };
   collectAttributes(sourceFile);
 
+  const sourceOffsetForLiteral = (node, valueIndex) => {
+    const nodeStart = node.getStart(sourceFile);
+    let rawStart = nodeStart + 1;
+    let rawEnd = node.getEnd();
+
+    if (
+      ts.isStringLiteral(node) ||
+      node.kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral ||
+      node.kind === ts.SyntaxKind.TemplateTail
+    ) {
+      rawEnd -= 1;
+    } else if (
+      node.kind === ts.SyntaxKind.TemplateHead ||
+      node.kind === ts.SyntaxKind.TemplateMiddle
+    ) {
+      rawEnd -= 2;
+    }
+
+    let cookedIndex = 0;
+    for (let rawIndex = rawStart; rawIndex < rawEnd;) {
+      const sourceIndex = rawIndex;
+      let outputLength = 1;
+
+      if (original[rawIndex] === '\\') {
+        rawIndex += 1;
+        const escaped = original[rawIndex];
+
+        if (escaped === '\n' || escaped === '\r') {
+          if (escaped === '\r' && original[rawIndex + 1] === '\n') {
+            rawIndex += 2;
+          } else {
+            rawIndex += 1;
+          }
+          outputLength = 0;
+        } else if (escaped === 'x') {
+          rawIndex += 3;
+        } else if (escaped === 'u') {
+          if (original[rawIndex + 1] === '{') {
+            const close = original.indexOf('}', rawIndex + 2);
+            const codePoint = Number.parseInt(
+              original.slice(rawIndex + 2, close),
+              16,
+            );
+            outputLength = codePoint > 0xffff ? 2 : 1;
+            rawIndex = close + 1;
+          } else {
+            rawIndex += 5;
+          }
+        } else {
+          rawIndex += 1;
+        }
+      } else {
+        rawIndex += 1;
+      }
+
+      if (cookedIndex + outputLength > valueIndex) return sourceIndex;
+      cookedIndex += outputLength;
+    }
+
+    return rawEnd;
+  };
+
   const values = [];
   for (const initializer of attributes) {
     if (!initializer) continue;
@@ -413,7 +475,10 @@ function collectClassNameValues(file, original) {
         node.kind === ts.SyntaxKind.TemplateMiddle ||
         node.kind === ts.SyntaxKind.TemplateTail
       ) {
-        values.push({ value: node.text, offset: node.getStart(sourceFile) + 1 });
+        values.push({
+          value: node.text,
+          sourceOffset: (index) => sourceOffsetForLiteral(node, index),
+        });
         return;
       }
 
@@ -776,12 +841,12 @@ function scanSource(file, original) {
     }
   });
 
-  for (const { value, offset } of collectClassNameValues(file, original)) {
+  for (const { value, sourceOffset } of collectClassNameValues(file, original)) {
     for (const match of value.matchAll(CLASS_NAME_CSS_VARIABLE_PATTERN)) {
       findings.push(
         toFinding(
           file,
-          lineOf(original, offset + match.index),
+          lineOf(original, sourceOffset(match.index)),
           'css-variable-arbitrary',
           `direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility (${match[0]})`,
         ),
