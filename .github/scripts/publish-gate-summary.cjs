@@ -3,6 +3,9 @@ const MAX_ANNOTATIONS = 20;
 
 const CHECK_DEFINITIONS = [
   { name: 'Change classification', env: 'CHANGES' },
+  { name: 'Preflight gate', env: 'GATE_PREFLIGHT' },
+  { name: 'Core quality gate', env: 'GATE_CORE' },
+  { name: 'Build and test gate', env: 'GATE_BUILD' },
   { name: 'PR title', env: 'TITLE' },
   { name: 'Workflow lint', env: 'WORKFLOW_LINT' },
   { name: 'Static analysis', env: 'STATIC' },
