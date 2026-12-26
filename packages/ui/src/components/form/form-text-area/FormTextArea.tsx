@@ -11,12 +11,6 @@ const DEFAULT_ROWS = 5;
 const DEFAULT_MIN_ROWS = 5;
 const DEFAULT_MAX_ROWS = 10;
 
-type TextareaStyle = CSSProperties & {
-  '--form-textarea-line-height': string;
-  '--form-textarea-min-height': string;
-  '--form-textarea-max-height': string;
-};
-
 export type FormTextAreaProps = BaseFormType & {
   placeholder?: string;
   rows?: number;
@@ -44,10 +38,9 @@ export const FormTextArea = ({
   const textareaId = `form-textarea-${name}-${generatedId}`;
   const errorId = errorIdProp ?? `${textareaId}-error`;
 
-  const style: TextareaStyle = {
-    '--form-textarea-line-height': `${LINE_HEIGHT_REM}rem`,
-    '--form-textarea-min-height': `calc(var(--form-textarea-line-height) * ${minRows})`,
-    '--form-textarea-max-height': `calc(var(--form-textarea-line-height) * ${maxRows})`,
+  const style: CSSProperties = {
+    minHeight: `${LINE_HEIGHT_REM * minRows}rem`,
+    maxHeight: `${LINE_HEIGHT_REM * maxRows}rem`,
   };
 
   return (
