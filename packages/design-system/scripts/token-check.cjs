@@ -271,20 +271,62 @@ function collectClassNameValues(file, original) {
     true,
     scriptKind,
   );
-  const bindings = new Map();
-  const attributes = [];
-  const collectBindings = (node) => {
+
+  const isScope = (node) =>
+    ts.isSourceFile(node) ||
+    ts.isBlock(node) ||
+    ts.isModuleBlock(node) ||
+    ts.isCaseBlock(node);
+
+  const declarationsByScope = new Map();
+  const enclosingScope = (node) => {
+    for (let current = node.parent; current; current = current.parent) {
+      if (isScope(current) || ts.isFunctionLike(current)) return current;
+    }
+    return sourceFile;
+  };
+
+  const collectDeclarations = (node) => {
     if (
       ts.isVariableDeclaration(node) &&
       ts.isIdentifier(node.name) &&
       node.initializer
     ) {
-      bindings.set(node.name.text, node.initializer);
+      const scope = enclosingScope(node);
+      let declarations = declarationsByScope.get(scope);
+      if (!declarations) {
+        declarations = new Map();
+        declarationsByScope.set(scope, declarations);
+      }
+      const existing = declarations.get(node.name.text) ?? [];
+      existing.push(node);
+      declarations.set(node.name.text, existing);
     }
-    ts.forEachChild(node, collectBindings);
+    ts.forEachChild(node, collectDeclarations);
   };
-  collectBindings(sourceFile);
+  collectDeclarations(sourceFile);
 
+  const resolveBinding = (identifier) => {
+    for (
+      let current = identifier.parent;
+      current;
+      current = current.parent
+    ) {
+      if (!isScope(current) && !ts.isFunctionLike(current)) continue;
+      const declarations = declarationsByScope
+        .get(current)
+        ?.get(identifier.text);
+      if (declarations?.length) {
+        const visible = declarations
+          .filter((declaration) => declaration.getStart(sourceFile) <= identifier.getStart(sourceFile))
+          .at(-1);
+        if (visible) return visible;
+      }
+    }
+    return null;
+  };
+
+  const attributes = [];
   const collectAttributes = (node) => {
     if (
       ts.isJsxAttribute(node) &&
@@ -305,45 +347,65 @@ function collectClassNameValues(file, original) {
     if (!expression) continue;
 
     const visitedBindings = new Set();
+    const visitedProperties = new Set();
     const collectValues = (node) => {
+      if (ts.isConditionalExpression(node)) {
+        collectValues(node.whenTrue);
+        collectValues(node.whenFalse);
+        return;
+      }
+
       if (
         ts.isPropertyAccessExpression(node) &&
-        node.name.text === 'className'
+        node.name.text === 'className' &&
+        ts.isIdentifier(node.expression)
       ) {
-        const objectName = ts.isIdentifier(node.expression)
-          ? node.expression.text
+        const binding = resolveBinding(node.expression);
+        const objectInitializer = binding?.initializer &&
+          ts.isObjectLiteralExpression(ts.skipParentheses(binding.initializer))
+          ? ts.skipParentheses(binding.initializer)
           : null;
-        const objectBinding = objectName ? bindings.get(objectName) : null;
-        if (objectBinding) {
-          const findProperty = (candidate) => {
+
+        if (objectInitializer) {
+          const property = objectInitializer.properties.find((candidate) => {
             if (
-              ts.isPropertyAssignment(candidate) &&
-              candidate.name.getText(sourceFile).replaceAll(/["']/g, '') ===
-                'className'
+              ts.isPropertyAssignment(candidate) ||
+              ts.isMethodDeclaration(candidate) ||
+              ts.isGetAccessorDeclaration(candidate)
             ) {
-              collectValues(candidate.initializer);
-              return true;
+              const name = candidate.name;
+              return (
+                (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) &&
+                name.text === 'className'
+              );
             }
+            return ts.isShorthandPropertyAssignment(candidate) &&
+              candidate.name.text === 'className';
+          });
 
-            let found = false;
-            ts.forEachChild(candidate, (child) => {
-              if (!found) found = findProperty(child);
-            });
-            return found;
-          };
-
-          // Stop after resolving the property: otherwise the member expression's
-          // object identifier traverses the same initializer a second time.
-          if (findProperty(objectBinding)) return;
+          if (property && !visitedProperties.has(property)) {
+            visitedProperties.add(property);
+            if (ts.isPropertyAssignment(property)) {
+              collectValues(property.initializer);
+            } else if (ts.isShorthandPropertyAssignment(property)) {
+              collectValues(property.name);
+            } else {
+              collectValues(property);
+            }
+          }
+          return;
         }
       }
+
       if (ts.isIdentifier(node)) {
-        const binding = bindings.get(node.text);
-        if (binding && !visitedBindings.has(node.text)) {
-          visitedBindings.add(node.text);
-          collectValues(binding);
+        const binding = resolveBinding(node);
+        if (binding && !visitedBindings.has(binding)) {
+          visitedBindings.add(binding);
+          collectValues(binding.initializer);
+          return;
         }
       }
+
       if (
         ts.isStringLiteral(node) ||
         node.kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral ||
@@ -351,8 +413,10 @@ function collectClassNameValues(file, original) {
         node.kind === ts.SyntaxKind.TemplateMiddle ||
         node.kind === ts.SyntaxKind.TemplateTail
       ) {
-        values.push({ value: node.text, offset: node.getStart(sourceFile) });
+        values.push({ value: node.text, offset: node.getStart(sourceFile) + 1 });
+        return;
       }
+
       ts.forEachChild(node, collectValues);
     };
     collectValues(expression);
@@ -360,7 +424,6 @@ function collectClassNameValues(file, original) {
 
   return values;
 }
-
 const STYLE_COLOR_PROPERTY = new RegExp(
   `\\b(?:color|background|backgroundColor|borderColor|borderTopColor|borderRightColor|borderBottomColor|borderLeftColor|outlineColor|textDecorationColor|caretColor|accentColor|fill|stroke|stopColor|floodColor|lightingColor|boxShadow|textShadow)\\s*:\\s*['"\`]\\s*(?:#[0-9a-fA-F]{3,8}\\b|${COLOR_FUNCTION}\\(|(?:${ARBITRARY_NAMED_COLORS.join('|')})\\b)`,
   'g',
@@ -718,7 +781,7 @@ function scanSource(file, original) {
       findings.push(
         toFinding(
           file,
-          lineOf(code, offset + match.index),
+          lineOf(original, offset + match.index),
           'css-variable-arbitrary',
           `direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility (${match[0]})`,
         ),
