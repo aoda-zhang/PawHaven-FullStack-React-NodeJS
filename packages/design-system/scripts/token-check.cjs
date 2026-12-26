@@ -226,10 +226,8 @@ const CLASS_PATTERNS = {
 // Tailwind's parenthesized CSS-variable shorthand is valid in class names,
 // but the same syntax is also ordinary CSS var(--token) in stylesheet values.
 // Keep it out of CSS_RULES and apply it only to JSX className values.
-const CLASS_NAME_CSS_VARIABLE_PATTERN = new RegExp(
-  '(?:\\\\b[\\\\w-]+-)?(?:\\\\[[^\\\\]]*var\\\\(\\\\s*--[\\\\w-]+|\\\\(--[\\\\w-]+\\\\))',
-  'g',
-);
+const CLASS_NAME_CSS_VARIABLE_PATTERN =
+  /(?:\b[\w-]+-)?(?:\[[^\]]*var\(\s*--[\w-]+|\(--[\w-]+\))/g;
 
 const CSS_RULES = Object.entries(CLASS_PATTERNS).map(([id, rule]) =>
   cssRule(id, new RegExp(rule.pattern), rule.message),
@@ -728,12 +726,8 @@ function scanSource(file, original) {
     }
   });
 
-  for (const { value, offset } of collectClassNameValues(file, code)) {
-    const pattern = new RegExp(
-      CLASS_PATTERNS['css-variable-arbitrary'].pattern,
-      'g',
-    );
-    for (const match of value.matchAll(pattern)) {
+  for (const { value, offset } of collectClassNameValues(file, original)) {
+    for (const match of value.matchAll(CLASS_NAME_CSS_VARIABLE_PATTERN)) {
       findings.push(
         toFinding(
           file,
