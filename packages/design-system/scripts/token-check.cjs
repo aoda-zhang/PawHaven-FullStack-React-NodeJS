@@ -169,7 +169,7 @@ const CLASS_PATTERNS = {
       'colour function in an arbitrary value — use a semantic design token',
   },
   'css-variable-arbitrary': {
-    pattern: '\\b[\\w-]+-\\[[^\\]]*var\\(\\s*--[\\w-]+',
+    pattern: '(?:\\b[\\w-]+-)?\\[[^\\]]*var\\(\\s*--[\\w-]+',
     message:
       'direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility',
   },
