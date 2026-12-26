@@ -322,11 +322,19 @@ function collectClassNameValues(file, original) {
                 'className'
             ) {
               collectValues(candidate.initializer);
-              return;
+              return true;
             }
-            ts.forEachChild(candidate, findProperty);
+
+            let found = false;
+            ts.forEachChild(candidate, (child) => {
+              if (!found) found = findProperty(child);
+            });
+            return found;
           };
-          findProperty(objectBinding);
+
+          // Stop after resolving the property: otherwise the member expression's
+          // object identifier traverses the same initializer a second time.
+          if (findProperty(objectBinding)) return;
         }
       }
       if (ts.isIdentifier(node)) {
