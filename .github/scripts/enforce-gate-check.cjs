@@ -29,12 +29,12 @@ const workflowLintRequired = env.CI === 'true' || env.DEPS === 'true';
 const codeChecksRequired = env.CODE === 'true' || env.DEPS === 'true';
 const frontendChecksRequired = env.FRONTEND === 'true';
 const catalogueRequired = env.UI === 'true';
+const titleRequired = env.GITHUB_EVENT_NAME === 'pull_request';
 const securityRequired = env.GITHUB_EVENT_NAME === 'pull_request';
 
 const checks = [
   ['changes', env.CHANGES, true],
-  ['title', env.TITLE, true],
-  ['preflight', env.PREFLIGHT, true],
+  ['title', env.TITLE, titleRequired],
   ['workflow-lint', env.WORKFLOW_LINT, workflowLintRequired],
   ['static', env.STATIC, true],
   ['unit', env.UNIT, codeChecksRequired],
