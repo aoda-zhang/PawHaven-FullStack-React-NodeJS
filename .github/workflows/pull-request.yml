@@ -196,7 +196,7 @@ jobs:
   a11y:
     name: Accessibility
     needs: [changes, gate-build]
-    if: ${{ always() && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -210,7 +210,7 @@ jobs:
   react-doctor:
     name: React Doctor
     needs: [changes, gate-build]
-    if: ${{ always() && needs.changes.result == 'success' && (needs.changes.outputs.react == 'true' || needs.changes.outputs.deps == 'true') }}
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.react == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -224,7 +224,7 @@ jobs:
   ui-package:
     name: UI Package Contract
     needs: [changes, gate-build]
-    if: ${{ always() && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -238,7 +238,7 @@ jobs:
   catalogue:
     name: Component Catalogue
     needs: [changes, gate-build]
-    if: ${{ always() && needs.changes.result == 'success' && needs.changes.outputs.ui == 'true' }}
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.ui == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
