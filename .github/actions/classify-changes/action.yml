@@ -10,18 +10,15 @@ outputs:
   frontend:
     description: Frontend paths changed
     value: ${{ steps.filter.outputs.frontend || steps.all.outputs.frontend }}
-  react:
-    description: React source or React Doctor configuration changed
-    value: ${{ steps.filter.outputs.react || steps.all.outputs.react }}
   ui:
     description: UI paths changed
     value: ${{ steps.filter.outputs.ui || steps.all.outputs.ui }}
   i18n:
     description: Translation paths changed
     value: ${{ steps.filter.outputs.i18n || steps.all.outputs.i18n }}
-  tokens:
-    description: Paths scanned by the design-token audit changed
-    value: ${{ steps.filter.outputs.tokens || steps.all.outputs.tokens }}
+  css:
+    description: CSS paths changed
+    value: ${{ steps.filter.outputs.css || steps.all.outputs.css }}
   deps:
     description: Workspace dependency configuration changed
     value: ${{ steps.filter.outputs.deps || steps.all.outputs.deps }}
@@ -54,20 +51,6 @@ runs:
             - 'packages/frontend-core/**'
             - 'packages/design-system/**'
             - 'doctor.config.json'
-          react:
-            - 'apps/frontend/**/*.js'
-            - 'apps/frontend/**/*.jsx'
-            - 'apps/frontend/**/*.ts'
-            - 'apps/frontend/**/*.tsx'
-            - 'packages/ui/src/**/*.js'
-            - 'packages/ui/src/**/*.jsx'
-            - 'packages/ui/src/**/*.ts'
-            - 'packages/ui/src/**/*.tsx'
-            - 'packages/frontend-core/src/**/*.js'
-            - 'packages/frontend-core/src/**/*.jsx'
-            - 'packages/frontend-core/src/**/*.ts'
-            - 'packages/frontend-core/src/**/*.tsx'
-            - 'doctor.config.json'
           ui:
             - 'packages/ui/**'
             - 'packages/design-system/**'
@@ -78,44 +61,9 @@ runs:
             - 'apps/frontend/**/*.ts'
             - 'apps/frontend/**/*.tsx'
             - 'packages/frontend-core/**'
-          # Keep this filter aligned with token-check.cjs CSS_DIRS and SOURCE_SCOPES.
-          tokens:
-            - 'packages/design-system/scripts/**'
-            - 'packages/design-system/**/*.css'
-            - 'packages/ui/**/*.css'
-            - 'packages/frontend-core/**/*.css'
-            - 'apps/frontend/**/*.css'
-            - 'apps/backend/document-service/src/modules/pdf/engine/index.css'
-            - 'packages/design-system/src/**/*.js'
-            - 'packages/design-system/src/**/*.jsx'
-            - 'packages/design-system/src/**/*.ts'
-            - 'packages/design-system/src/**/*.tsx'
-            - 'packages/design-system/src/**/*.mjs'
-            - 'packages/design-system/src/**/*.cjs'
-            - 'packages/ui/src/**/*.js'
-            - 'packages/ui/src/**/*.jsx'
-            - 'packages/ui/src/**/*.ts'
-            - 'packages/ui/src/**/*.tsx'
-            - 'packages/ui/src/**/*.mjs'
-            - 'packages/ui/src/**/*.cjs'
-            - 'packages/frontend-core/src/**/*.js'
-            - 'packages/frontend-core/src/**/*.jsx'
-            - 'packages/frontend-core/src/**/*.ts'
-            - 'packages/frontend-core/src/**/*.tsx'
-            - 'packages/frontend-core/src/**/*.mjs'
-            - 'packages/frontend-core/src/**/*.cjs'
-            - 'apps/frontend/portal/src/**/*.js'
-            - 'apps/frontend/portal/src/**/*.jsx'
-            - 'apps/frontend/portal/src/**/*.ts'
-            - 'apps/frontend/portal/src/**/*.tsx'
-            - 'apps/frontend/portal/src/**/*.mjs'
-            - 'apps/frontend/portal/src/**/*.cjs'
-            - 'apps/backend/document-service/src/modules/pdf/**/*.js'
-            - 'apps/backend/document-service/src/modules/pdf/**/*.jsx'
-            - 'apps/backend/document-service/src/modules/pdf/**/*.ts'
-            - 'apps/backend/document-service/src/modules/pdf/**/*.tsx'
-            - 'apps/backend/document-service/src/modules/pdf/**/*.mjs'
-            - 'apps/backend/document-service/src/modules/pdf/**/*.cjs'
+          # token-check reads .css only; the design-system token sources are also CSS.
+          css:
+            - '**/*.css'
           deps:
             - 'package.json'
             - '**/package.json'
@@ -131,7 +79,7 @@ runs:
       if: ${{ github.event_name == 'workflow_dispatch' }}
       shell: bash
       run: |
-        for area in code backend frontend react ui i18n tokens deps ci; do
+        for area in code backend frontend ui i18n css deps ci; do
           echo "${area}=true" >>"${GITHUB_OUTPUT}"
         done
 

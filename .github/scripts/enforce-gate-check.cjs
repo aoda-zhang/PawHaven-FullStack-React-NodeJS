@@ -28,23 +28,19 @@ if (env.PROMOTION_PR === 'true') {
 const workflowLintRequired = env.CI === 'true' || env.DEPS === 'true';
 const codeChecksRequired = env.CODE === 'true' || env.DEPS === 'true';
 const frontendChecksRequired = env.FRONTEND === 'true';
-const reactDoctorRequired = env.REACT === 'true' || env.DEPS === 'true';
 const catalogueRequired = env.UI === 'true';
-const titleRequired = env.GITHUB_EVENT_NAME === 'pull_request';
 const securityRequired = env.GITHUB_EVENT_NAME === 'pull_request';
 
 const checks = [
   ['changes', env.CHANGES, true],
-  ['preflight-gate', env.GATE_PREFLIGHT, true],
-  ['core-gate', env.GATE_CORE, true],
-  ['build-gate', env.GATE_BUILD, true],
-  ['title', env.TITLE, titleRequired],
+  ['title', env.TITLE, true],
+  ['preflight', env.PREFLIGHT, true],
   ['workflow-lint', env.WORKFLOW_LINT, workflowLintRequired],
   ['static', env.STATIC, true],
   ['unit', env.UNIT, codeChecksRequired],
   ['build', env.BUILD, codeChecksRequired],
   ['a11y', env.A11Y, frontendChecksRequired],
-  ['react-doctor', env.REACT_DOCTOR, reactDoctorRequired],
+  ['react-doctor', env.REACT_DOCTOR, frontendChecksRequired],
   ['ui-package', env.UI_PACKAGE, frontendChecksRequired],
   ['catalogue', env.CATALOGUE, catalogueRequired],
   ['security', env.SECURITY, securityRequired],
