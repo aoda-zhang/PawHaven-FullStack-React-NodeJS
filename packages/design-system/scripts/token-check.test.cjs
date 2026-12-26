@@ -85,3 +85,7 @@ test('detects Tailwind parenthesized CSS-variable shorthand', () => {
   const findings = scanCssVariableClasses('<div className="bg-(--my-color)" />');
   assert.equal(findings.length, 1);
 });
+
+test('intentional gate probe fails', () => {
+  assert.fail('Intentional failure to verify that specialized checks are blocked after Unit Tests fail.');
+});
