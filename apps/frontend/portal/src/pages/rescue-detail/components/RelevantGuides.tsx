@@ -16,6 +16,7 @@ interface Guide {
   titleKey: string;
   readTimeKey: string;
   pdfSlug: GuideSlug;
+  pdfTitleKey: string;
 }
 
 const GUIDES: Guide[] = [
@@ -24,18 +25,21 @@ const GUIDES: Guide[] = [
     titleKey: 'rescueDetail.guide_injured',
     readTimeKey: 'rescueDetail.guide_injured_read',
     pdfSlug: 'injuryResponse',
+    pdfTitleKey: 'rescueGuide.documents.injuryResponse.title',
   },
   {
     icon: '🐱',
     titleKey: 'rescueDetail.guide_kitten',
     readTimeKey: 'rescueDetail.guide_kitten_read',
     pdfSlug: 'kittenCare',
+    pdfTitleKey: 'rescueGuide.documents.kittenCare.title',
   },
   {
     icon: '🚗',
     titleKey: 'rescueDetail.guide_vehicle',
     readTimeKey: 'rescueDetail.guide_vehicle_read',
     pdfSlug: 'firstAid',
+    pdfTitleKey: 'rescueGuide.documents.firstAid.title',
   },
 ];
 
@@ -84,7 +88,7 @@ export const RelevantGuides = () => {
               if (!open) setSelectedGuide(null);
             }}
             template={selectedGuide.pdfSlug}
-            title={t(selectedGuide.titleKey)}
+            title={t(selectedGuide.pdfTitleKey)}
             fileName={`${selectedGuide.pdfSlug}.pdf`}
           />
         </Suspense>
