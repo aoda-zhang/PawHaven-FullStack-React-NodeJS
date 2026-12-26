@@ -21,6 +21,7 @@
 // Exit 0 = clean, 1 = violation, 2 = input error.
 const { existsSync, readFileSync, readdirSync, statSync } = require('node:fs');
 const { join, relative, resolve, sep } = require('node:path');
+const ts = require('typescript');
 
 const defaultRepoRoot = resolve(__dirname, '..', '..', '..');
 const repoRoot = process.env.TOKEN_CHECK_ROOT
@@ -246,15 +247,77 @@ const SOURCE_RULES = [
 // happens to be called `color` elsewhere is data, not a style.
 const STYLE_ATTRIBUTE = /style\s*=\s*\{\s*\{([\s\S]*?)\}\s*\}/g;
 
-// CSS-variable arbitrary values are checked only inside JSX className
-// attributes. Other attributes and ordinary text may legitimately contain
-// strings such as \`var(--token)\` that are not Tailwind classes.
-const CLASS_NAME_ATTRIBUTE =
-  /\bclassName\s*=\s*(?:"([^"]*)"|'([^']*)'|\{((?:[^{}]|\{[^{}]*\})*)\})/g;
-const CSS_VARIABLE_CLASS_VALUE = new RegExp(
-  CLASS_PATTERNS['css-variable-arbitrary'].pattern,
-  'g',
-);
+// Resolve string literals used by JSX className expressions, including
+// nested helper calls and local class-list variables. Parsing JSX avoids the
+// brace/quote limitations of a regular-expression attribute matcher.
+function collectClassNameValues(file, code) {
+  const extension = file.slice(file.lastIndexOf('.')).toLowerCase();
+  const scriptKind =
+    extension === '.tsx'
+      ? ts.ScriptKind.TSX
+      : extension === '.jsx' || extension === '.js'
+        ? ts.ScriptKind.JSX
+        : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(
+    file,
+    code,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKind,
+  );
+  const bindings = new Map();
+  const attributes = [];
+
+  const collectBindings = (node) => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer
+    ) {
+      bindings.set(node.name.text, node.initializer);
+    }
+    ts.forEachChild(node, collectBindings);
+  };
+  collectBindings(sourceFile);
+
+  const collectAttributes = (node) => {
+    if (
+      ts.isJsxAttribute(node) &&
+      (node.name.text === 'className' || node.name.text === 'class')
+    ) {
+      attributes.push(node.initializer);
+    }
+    ts.forEachChild(node, collectAttributes);
+  };
+  collectAttributes(sourceFile);
+
+  const values = [];
+  for (const initializer of attributes) {
+    if (!initializer) continue;
+    const expression = ts.isJsxExpression(initializer)
+      ? initializer.expression
+      : initializer;
+    if (!expression) continue;
+
+    const visitedBindings = new Set();
+    const collectValues = (node) => {
+      if (ts.isIdentifier(node)) {
+        const binding = bindings.get(node.text);
+        if (binding && !visitedBindings.has(node.text)) {
+          visitedBindings.add(node.text);
+          collectValues(binding);
+        }
+      }
+      if (ts.isStringLiteralLike(node)) {
+        values.push({ value: node.text, offset: node.getStart(sourceFile) });
+      }
+      ts.forEachChild(node, collectValues);
+    };
+    collectValues(expression);
+  }
+
+  return values;
+}
 
 const STYLE_COLOR_PROPERTY = new RegExp(
   `\\b(?:color|background|backgroundColor|borderColor|borderTopColor|borderRightColor|borderBottomColor|borderLeftColor|outlineColor|textDecorationColor|caretColor|accentColor|fill|stroke|stopColor|floodColor|lightingColor|boxShadow|textShadow)\\s*:\\s*['"\`]\\s*(?:#[0-9a-fA-F]{3,8}\\b|${COLOR_FUNCTION}\\(|(?:${ARBITRARY_NAMED_COLORS.join('|')})\\b)`,
@@ -608,16 +671,16 @@ function scanSource(file, original) {
     }
   });
 
-  for (const attribute of code.matchAll(CLASS_NAME_ATTRIBUTE)) {
-    const value = attribute[1] ?? attribute[2] ?? attribute[3] ?? '';
-    const valueOffset = attribute.index + attribute[0].indexOf(value);
-    CSS_VARIABLE_CLASS_VALUE.lastIndex = 0;
-
-    for (const match of value.matchAll(CSS_VARIABLE_CLASS_VALUE)) {
+  for (const { value, offset } of collectClassNameValues(file, code)) {
+    const pattern = new RegExp(
+      CLASS_PATTERNS['css-variable-arbitrary'].pattern,
+      'g',
+    );
+    for (const match of value.matchAll(pattern)) {
       findings.push(
         toFinding(
           file,
-          lineOf(code, valueOffset + match.index),
+          lineOf(code, offset + match.index),
           'css-variable-arbitrary',
           `direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility (${match[0]})`,
         ),
