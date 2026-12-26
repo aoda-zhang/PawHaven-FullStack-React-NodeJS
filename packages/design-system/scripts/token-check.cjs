@@ -619,7 +619,7 @@ function scanSource(file, original) {
           file,
           lineOf(code, valueOffset + match.index),
           'css-variable-arbitrary',
-          \`direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility (\${match[0]})\`,
+          `direct CSS variable in a Tailwind arbitrary value — expose the value through a semantic @theme token or @utility (${match[0]})`,
         ),
       );
     }
