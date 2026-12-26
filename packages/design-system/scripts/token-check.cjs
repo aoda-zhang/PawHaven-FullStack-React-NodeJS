@@ -260,7 +260,7 @@ function collectClassNameValues(file, original) {
         : ts.ScriptKind.TS;
   const sourceFile = ts.createSourceFile(
     file,
-    code,
+    original,
     ts.ScriptTarget.Latest,
     true,
     scriptKind,
@@ -282,7 +282,11 @@ function collectClassNameValues(file, original) {
   collectBindings(sourceFile);
 
   const collectClassNameProperties = (node) => {
-    if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === 'className') {
+    if (
+      ts.isPropertyAssignment(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === 'className'
+    ) {
       classNameProperties.push(node.initializer);
     }
     ts.forEachChild(node, collectClassNameProperties);
@@ -311,7 +315,10 @@ function collectClassNameValues(file, original) {
     const visitedBindings = new Set();
     const visitedProperties = new Set();
     const collectValues = (node) => {
-      if (ts.isPropertyAccessExpression(node) && node.name.text === 'className') {
+      if (
+        ts.isPropertyAccessExpression(node) &&
+        node.name.text === 'className'
+      ) {
         for (const property of classNameProperties) {
           if (!visitedProperties.has(property)) {
             visitedProperties.add(property);
