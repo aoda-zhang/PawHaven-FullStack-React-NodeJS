@@ -29,9 +29,10 @@ function isCheckRequired(env, environment) {
     case 'BUILD':
       return environment.CODE === 'true' || environment.DEPS === 'true';
     case 'A11Y':
-    case 'REACT_DOCTOR':
     case 'UI_PACKAGE':
       return environment.FRONTEND === 'true';
+    case 'REACT_DOCTOR':
+      return environment.REACT === 'true' || environment.DEPS === 'true';
     case 'CATALOGUE':
       return environment.UI === 'true';
     case 'OSV':
