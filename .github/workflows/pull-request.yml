@@ -26,9 +26,10 @@ jobs:
       code: ${{ steps.classify.outputs.code }}
       backend: ${{ steps.classify.outputs.backend }}
       frontend: ${{ steps.classify.outputs.frontend }}
+      react: ${{ steps.classify.outputs.react }}
       ui: ${{ steps.classify.outputs.ui }}
       i18n: ${{ steps.classify.outputs.i18n }}
-      css: ${{ steps.classify.outputs.css }}
+      tokens: ${{ steps.classify.outputs.tokens }}
       deps: ${{ steps.classify.outputs.deps }}
       ci: ${{ steps.classify.outputs.ci }}
     steps:
@@ -65,30 +66,46 @@ jobs:
       - name: Lint GitHub Actions workflows
         uses: ./.github/actions/quality-gate-workflow-lint
 
-  preflight:
-    name: Preflight
-    needs: [changes, workflow-lint]
-    if: ${{ always() }}
+  security:
+    name: Dependency Review
+    needs: [changes]
+    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Require preflight checks to pass
+      - name: Review introduced dependencies
+        uses: ./.github/actions/quality-gate-security
+
+  gate-preflight:
+    name: Preflight Gate
+    needs: [changes, title, workflow-lint, security]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Evaluate preflight checks
         env:
-          CHANGES_RESULT: ${{ needs.changes.result }}
-          WORKFLOW_LINT_RESULT: ${{ needs.workflow-lint.result }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
+          EVENT_NAME: ${{ github.event_name }}
+          CHANGES: ${{ needs.changes.result }}
+          TITLE: ${{ needs.title.result }}
+          WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
+          SECURITY: ${{ needs.security.result }}
           CI: ${{ needs.changes.outputs.ci }}
           DEPS: ${{ needs.changes.outputs.deps }}
-        run: node .github/scripts/validate-gate-preflight.cjs
+        run: node .github/scripts/evaluate-gate-stage.cjs preflight
 
   static:
     name: Static Analysis
-    needs: [changes, preflight]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' }}
+    needs: [changes, gate-preflight]
+    if: ${{ always() && needs.gate-preflight.result == 'success' && needs.changes.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -104,12 +121,27 @@ jobs:
           code: ${{ needs.changes.outputs.code }}
           deps: ${{ needs.changes.outputs.deps }}
           i18n: ${{ needs.changes.outputs.i18n }}
-          css: ${{ needs.changes.outputs.css }}
+          tokens: ${{ needs.changes.outputs.tokens }}
+
+  gate-core:
+    name: Core Quality Gate
+    needs: [static]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Evaluate core quality
+        env:
+          PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
+          STATIC: ${{ needs.static.result }}
+        run: node .github/scripts/evaluate-gate-stage.cjs core
 
   unit:
     name: Unit Tests
-    needs: [changes, preflight]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    needs: [changes, gate-core]
+    if: ${{ always() && needs.gate-core.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -126,8 +158,8 @@ jobs:
 
   build:
     name: Workspace Build
-    needs: [changes, preflight]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    needs: [changes, gate-core]
+    if: ${{ always() && needs.gate-core.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -142,10 +174,29 @@ jobs:
         with:
           deps: ${{ needs.changes.outputs.deps }}
 
+  gate-build:
+    name: Build and Test Gate
+    needs: [changes, gate-core, unit, build]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Evaluate build and test results
+        env:
+          PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
+          CORE_GATE: ${{ needs.gate-core.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          DEPS: ${{ needs.changes.outputs.deps }}
+          UNIT: ${{ needs.unit.result }}
+          BUILD: ${{ needs.build.result }}
+        run: node .github/scripts/evaluate-gate-stage.cjs build
+
   a11y:
     name: Accessibility
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.frontend == 'true' }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -158,8 +209,8 @@ jobs:
 
   react-doctor:
     name: React Doctor
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.frontend == 'true' }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.react == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -172,8 +223,8 @@ jobs:
 
   ui-package:
     name: UI Package Contract
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.frontend == 'true' }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -186,8 +237,8 @@ jobs:
 
   catalogue:
     name: Component Catalogue
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.changes.outputs.ui == 'true' }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.ui == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -198,25 +249,10 @@ jobs:
       - name: Verify Storybook catalogue and story accessibility
         uses: ./.github/actions/quality-gate-catalogue
 
-  security:
-    name: Dependency Review
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Review introduced dependencies
-        uses: ./.github/actions/quality-gate-security
-
   osv:
     name: Dependency CVEs (OSV)
-    needs: [changes, preflight, static, unit, build]
-    if: ${{ always() && (github.event_name == 'pull_request' || needs.changes.outputs.deps == 'true') && needs.changes.result == 'success' && needs.preflight.result == 'success' && needs.static.result == 'success' && (needs.unit.result == 'success' || needs.unit.result == 'skipped') && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    needs: [changes]
+    if: ${{ always() && (github.event_name == 'pull_request' || needs.changes.outputs.deps == 'true') && needs.changes.result == 'success' }}
     permissions:
       actions: read
       contents: read
@@ -233,15 +269,17 @@ jobs:
       - changes
       - title
       - workflow-lint
-      - preflight
+      - security
+      - gate-preflight
       - static
+      - gate-core
       - unit
       - build
+      - gate-build
       - a11y
       - react-doctor
       - ui-package
       - catalogue
-      - security
       - osv
     if: ${{ always() }}
     runs-on: ubuntu-latest
@@ -250,7 +288,7 @@ jobs:
       checks: read
       contents: read
       issues: write
-      pull-requests: read
+      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -261,9 +299,11 @@ jobs:
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
           CHANGES: ${{ needs.changes.result }}
+          GATE_PREFLIGHT: ${{ needs.gate-preflight.result }}
+          GATE_CORE: ${{ needs.gate-core.result }}
+          GATE_BUILD: ${{ needs.gate-build.result }}
           TITLE: ${{ needs.title.result }}
           WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
-          PREFLIGHT: ${{ needs.preflight.result }}
           STATIC: ${{ needs.static.result }}
           UNIT: ${{ needs.unit.result }}
           BUILD: ${{ needs.build.result }}
@@ -276,6 +316,7 @@ jobs:
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
           CODE: ${{ needs.changes.outputs.code }}
           FRONTEND: ${{ needs.changes.outputs.frontend }}
+          REACT: ${{ needs.changes.outputs.react }}
           UI: ${{ needs.changes.outputs.ui }}
           DEPS: ${{ needs.changes.outputs.deps }}
           CI: ${{ needs.changes.outputs.ci }}
@@ -287,9 +328,11 @@ jobs:
       - name: Enforce required checks
         env:
           CHANGES: ${{ needs.changes.result }}
+          GATE_PREFLIGHT: ${{ needs.gate-preflight.result }}
+          GATE_CORE: ${{ needs.gate-core.result }}
+          GATE_BUILD: ${{ needs.gate-build.result }}
           TITLE: ${{ needs.title.result }}
           WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
-          PREFLIGHT: ${{ needs.preflight.result }}
           STATIC: ${{ needs.static.result }}
           UNIT: ${{ needs.unit.result }}
           BUILD: ${{ needs.build.result }}
@@ -302,6 +345,7 @@ jobs:
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
           CODE: ${{ needs.changes.outputs.code }}
           FRONTEND: ${{ needs.changes.outputs.frontend }}
+          REACT: ${{ needs.changes.outputs.react }}
           UI: ${{ needs.changes.outputs.ui }}
           DEPS: ${{ needs.changes.outputs.deps }}
           CI: ${{ needs.changes.outputs.ci }}

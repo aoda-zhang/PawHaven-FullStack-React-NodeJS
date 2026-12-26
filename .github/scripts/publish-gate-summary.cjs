@@ -3,9 +3,11 @@ const MAX_ANNOTATIONS = 20;
 
 const CHECK_DEFINITIONS = [
   { name: 'Change classification', env: 'CHANGES' },
+  { name: 'Preflight gate', env: 'GATE_PREFLIGHT' },
+  { name: 'Core quality gate', env: 'GATE_CORE' },
+  { name: 'Build and test gate', env: 'GATE_BUILD' },
   { name: 'PR title', env: 'TITLE' },
   { name: 'Workflow lint', env: 'WORKFLOW_LINT' },
-  { name: 'Preflight', env: 'PREFLIGHT' },
   { name: 'Static analysis', env: 'STATIC' },
   { name: 'Unit tests', env: 'UNIT' },
   { name: 'Workspace build', env: 'BUILD' },
@@ -22,15 +24,18 @@ function isCheckRequired(env, environment) {
     return false;
   }
   switch (env) {
+    case 'TITLE':
+      return environment.GITHUB_EVENT_NAME === 'pull_request';
     case 'WORKFLOW_LINT':
       return environment.CI === 'true' || environment.DEPS === 'true';
     case 'UNIT':
     case 'BUILD':
       return environment.CODE === 'true' || environment.DEPS === 'true';
     case 'A11Y':
-    case 'REACT_DOCTOR':
     case 'UI_PACKAGE':
       return environment.FRONTEND === 'true';
+    case 'REACT_DOCTOR':
+      return environment.REACT === 'true' || environment.DEPS === 'true';
     case 'CATALOGUE':
       return environment.UI === 'true';
     case 'OSV':

@@ -13,38 +13,36 @@ inputs:
     description: Changed-area flag for i18n
     required: false
     default: 'false'
-  css:
-    description: Changed-area flag for css
+  tokens:
+    description: Changed-area flag for files scanned by token-check
     required: false
     default: 'false'
 runs:
   using: composite
   steps:
     - name: Set up the workspace
-      id: setup
       uses: ./.github/actions/setup
 
     # quality-check delegates architecture-check, check:links and agent-workflow-check.
     # Do not invoke architecture-check separately here: that would run the same invariant twice.
     - name: Repository quality and architecture rules
-      if: ${{ always() && steps.setup.outcome == 'success' }}
       shell: bash
       run: pnpm quality-check
 
     - name: Translation keys and duplicate values
-      if: ${{ always() && steps.setup.outcome == 'success' && (inputs.i18n == 'true' || inputs.deps == 'true') }}
+      if: ${{ inputs.i18n == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
         BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       run: pnpm check:i18n -- --base "${BASE:-HEAD~1}"
 
     - name: Design token audit
-      if: ${{ always() && steps.setup.outcome == 'success' && (inputs.css == 'true' || inputs.deps == 'true') }}
+      if: ${{ inputs.tokens == 'true' || inputs.deps == 'true' }}
       shell: bash
       run: pnpm token-check
 
     - name: Restore the ESLint cache
-      if: ${{ always() && steps.setup.outcome == 'success' && (inputs.code == 'true' || inputs.deps == 'true') }}
+      if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
@@ -55,7 +53,7 @@ runs:
           eslint-${{ runner.os }}-
 
     - name: Lint changed source files
-      if: ${{ always() && steps.setup.outcome == 'success' && (inputs.code == 'true' || inputs.deps == 'true') }}
+      if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
         BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -81,7 +79,7 @@ runs:
         pnpm exec eslint --cache --cache-location .eslintcache --ignore-path .eslintignore "${changed_files[@]}"
 
     - name: Typecheck affected workspace packages
-      if: ${{ always() && steps.setup.outcome == 'success' && (inputs.code == 'true' || inputs.deps == 'true') }}
+      if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
         BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
