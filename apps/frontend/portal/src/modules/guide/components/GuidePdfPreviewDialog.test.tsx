@@ -84,6 +84,7 @@ class ResizeObserverMock {
 
   constructor(callback: ResizeObserverCallback) {
     this.callback = callback;
+    resizeCallback = callback;
   }
 
   observe = (target: Element) => {
