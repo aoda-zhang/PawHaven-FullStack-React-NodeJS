@@ -10,6 +10,9 @@ outputs:
   frontend:
     description: Frontend paths changed
     value: ${{ steps.filter.outputs.frontend || steps.all.outputs.frontend }}
+  react:
+    description: React source or React Doctor configuration changed
+    value: ${{ steps.filter.outputs.react || steps.all.outputs.react }}
   ui:
     description: UI paths changed
     value: ${{ steps.filter.outputs.ui || steps.all.outputs.ui }}
@@ -50,6 +53,20 @@ runs:
             - 'packages/ui/**'
             - 'packages/frontend-core/**'
             - 'packages/design-system/**'
+            - 'doctor.config.json'
+          react:
+            - 'apps/frontend/**/*.js'
+            - 'apps/frontend/**/*.jsx'
+            - 'apps/frontend/**/*.ts'
+            - 'apps/frontend/**/*.tsx'
+            - 'packages/ui/src/**/*.js'
+            - 'packages/ui/src/**/*.jsx'
+            - 'packages/ui/src/**/*.ts'
+            - 'packages/ui/src/**/*.tsx'
+            - 'packages/frontend-core/src/**/*.js'
+            - 'packages/frontend-core/src/**/*.jsx'
+            - 'packages/frontend-core/src/**/*.ts'
+            - 'packages/frontend-core/src/**/*.tsx'
             - 'doctor.config.json'
           ui:
             - 'packages/ui/**'
@@ -113,7 +130,7 @@ runs:
       if: ${{ github.event_name == 'workflow_dispatch' }}
       shell: bash
       run: |
-        for area in code backend frontend ui i18n tokens deps ci; do
+        for area in code backend frontend react ui i18n tokens deps ci; do
           echo "${area}=true" >>"${GITHUB_OUTPUT}"
         done
 
