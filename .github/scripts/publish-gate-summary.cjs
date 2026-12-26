@@ -5,7 +5,6 @@ const CHECK_DEFINITIONS = [
   { name: 'Change classification', env: 'CHANGES' },
   { name: 'PR title', env: 'TITLE' },
   { name: 'Workflow lint', env: 'WORKFLOW_LINT' },
-  { name: 'Preflight', env: 'PREFLIGHT' },
   { name: 'Static analysis', env: 'STATIC' },
   { name: 'Unit tests', env: 'UNIT' },
   { name: 'Workspace build', env: 'BUILD' },
@@ -22,6 +21,8 @@ function isCheckRequired(env, environment) {
     return false;
   }
   switch (env) {
+    case 'TITLE':
+      return environment.GITHUB_EVENT_NAME === 'pull_request';
     case 'WORKFLOW_LINT':
       return environment.CI === 'true' || environment.DEPS === 'true';
     case 'UNIT':
