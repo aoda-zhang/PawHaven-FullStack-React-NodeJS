@@ -308,7 +308,13 @@ function collectClassNameValues(file, code) {
           collectValues(binding);
         }
       }
-      if (ts.isStringLiteralLike(node)) {
+      if (
+        ts.isStringLiteral(node) ||
+        node.kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral ||
+        node.kind === ts.SyntaxKind.TemplateHead ||
+        node.kind === ts.SyntaxKind.TemplateMiddle ||
+        node.kind === ts.SyntaxKind.TemplateTail
+      ) {
         values.push({ value: node.text, offset: node.getStart(sourceFile) });
       }
       ts.forEachChild(node, collectValues);
