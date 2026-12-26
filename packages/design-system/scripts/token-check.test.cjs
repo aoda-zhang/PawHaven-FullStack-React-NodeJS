@@ -155,3 +155,51 @@ test('maps escaped template line continuations to their physical source line', (
   assert.equal(findings.length, 1);
   assert.equal(findings[0].line, 2);
 });
+
+
+test('does not resolve an outer class variable through a shadowing function parameter', () => {
+  const findings = scanCssVariableClasses([
+    "const label = 'w-[var(--sidebar-width)]';",
+    'function Card({ label }) {',
+    '  return <div className={label} />;',
+    '}',
+  ].join('\\n'));
+  assert.equal(findings.length, 0);
+});
+
+test('resolves module-level class constants declared after the component', () => {
+  const findings = scanCssVariableClasses([
+    'function Card() {',
+    '  return <div className={classes} />;',
+    '}',
+    "const classes = 'w-[var(--sidebar-width)]';",
+  ].join('\\n'));
+  assert.equal(findings.length, 1);
+});
+
+test('resolves className values supplied through object spreads', () => {
+  const findings = scanCssVariableClasses([
+    "const base = { className: 'text-[var(--color-primary)]' };",
+    'const item = { ...base };',
+    '<div className={item.className} />;',
+  ].join('\\n'));
+  assert.equal(findings.length, 1);
+});
+
+test('respects a later explicit className override after an object spread', () => {
+  const findings = scanCssVariableClasses([
+    "const base = { className: 'text-[var(--color-primary)]' };",
+    "const item = { ...base, className: 'w-full' };",
+    '<div className={item.className} />;',
+  ].join('\\n'));
+  assert.equal(findings.length, 0);
+});
+
+test('respects a later spread override of an earlier className property', () => {
+  const findings = scanCssVariableClasses([
+    "const base = { className: 'w-full' };",
+    "const item = { className: 'text-[var(--color-primary)]', ...base };",
+    '<div className={item.className} />;',
+  ].join('\\n'));
+  assert.equal(findings.length, 0);
+});
