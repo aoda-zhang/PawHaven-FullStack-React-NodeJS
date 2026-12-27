@@ -78,6 +78,19 @@ describe('bootstrap query workflow', () => {
     queryClient.clear();
   });
 
+  it('loads unscoped bootstrap data when no scope is supplied', async () => {
+    const queryClient = createQueryClient();
+    const { result } = renderHook(() => useBootstrapQuery(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(bootstrapData);
+    });
+    expect(getBootstrapData).toHaveBeenCalledTimes(1);
+    queryClient.clear();
+  });
+
   it('supports caller query options on the regular query hook', async () => {
     const queryClient = createQueryClient();
     const { result } = renderHook(
@@ -91,6 +104,18 @@ describe('bootstrap query workflow', () => {
       expect(result.current.data).toEqual(bootstrapData);
     });
     expect(result.current.dataUpdatedAt).toBeGreaterThan(0);
+    queryClient.clear();
+  });
+
+  it('reads unscoped cached data through the suspense query hook', () => {
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(bootstrapQueryKeys.data(), bootstrapData);
+
+    const { result } = renderHook(() => useSuspenseBootstrapQuery(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    expect(result.current.data).toEqual(bootstrapData);
     queryClient.clear();
   });
 

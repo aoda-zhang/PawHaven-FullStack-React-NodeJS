@@ -45,10 +45,12 @@ describe('RelevantGuides', () => {
     expect(guideButtons).toHaveLength(3);
     expect(screen.getByText('rescueDetail.relevant_guides')).toBeInTheDocument();
 
-    fireEvent.click(guideButtons[1]);
+    guideButtons.forEach((button) => fireEvent.click(button));
 
-    expect(viewGuide).toHaveBeenCalledTimes(1);
+    expect(viewGuide).toHaveBeenCalledTimes(3);
+    expect(useGuidePdfPreview).toHaveBeenNthCalledWith(1, 'injuryResponse');
     expect(useGuidePdfPreview).toHaveBeenNthCalledWith(2, 'kittenCare');
+    expect(useGuidePdfPreview).toHaveBeenNthCalledWith(3, 'firstAid');
   });
 
   it('disables the guide button and shows the UI package loading component while loading', () => {
@@ -68,5 +70,6 @@ describe('RelevantGuides', () => {
       expect.stringContaining('[&>div]:size-5'),
     );
     expect(buttons[0]).toBeEnabled();
+    expect(buttons[1]).toBeEnabled();
   });
 });
