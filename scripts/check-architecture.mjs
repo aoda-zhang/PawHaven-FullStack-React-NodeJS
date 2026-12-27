@@ -225,7 +225,7 @@ if (existsSync(FEATURES_DIR)) {
       for (const { target, line } of crossPageTargets(file, body)) {
         if (target === featureName) continue;
         failures.push(
-          \`A2: \${rel}:\${line}: feature "\${featureName}" imports from feature "\${target}" — all cross-feature imports, including type-only imports, are forbidden (frontend-architecture §2)\`,
+          'A2: ' + rel + ':' + line + ': feature "' + featureName + '" imports from feature "' + target + '" — all cross-feature imports, including type-only imports, are forbidden (frontend-architecture §2)',
         );
       }
     }
