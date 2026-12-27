@@ -562,7 +562,6 @@ lint presets only. Every boundary named in these documents is enforced by
 | A3   | `core-service` cross-module imports only from `home`, via an explicit allowlist                       |
 | A4   | Only `portal` exists; there is no `apps/frontend/admin`                                               |
 | A5   | Frontend dependency direction — each layer reads only the layers below it                             |
-| A6   | Portal has no `src/modules/` directory or imports from the retired `@/modules/*` layer                  |
 
 `pnpm token-check` separately gates styling against the design-token source.
 
