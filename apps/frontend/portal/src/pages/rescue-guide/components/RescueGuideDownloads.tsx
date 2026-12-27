@@ -1,5 +1,4 @@
 import { showToast } from '@pawhaven/ui';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -16,26 +15,15 @@ import { showGuidePdfPreview, useDownloadGuidePdf } from '@/modules/guide';
 export const RescueGuideDownloads = () => {
   const { t } = useTranslation();
   const downloadGuidePdf = useDownloadGuidePdf();
-  const [viewingSlugs, setViewingSlugs] = useState<
-    Array<RescueGuideDownloadItem['slug']>
-  >([]);
 
   const handleView = async (slug: RescueGuideDownloadItem['slug']) => {
-    setViewingSlugs((current) => [...current, slug]);
+    const pdf = await downloadGuidePdf.mutateAsync(slug);
 
-    try {
-      const pdf = await downloadGuidePdf.mutateAsync(slug);
-
-      if (!showGuidePdfPreview(pdf)) {
-        showToast({
-          type: 'error',
-          message: t('rescueGuide.download_failed'),
-        });
-      }
-    } finally {
-      setViewingSlugs((current) =>
-        current.filter((currentSlug) => currentSlug !== slug),
-      );
+    if (!showGuidePdfPreview(pdf)) {
+      showToast({
+        type: 'error',
+        message: t('rescueGuide.download_failed'),
+      });
     }
   };
 
@@ -56,7 +44,6 @@ export const RescueGuideDownloads = () => {
         <GuideDownloadCard
           key={item.slug}
           item={item}
-          isViewing={viewingSlugs.includes(item.slug)}
           onView={() => handleView(item.slug)}
           fileFetchRequest={() => downloadGuidePdf.mutateAsync(item.slug)}
         />
