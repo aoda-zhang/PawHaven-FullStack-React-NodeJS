@@ -7,10 +7,9 @@ import { AdoptablePetsSection } from './components/AdoptablePetsSection';
 import { Hero } from './components/Hero';
 import { StrayCTA } from './components/StrayCTA';
 
-import { RescueCasesSection } from '@/shared/components/rescue-cases';
-
 import { routePaths } from '@/app/router/routePaths';
 import { loadConfig } from '@/config';
+import { RescueCasesSection } from '@/shared/components/rescue-cases';
 
 export const Home = () => {
   const navigate = useNavigate();
