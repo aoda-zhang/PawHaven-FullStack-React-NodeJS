@@ -13,7 +13,7 @@ import {
   storeSession,
   type StoredSession,
 } from '@/shared/utils/sessionHint';
-import { bootstrapQueryOptions } from '@/shared/widgets/bootstrap';
+import { bootstrapQueryOptions } from '@/shared/widgets/bootstrap/bootstrap.queries';
 
 interface GlobalCallbacks {
   onSuccess?: () => void;

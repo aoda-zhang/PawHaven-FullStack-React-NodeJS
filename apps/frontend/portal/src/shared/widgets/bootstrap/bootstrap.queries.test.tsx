@@ -4,13 +4,12 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getBootstrapData } from './bootstrap.api';
-import type { BootstrapScope } from './bootstrap.queryKeys';
+import { bootstrapQueryKeys, type BootstrapScope } from './bootstrap.queryKeys';
 import {
-  bootstrapQueryKeys,
   bootstrapQueryOptions,
   useBootstrapQuery,
   useSuspenseBootstrapQuery,
-} from './index';
+} from './bootstrap.queries';
 
 vi.mock('./bootstrap.api', () => ({
   getBootstrapData: vi.fn(),

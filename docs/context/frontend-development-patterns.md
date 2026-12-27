@@ -107,18 +107,17 @@ literal values as props, and pass render slots (`footer?: ReactNode`). A package
 #### Portal shared widget
 
 Use `packages/ui` for generic, business-agnostic UI primitives. When Portal-specific presentation
-is reused by multiple Portal pages, place it in `src/shared/components/<domain>/` and expose the
-intended component through that directory's `index.ts`. Keep it presentation-only: page containers
-own queries, mutations, navigation and filtering; shared components receive the required data and
-callbacks as props. Consumers import from `@/shared/components/<domain>`, never from another page
-slice.
+is reused by multiple Portal pages, place it in `src/shared/components/<domain>/`. Keep it
+presentation-only: page containers own queries, mutations, navigation and filtering; shared components
+receive the required data and callbacks as props. Consumers import the component from its owning file,
+never from another page slice.
 
 Use `src/shared/widgets/<capability>/` when a cross-page or app-wide capability owns its own workflow.
-Keep files flat by default and expose the intended API through its public `index.ts`; introduce a
-subdirectory only when the widget's size or responsibilities genuinely require grouping. Application
-bootstrap data belongs in `shared/widgets/bootstrap/`, not `app/init/`. A capability used by only
-one page remains in that page's slice. Do not create `src/modules/` or move page-owned code into
-shared merely to avoid a directory.
+Keep files flat by default and import each responsibility from its owning file; avoid re-export-only
+`index.ts` barrels. Introduce a subdirectory only when the widget's size or responsibilities genuinely
+require grouping. Application bootstrap data belongs in `shared/widgets/bootstrap/`, not `app/init/`.
+A capability used by only one page remains in that page's slice. Do not create `src/modules/` or move
+page-owned code into shared merely to avoid a directory.
 
 ### 2.5 Token or style
 

@@ -9,7 +9,7 @@ import { StrayCTA } from './components/StrayCTA';
 
 import { routePaths } from '@/app/router/routePaths';
 import { loadConfig } from '@/config';
-import { RescueCasesSection } from '@/shared/components/rescue-cases';
+import { RescueCasesSection } from '@/shared/components/rescue-cases/RescueCasesSection';
 
 export const Home = () => {
   const navigate = useNavigate();

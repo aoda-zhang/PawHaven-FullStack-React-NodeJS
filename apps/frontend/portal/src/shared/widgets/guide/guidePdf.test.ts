@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import * as guideWidget from './index';
+import { showGuidePdfPreview } from './guidePdf';
+import { useDownloadGuidePdf } from './guidePdf.mutations';
+import { useGuidePdfPreview } from './useGuidePdfPreview';
 
 describe('guide widget public API', () => {
   afterEach(() => {
@@ -9,10 +11,10 @@ describe('guide widget public API', () => {
     vi.unstubAllGlobals();
   });
 
-  it('exposes the supported API and model functions from its public entry point', () => {
-    expect(guideWidget.useDownloadGuidePdf).toBeTypeOf('function');
-    expect(guideWidget.showGuidePdfPreview).toBeTypeOf('function');
-    expect(guideWidget.useGuidePdfPreview).toBeTypeOf('function');
+  it('exposes the guide workflow functions from their owning files', () => {
+    expect(useDownloadGuidePdf).toBeTypeOf('function');
+    expect(showGuidePdfPreview).toBeTypeOf('function');
+    expect(useGuidePdfPreview).toBeTypeOf('function');
   });
 
   it('opens the generated PDF in a new tab and revokes its URL when the tab closes', () => {

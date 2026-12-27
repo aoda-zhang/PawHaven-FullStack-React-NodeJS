@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bootstrapQueryKeys } from './index';
+import { bootstrapQueryKeys } from './bootstrap.queryKeys';
 
 describe('bootstrap query keys', () => {
   it('provides the base key and an unscoped data key', () => {

@@ -9,7 +9,7 @@ import { rescueCasesQueryOptions } from './api/rescueCases.queries';
 import type { FilterStatus } from './types';
 
 import { routePaths } from '@/app/router/routePaths';
-import { RescueCasesSection } from '@/shared/components/rescue-cases';
+import { RescueCasesSection } from '@/shared/components/rescue-cases/RescueCasesSection';
 
 const FILTER_ALL: FilterStatus = 'all';
 

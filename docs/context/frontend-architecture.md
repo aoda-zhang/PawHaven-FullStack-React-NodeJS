@@ -64,11 +64,11 @@ src/
 ├── shared/
 │   ├── components/
 │   │   └── <domain>/              # Portal-specific presentation reused across pages
-│   │       └── index.ts          # public component API
+│   │       └── <component>.tsx   # shared presentation
 │   ├── widgets/
 │   │   └── <capability>/         # cross-page or app-wide capability
 │   │       ├── <capability>.*    # capability files and tests, kept flat by default
-│   │       └── index.ts          # public widget API
+│   │       └── <capability>.*    # capability files and tests
 │   ├── hooks/
 │   ├── utils/
 │   └── constants/
@@ -78,14 +78,15 @@ src/
 - A capability owned by one page stays inside `pages/<page-slice>/`.
 - Generic, business-agnostic UI primitives belong in `@pawhaven/ui`.
 - Portal-specific presentation reused by multiple pages belongs in `shared/components/<domain>/`.
-  Keep it presentation-only and expose its intended components through `index.ts`; pages own data
-  fetching, mutations, navigation and filtering.
+  Keep it presentation-only; consumers import the intended component from its owning file. Pages own
+  data fetching, mutations, navigation and filtering.
 - A cross-page or app-wide capability that owns its own workflow belongs in
-  `shared/widgets/<capability>/`. Keep its files flat by default and expose the intended API through
-  `index.ts`. Add a subdirectory only when the widget's size or responsibilities genuinely require
-  grouping. Application bootstrap data is one such capability; `app/init/` remains responsible for the current-user query.
+  `shared/widgets/<capability>/`. Keep its files flat by default and import each responsibility from
+  its owning file; avoid re-export-only barrel files. Add a subdirectory only when the widget's size or
+  responsibilities genuinely require grouping. Application bootstrap data is one such capability;
+  `app/init/` remains responsible for the current-user query.
 - Shared components and widgets may depend on Portal shared utilities and workspace packages, but
-  never on `app/` or `pages/`. Pages consume them through their public entry points.
+  never on `app/` or `pages/`. Pages import their public symbols from the files that own them.
 - `src/modules/` is forbidden. Do not recreate a second feature/module layer outside `pages/` and `shared/`.
 
 ## 4. Related
