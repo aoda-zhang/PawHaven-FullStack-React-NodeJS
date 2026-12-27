@@ -10,7 +10,9 @@ vi.mock('../constants', async () => {
     ...actual,
     rescueGuidePresentations: {
       rescueGuide: actual.rescueGuidePresentations.rescueGuide,
-      firstAid: actual.rescueGuidePresentations.firstAid,
+      firstAid: {
+        icon: undefined as unknown as typeof actual.rescueGuidePresentations.firstAid.icon,
+      },
       kittenCare: actual.rescueGuidePresentations.kittenCare,
     },
   };
@@ -58,7 +60,12 @@ describe('RescueGuideDownloads', () => {
       (card) => card.getAttribute('data-slug') === 'injuryResponse',
     );
 
-    expect(firstAidCard).toHaveAttribute('data-default-icon', 'false');
+    const kittenCareCard = cards.find(
+      (card) => card.getAttribute('data-slug') === 'kittenCare',
+    );
+
+    expect(firstAidCard).toHaveAttribute('data-default-icon', 'true');
     expect(injuryResponseCard).toHaveAttribute('data-default-icon', 'true');
+    expect(kittenCareCard).toHaveAttribute('data-default-icon', 'false');
   });
 });
