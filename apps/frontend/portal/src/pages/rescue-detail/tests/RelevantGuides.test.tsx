@@ -68,7 +68,7 @@ describe('RelevantGuides', () => {
 
       expect(buttons).toHaveLength(3);
       expect(buttons[pendingIndex]).toBeDisabled();
-      expect(buttons.filter((button) => button.disabled)).toHaveLength(1);
+      expect(buttons.filter((button) => button.hasAttribute('disabled'))).toHaveLength(1);
       expect(screen.getByTestId('detail-card-loading')).toBeInTheDocument();
 
       unmount();

@@ -35,7 +35,7 @@ export const RescueDetailContent = ({ animal }: RescueDetailContentProps) => {
     {
       status: t('rescueDetail.timeline_reported'),
       time: formatDateTime(animal.reportedAt, i18n.language),
-      description: animal.description ?? animal.statusDescription ?? '',
+      description: animal.description,
       author: animal.reporter.reporterName ?? t('common.anonymous'),
     },
   ];

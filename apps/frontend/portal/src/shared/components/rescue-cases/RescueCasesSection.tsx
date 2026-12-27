@@ -24,7 +24,7 @@ export const RescueCasesSection = ({
 }: RescueCasesSectionProps) => {
   const { t } = useTranslation();
 
-  const safeCases = cases ?? [];
+  const safeCases = cases;
   const needsHelpCount = safeCases.filter(
     (c) => c.status === AnimalStatusSchema.enum.needsHelp,
   ).length;

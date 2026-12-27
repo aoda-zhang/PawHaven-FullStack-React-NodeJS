@@ -111,33 +111,19 @@ describe('RescueDetailContent', () => {
     expect(screen.getByText('PawHaven Street 1')).toBeInTheDocument();
   });
 
-  it('uses the status description and omits the location when details are absent', () => {
+  it('handles an empty description and omits the location when the address is empty', () => {
     const animal = {
       ...buildAnimal('PawRescuer'),
-      description: null,
-      statusDescription: 'Temporary status update',
+      description: '',
       location: { address: '' },
     };
     renderAnimal(animal);
 
-    expect(screen.getByTestId('timeline-description')).toHaveTextContent(
-      'Temporary status update',
-    );
+    expect(screen.getByTestId('timeline-description')).toBeEmptyDOMElement();
     expect(screen.queryByText('PawHaven Street 1')).toBeNull();
     expect(
       screen.queryByText('Injured cat found near the park'),
     ).toBeNull();
-  });
-
-  it('uses an empty timeline description when both descriptions are absent', () => {
-    const animal = {
-      ...buildAnimal('PawRescuer'),
-      description: null,
-      statusDescription: null,
-    };
-    renderAnimal(animal);
-
-    expect(screen.getByTestId('timeline-description')).toBeEmptyDOMElement();
   });
 
   it('shows the reporter username on the reported entry', () => {
