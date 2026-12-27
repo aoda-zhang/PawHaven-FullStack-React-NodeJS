@@ -116,7 +116,7 @@ describe('RescueDetailContent', () => {
       ...buildAnimal('PawRescuer'),
       description: null,
       statusDescription: 'Temporary status update',
-      location: null,
+      location: { address: '' },
     };
     renderAnimal(animal);
 
