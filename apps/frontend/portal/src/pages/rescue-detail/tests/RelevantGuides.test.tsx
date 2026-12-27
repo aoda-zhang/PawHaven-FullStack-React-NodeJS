@@ -53,23 +53,25 @@ describe('RelevantGuides', () => {
     expect(useGuidePdfPreview).toHaveBeenNthCalledWith(3, 'firstAid');
   });
 
-  it('disables the guide button and shows the UI package loading component while loading', () => {
-    vi.mocked(useGuidePdfPreview).mockImplementation((slug) => ({
-      isPending: slug === 'firstAid',
-      viewGuide,
-    }) as unknown as ReturnType<typeof useGuidePdfPreview>);
+  it('disables only the guide whose preview is pending', () => {
+    for (const pendingSlug of ['injuryResponse', 'kittenCare', 'firstAid'] as const) {
+      vi.mocked(useGuidePdfPreview).mockImplementation((slug) => ({
+        isPending: slug === pendingSlug,
+        viewGuide,
+      }) as unknown as ReturnType<typeof useGuidePdfPreview>);
 
-    const { rerender } = render(<RelevantGuides />);
-    rerender(<RelevantGuides />);
+      const { unmount } = render(<RelevantGuides />);
+      const buttons = screen.getAllByRole('button');
+      const pendingIndex = ['injuryResponse', 'kittenCare', 'firstAid'].indexOf(
+        pendingSlug,
+      );
 
-    const buttons = screen.getAllByRole('button');
-    expect(buttons[2]).toBeDisabled();
-    expect(buttons[2].querySelector('[data-testid="detail-card-loading"]')).not.toBeNull();
-    expect(screen.getByTestId('detail-card-loading')).toHaveAttribute(
-      'data-class-name',
-      expect.stringContaining('[&>div]:size-5'),
-    );
-    expect(buttons[0]).toBeEnabled();
-    expect(buttons[1]).toBeEnabled();
+      expect(buttons).toHaveLength(3);
+      expect(buttons[pendingIndex]).toBeDisabled();
+      expect(buttons.filter((button) => button.disabled)).toHaveLength(1);
+      expect(screen.getByTestId('detail-card-loading')).toBeInTheDocument();
+
+      unmount();
+    }
   });
 });

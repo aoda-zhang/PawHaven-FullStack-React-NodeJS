@@ -66,7 +66,7 @@ export const RescueDetailContent = ({ animal }: RescueDetailContentProps) => {
           <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-row gap-1.5">
             <span className="text-foreground bg-card/90 inline-flex items-center rounded-full px-2 py-0.5 text-xs shadow-sm">
               <span
-                className={`h-1.5 w-1.5 rounded-full ${getRescueStatusColor({ status: animal.status, prefix: 'bg' }) ?? 'bg-text-tertiary'}`}
+                className={`h-1.5 w-1.5 rounded-full ${getRescueStatusColor({ status: animal.status, prefix: 'bg' })}`}
               />
               {t(getRescueStatusLabelKey(animal.status))}
             </span>

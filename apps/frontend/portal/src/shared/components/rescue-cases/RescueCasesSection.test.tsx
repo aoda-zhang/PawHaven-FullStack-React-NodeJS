@@ -64,6 +64,12 @@ describe('RescueCasesSection', () => {
     expect(screen.getByText('rescueCases.no_cases_found')).toBeInTheDocument();
   });
 
+  it('renders the empty state when cases are omitted', () => {
+    render(<RescueCasesSection onCaseClick={vi.fn()} />);
+
+    expect(screen.getByText('rescueCases.no_cases_found')).toBeInTheDocument();
+  });
+
   it('treats a null case collection as an empty list', () => {
     render(
       <RescueCasesSection
