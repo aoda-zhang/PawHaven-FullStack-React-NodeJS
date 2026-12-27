@@ -1,8 +1,5 @@
 import { formatDateTime } from '@pawhaven/frontend-core';
-import type {
-  GuideSlug,
-  RescueDetail as RescueDetailData,
-} from '@pawhaven/shared/types';
+import type { RescueDetail as RescueDetailData } from '@pawhaven/shared/types';
 import { Button, Carousel } from '@pawhaven/ui';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -22,13 +19,9 @@ import { getRescueStatusLabelKey } from '@/shared/utils/rescue-status/getRescueS
 
 interface RescueDetailContentProps {
   animal: RescueDetailData;
-  onViewGuide: (slug: GuideSlug) => Promise<void>;
 }
 
-export const RescueDetailContent = ({
-  animal,
-  onViewGuide,
-}: RescueDetailContentProps) => {
+export const RescueDetailContent = ({ animal }: RescueDetailContentProps) => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
 
@@ -110,8 +103,7 @@ export const RescueDetailContent = ({
         </div>
         <div className="space-y-4">
           <AnimalFollow animalId={animal.id} />
-
-          <RelevantGuides onViewGuide={onViewGuide} />
+          <RelevantGuides />
         </div>
       </div>
     </div>
