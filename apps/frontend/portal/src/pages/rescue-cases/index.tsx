@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { rescueCasesQueryOptions } from './api/rescueCases.queries';
-import { RescueCasesSection } from './components/RescueCasesSection';
+import { RescueCasesSection } from '@pawhaven/frontend-core';
 import type { FilterStatus } from './types';
 
 import { routePaths } from '@/app/router/routePaths';
