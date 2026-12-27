@@ -213,8 +213,6 @@ if (existsSync(FEATURES_DIR)) {
         if (/^\s*import\s+type\b/.test(text)) return;
         const target = crossPageTarget(file, text);
         if (!target || target === featureName) return;
-        const key = `${rel.split('/pages/')[0]}/pages/${featureName}|${target}`;
-        const shortKey = `apps/frontend/portal/src/pages/${featureName}|${target}`;
         failures.push(
           `A2: ${rel}:${index + 1}: feature "${featureName}" value-imports from feature "${target}" — cross-feature imports are forbidden (frontend-architecture §2.3); \`import type\` is allowed`,
         );
