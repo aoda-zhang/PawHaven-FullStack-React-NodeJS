@@ -1,4 +1,4 @@
-import { RescueCasesSection } from '@pawhaven/frontend-core';
+import { RescueCasesSection } from '@/shared/components/rescue-cases';
 import { AnimalStatusSchema } from '@pawhaven/shared/types';
 import { Button } from '@pawhaven/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
