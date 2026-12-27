@@ -1,4 +1,5 @@
 import { showToast } from '@pawhaven/ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -11,7 +12,6 @@ import type { RescueGuideDownloadItem } from '../types';
 import { GuideDownloadCard } from './GuideDownloadCard';
 
 import {
-  createGuidePdfPreviewWindow,
   showGuidePdfPreview,
   useDownloadGuidePdf,
 } from '@/modules/guide';
@@ -19,27 +19,27 @@ import {
 export const RescueGuideDownloads = () => {
   const { t } = useTranslation();
   const downloadGuidePdf = useDownloadGuidePdf();
+  const [viewingSlugs, setViewingSlugs] = useState<RescueGuideDownloadItem['slug'][]>([]);
 
   const handleView = async (slug: RescueGuideDownloadItem['slug']) => {
-    const previewWindow = createGuidePdfPreviewWindow();
-
-    if (!previewWindow) {
-      showToast({
-        type: 'error',
-        message: t('rescueGuide.download_failed'),
-      });
-      return;
-    }
+    setViewingSlugs((current) => [...current, slug]);
 
     try {
       const pdf = await downloadGuidePdf.mutateAsync(slug);
-      showGuidePdfPreview(previewWindow, pdf);
+
+      if (!showGuidePdfPreview(pdf)) {
+        showToast({
+          type: 'error',
+          message: t('rescueGuide.download_failed'),
+        });
+      }
     } catch {
-      previewWindow.close();
       showToast({
         type: 'error',
         message: t('rescueGuide.download_failed'),
       });
+    } finally {
+      setViewingSlugs((current) => current.filter((currentSlug) => currentSlug !== slug));
     }
   };
 
@@ -60,7 +60,8 @@ export const RescueGuideDownloads = () => {
         <GuideDownloadCard
           key={item.slug}
           item={item}
-          onView={() => handleView(item.slug)}
+          isViewing={viewingSlugs.includes(item.slug)}
+          onView={() => void handleView(item.slug)}
           fileFetchRequest={() => downloadGuidePdf.mutateAsync(item.slug)}
         />
       ))}
