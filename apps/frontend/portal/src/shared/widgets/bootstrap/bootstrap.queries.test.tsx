@@ -94,6 +94,18 @@ describe('bootstrap query workflow', () => {
     queryClient.clear();
   });
 
+  it('uses default options for the suspense query hook', () => {
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(bootstrapQueryKeys.data(scope), bootstrapData);
+
+    const { result } = renderHook(() => useSuspenseBootstrapQuery(scope), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    expect(result.current.data).toEqual(bootstrapData);
+    queryClient.clear();
+  });
+
   it('reads cached bootstrap data through the suspense query hook', () => {
     const queryClient = createQueryClient();
     queryClient.setQueryData(bootstrapQueryKeys.data(scope), bootstrapData);

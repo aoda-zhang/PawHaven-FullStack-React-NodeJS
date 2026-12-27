@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RescueCasesSection } from './RescueCasesSection';
+import { RescueCasesSectionSkeleton } from './RescueCasesSectionSkeleton';
 
 vi.mock('react-i18next', async () => {
   const actual = await vi.importActual('react-i18next');
@@ -57,16 +58,34 @@ describe('RescueCasesSection', () => {
     expect(screen.getByText('Test Cat')).toBeDefined();
   });
 
+  it('renders the empty state when there are no cases', () => {
+    render(<RescueCasesSection cases={[]} onCaseClick={vi.fn()} />);
+
+    expect(screen.getByText('rescueCases.no_cases_found')).toBeInTheDocument();
+  });
+
   it('hides the status summary while loading', () => {
     render(<RescueCasesSection cases={[]} onCaseClick={vi.fn()} isLoading />);
 
-    expect(screen.queryByText(/rescueCases\.status_summary/)).toBeNull();
+    expect(screen.queryByText(/rescueCases\\.status_summary/)).toBeNull();
+  });
+
+  it('hides the status summary when explicitly disabled', () => {
+    render(
+      <RescueCasesSection
+        cases={[mockCase]}
+        onCaseClick={vi.fn()}
+        showStatusSummary={false}
+      />,
+    );
+
+    expect(screen.queryByText(/rescueCases\\.status_summary/)).toBeNull();
   });
 
   it('shows the status summary once loading finishes', () => {
     render(<RescueCasesSection cases={[mockCase]} onCaseClick={vi.fn()} />);
 
-    expect(screen.getByText(/rescueCases\.status_summary/)).toBeDefined();
+    expect(screen.getByText(/rescueCases\\.status_summary/)).toBeDefined();
   });
 
   it('renders the status summary through the count translations', () => {
@@ -87,6 +106,34 @@ describe('RescueCasesSection', () => {
     ).toBeDefined();
   });
 
+  it('calls the see-all handler when the action is selected', async () => {
+    const user = userEvent.setup();
+    const onSeeAll = vi.fn();
+    render(
+      <RescueCasesSection
+        cases={[mockCase]}
+        onCaseClick={vi.fn()}
+        onSeeAll={onSeeAll}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'common.view_all' }));
+
+    expect(onSeeAll).toHaveBeenCalledOnce();
+  });
+
+  it('renders the placeholder and omits distance when those values are unavailable', () => {
+    render(
+      <RescueCasesSection
+        cases={[{ ...mockCase, image: '', distance: 0 }]}
+        onCaseClick={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole('img', { name: 'Test Cat' })).toBeNull();
+    expect(screen.queryByText('0 km')).toBeNull();
+  });
+
   it('exposes each case as a native button that reports its id', async () => {
     const onCaseClick = vi.fn();
     render(<RescueCasesSection cases={[mockCase]} onCaseClick={onCaseClick} />);
@@ -98,5 +145,15 @@ describe('RescueCasesSection', () => {
 
     await userEvent.click(card);
     expect(onCaseClick).toHaveBeenCalledWith('PAW-0001');
+  });
+});
+
+describe('RescueCasesSectionSkeleton', () => {
+  it('renders the requested number of skeleton cards', () => {
+    const { container } = render(<RescueCasesSectionSkeleton count={2} />);
+
+    expect(
+      container.querySelectorAll('[data-testid="rescue-cases-skeleton"] > div'),
+    ).toHaveLength(2);
   });
 });
