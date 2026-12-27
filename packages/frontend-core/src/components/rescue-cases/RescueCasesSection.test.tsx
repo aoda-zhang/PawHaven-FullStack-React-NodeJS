@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+
+import type { RescueListItem } from '@pawhaven/shared/types';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { RescueCasesSection } from './RescueCasesSection';
+
+vi.mock('react-i18next', async () => {
+  const actual = await vi.importActual('react-i18next');
+  return {
+    ...actual,
+    useTranslation: () => ({
+      t: (key: string, options?: Record<string, unknown>) =>
+        options === undefined ? key : `${key}:${JSON.stringify(options)}`,
+      i18n: { language: 'en-US' },
+    }),
+  };
+});
+
+vi.mock('lucide-react', async () => {
+  const actual = await vi.importActual('lucide-react');
+  return {
+    ...actual,
+    ArrowRight: () => null,
+    Clock: () => null,
+    MapPin: () => null,
+  };
+});
+
+const mockCase: RescueListItem = {
+  id: 'PAW-0001',
+  title: 'Test Cat',
+  image: '/test.jpg',
+  status: 'needsHelp',
+  animalType: 'cat',
+  location: 'Test Location',
+  description: 'Test description',
+  reporterId: 'Tester',
+  reportedAt: '2026-08-22T10:00:00.000Z',
+  distance: 1.2,
+};
+
+describe('RescueCasesSection', () => {
+  it('renders skeleton while loading', () => {
+    render(<RescueCasesSection cases={[]} onCaseClick={vi.fn()} isLoading />);
+
+    expect(screen.getByTestId('rescue-cases-skeleton')).toBeDefined();
+    expect(screen.queryByText('rescueCases.no_cases_found')).toBeNull();
+  });
+
+  it('renders cases after loading', () => {
+    render(<RescueCasesSection cases={[mockCase]} onCaseClick={vi.fn()} />);
+
+    expect(screen.queryByTestId('rescue-cases-skeleton')).toBeNull();
+    expect(screen.getByText('Test Cat')).toBeDefined();
+  });
+
+  it('hides the status summary while loading', () => {
+    render(<RescueCasesSection cases={[]} onCaseClick={vi.fn()} isLoading />);
+
+    expect(screen.queryByText(/rescueCases\\.status_summary/)).toBeNull();
+  });
+
+  it('shows the status summary once loading finishes', () => {
+    render(<RescueCasesSection cases={[mockCase]} onCaseClick={vi.fn()} />);
+
+    expect(screen.getByText(/rescueCases\\.status_summary/)).toBeDefined();
+  });
+
+  it('renders the status summary through the count translations', () => {
+    render(
+      <RescueCasesSection
+        cases={[
+          mockCase,
+          { ...mockCase, id: 'PAW-0002', status: 'rescueInProgress' },
+        ]}
+        onCaseClick={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        'rescueCases.status_summary:{"needsHelpCount":1,"rescueInProgressCount":1}',
+      ),
+    ).toBeDefined();
+  });
+
+  it('exposes each case as a native button that reports its id', async () => {
+    const onCaseClick = vi.fn();
+    render(<RescueCasesSection cases={[mockCase]} onCaseClick={onCaseClick} />);
+
+    const card = screen.getByRole('button', { name: 'Test Cat' });
+    expect(card).toHaveAttribute('type', 'button');
+    expect(card).not.toHaveAttribute('role');
+    expect(card).not.toHaveAttribute('tabindex');
+
+    await userEvent.click(card);
+    expect(onCaseClick).toHaveBeenCalledWith('PAW-0001');
+  });
+});
