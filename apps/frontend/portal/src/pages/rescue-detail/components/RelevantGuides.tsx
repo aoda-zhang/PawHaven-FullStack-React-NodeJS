@@ -1,15 +1,17 @@
 import type { GuideSlug } from '@pawhaven/shared/types';
-import { Button, showToast } from '@pawhaven/ui';
+import { Button } from '@pawhaven/ui';
 import { BookOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-
-import { openGuidePdf } from '@/modules/guide';
 
 interface Guide {
   icon: string;
   titleKey: string;
   readTimeKey: string;
   slug: GuideSlug;
+}
+
+interface RelevantGuidesProps {
+  onViewGuide: (slug: GuideSlug) => Promise<void>;
 }
 
 const GUIDES: Guide[] = [
@@ -33,7 +35,7 @@ const GUIDES: Guide[] = [
   },
 ];
 
-export const RelevantGuides = () => {
+export const RelevantGuides = ({ onViewGuide }: RelevantGuidesProps) => {
   const { t } = useTranslation();
 
   return (
@@ -49,16 +51,7 @@ export const RelevantGuides = () => {
             key={guide.titleKey}
             type="button"
             variant="outline"
-            onClick={async () => {
-              try {
-                await openGuidePdf(guide.slug);
-              } catch {
-                showToast({
-                  type: 'error',
-                  message: t('rescueGuide.download_failed'),
-                });
-              }
-            }}
+            onClick={() => onViewGuide(guide.slug)}
             className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
           >
             <span className="text-lg" aria-hidden="true">
