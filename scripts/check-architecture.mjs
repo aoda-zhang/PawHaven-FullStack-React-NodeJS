@@ -187,9 +187,9 @@ const FEATURES_DIR = join(repoRoot, 'apps/frontend/portal/src/pages');
 // The page slice an import line reaches into, or null when it does not reach
 // into any slice. Handles both `@/pages/<slice>/…` and relative specifiers.
 function crossPageTarget(file, text) {
-  const alias = text.match(/from\s+['"]@\/pages\/([^/'"]+)/);
+  const alias = text.match(/\b(?:from\s*|import\s*(?:\(\s*)?)['"]@\/pages\/([^/'"]+)/);
   if (alias) return alias[1];
-  const relSpec = text.match(/from\s+['"](\.[^'"]+)['"]/);
+  const relSpec = text.match(/\b(?:from\s*|import\s*(?:\(\s*)?)['"](\.[^'"]+)['"]/);
   if (!relSpec) return null;
   const resolved = relative(FEATURES_DIR, resolve(dirname(file), relSpec[1]));
   if (resolved.startsWith('..') || resolved === '') return null;
