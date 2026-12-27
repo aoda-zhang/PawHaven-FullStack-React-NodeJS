@@ -1,17 +1,19 @@
 import { Button, FileDownloadButton, showToast } from '@pawhaven/ui';
-import { Download, Eye } from 'lucide-react';
+import { Download, Eye, LoaderCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { RescueGuideDownloadItem } from '../types';
 
 interface GuideDownloadCardProps {
   item: RescueGuideDownloadItem;
-  onView: () => Promise<void>;
+  isViewing: boolean;
+  onView: () => void;
   fileFetchRequest: () => Promise<Blob>;
 }
 
 export const GuideDownloadCard = ({
   item,
+  isViewing,
   onView,
   fileFetchRequest,
 }: GuideDownloadCardProps) => {
@@ -39,10 +41,15 @@ export const GuideDownloadCard = ({
           type="button"
           variant="outline"
           onClick={onView}
+          disabled={isViewing}
           className="min-w-0 flex-1"
         >
           <span className="flex items-center justify-center gap-2">
-            <Eye className="size-4" aria-hidden="true" />
+            {isViewing ? (
+              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Eye className="size-4" aria-hidden="true" />
+            )}
             <span>{t('rescueGuide.view')}</span>
           </span>
         </Button>
