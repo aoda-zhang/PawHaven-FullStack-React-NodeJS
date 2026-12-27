@@ -3,6 +3,10 @@ import type { AnimalStatus } from '@pawhaven/shared/types';
 export type StatusColorPrefix = 'text' | 'bg' | 'border';
 export type RescueStatusType = AnimalStatus;
 
+/**
+ * The CSS token suffix of each rescue status. Token names are kebab-case;
+ * the domain enum is camelCase.
+ */
 type RescueStatusSuffix =
   | 'pending-review'
   | 'needs-help'
@@ -14,6 +18,7 @@ type RescueStatusSuffix =
   | 'adopted'
   | 'deceased';
 
+/** The Tailwind utility class a rescue status resolves to. */
 export type RescueStatusColorClass =
   `${StatusColorPrefix}-rescue-status-${RescueStatusSuffix}`;
 
@@ -22,6 +27,8 @@ interface GetRescueStatusColorParams {
   prefix: StatusColorPrefix;
 }
 
+/* The class names are spelled out rather than built from a suffix map:
+   Tailwind only generates a utility for a class it can see in the source. */
 const bgStatusColors: Record<RescueStatusType, RescueStatusColorClass> = {
   pendingReview: 'bg-rescue-status-pending-review',
   needsHelp: 'bg-rescue-status-needs-help',
@@ -58,6 +65,16 @@ const borderStatusColors: Record<RescueStatusType, RescueStatusColorClass> = {
   deceased: 'border-rescue-status-deceased',
 };
 
+/**
+ * Returns the Tailwind CSS class that colours a rescue status with the
+ * requested style prefix.
+ *
+ * @param params - The status colour parameters
+ * @param params.status - The rescue status type
+ * @param params.prefix - The CSS prefix type ('bg', 'text', or 'border')
+ * @returns The Tailwind CSS class string for the rescue status
+ * @throws Error if an unsupported prefix is provided
+ */
 export const getRescueStatusColor = ({
   status,
   prefix,
@@ -74,6 +91,7 @@ export const getRescueStatusColor = ({
   }
 };
 
+/** Text foreground token class for readable rescue-status badges. */
 export type RescueStatusForegroundClass =
   | 'text-rescue-status-pending-review-foreground'
   | 'text-rescue-status-needs-help-foreground'
