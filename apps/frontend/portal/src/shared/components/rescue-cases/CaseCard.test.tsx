@@ -35,7 +35,7 @@ const createCase = (
 
 describe('CaseCard', () => {
   it('renders every image and distance combination', () => {
-    render(
+    const renderCards = () => (
       <div>
         <CaseCard
           caseData={createCase('image-distance', '/cat.jpg', 1.2)}
@@ -53,8 +53,10 @@ describe('CaseCard', () => {
           caseData={createCase('no-image-no-distance', '', 0)}
           onClick={vi.fn()}
         />
-      </div>,
+      </div>
     );
+    const { rerender } = render(renderCards());
+    rerender(renderCards());
 
     expect(
       screen.getByRole('img', { name: 'Rescue case image-distance' }),

@@ -36,7 +36,8 @@ vi.mock('../components/GuideDownloadCard', async () => {
 
 describe('RescueGuideDownloads', () => {
   it('maps every catalog entry to its guide download card', () => {
-    render(<RescueGuideDownloads />);
+    const { rerender } = render(<RescueGuideDownloads />);
+    rerender(<RescueGuideDownloads />);
 
     const cards = screen.getAllByTestId('guide-download-card');
 

@@ -52,7 +52,13 @@ describe('RescueCasesSection', () => {
   });
 
   it('renders cases after loading', () => {
-    render(<RescueCasesSection cases={[mockCase]} onCaseClick={vi.fn()} />);
+    const onCaseClick = vi.fn();
+    const { rerender } = render(
+      <RescueCasesSection cases={[mockCase]} onCaseClick={onCaseClick} />,
+    );
+    rerender(
+      <RescueCasesSection cases={[mockCase]} onCaseClick={onCaseClick} />,
+    );
 
     expect(screen.queryByTestId('rescue-cases-skeleton')).toBeNull();
     expect(screen.getByText('Test Cat')).toBeDefined();

@@ -12,13 +12,15 @@ vi.mock('react-i18next', () => ({
 
 describe('StatusBadge', () => {
   it('renders the label for every supported rescue status', () => {
-    render(
+    const renderBadges = () => (
       <div>
         {AnimalStatusSchema.options.map((status) => (
           <StatusBadge key={status} status={status} />
         ))}
-      </div>,
+      </div>
     );
+    const { rerender } = render(renderBadges());
+    rerender(renderBadges());
 
     for (const status of AnimalStatusSchema.options) {
       expect(

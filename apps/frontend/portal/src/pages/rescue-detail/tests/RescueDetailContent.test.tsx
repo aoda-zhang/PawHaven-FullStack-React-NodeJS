@@ -76,11 +76,18 @@ const renderAnimal = (animal: RescueDetail) => {
     defaultOptions: { mutations: { retry: false } },
   });
 
-  return render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <RescueDetailContent animal={animal} />
     </QueryClientProvider>,
   );
+  view.rerender(
+    <QueryClientProvider client={queryClient}>
+      <RescueDetailContent animal={animal} />
+    </QueryClientProvider>,
+  );
+
+  return view;
 };
 
 const renderContent = (reporterName: string | null) =>

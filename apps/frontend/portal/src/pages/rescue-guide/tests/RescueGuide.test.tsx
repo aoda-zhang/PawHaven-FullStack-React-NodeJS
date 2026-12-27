@@ -17,7 +17,8 @@ vi.mock('../components/RescueSteps', () => ({
 
 describe('RescueGuide page', () => {
   it('renders the translated page sections and their content widgets', () => {
-    render(<RescueGuide />);
+    const { rerender } = render(<RescueGuide />);
+    rerender(<RescueGuide />);
 
     expect(screen.getByText('rescueGuide.eyebrow')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'rescueGuide.title' })).toBeInTheDocument();
