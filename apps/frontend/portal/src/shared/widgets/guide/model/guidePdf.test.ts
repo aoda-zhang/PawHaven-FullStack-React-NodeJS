@@ -6,6 +6,7 @@ import { showGuidePdfPreview } from './guidePdf';
 describe('showGuidePdfPreview', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('opens the generated PDF in a new tab and revokes its URL when the tab closes', () => {
