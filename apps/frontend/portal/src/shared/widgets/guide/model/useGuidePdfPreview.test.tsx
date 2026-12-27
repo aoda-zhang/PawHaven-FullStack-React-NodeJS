@@ -3,10 +3,17 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { showToast } from '@pawhaven/ui';
+
 import { useDownloadGuidePdf } from '../api/guidePdf.mutations';
 
 import { showGuidePdfPreview } from './guidePdf';
 import { useGuidePdfPreview } from './useGuidePdfPreview';
+
+vi.mock('@pawhaven/ui', async () => {
+  const actual = await vi.importActual<typeof import('@pawhaven/ui')>('@pawhaven/ui');
+  return { ...actual, showToast: vi.fn() };
+});
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -58,8 +65,7 @@ describe('useGuidePdfPreview', () => {
     expect(showGuidePdfPreview).toHaveBeenCalledExactlyOnceWith(pdf);
   });
 
-  it('shows an error toast when the browser blocks opening the PDF tab', async () => {
-    const { showToast } = await import('@pawhaven/ui');
+  it('shows an error toast when the browser blocks opening the PDF tab', () => {
     const pdf = new Blob(['pdf']);
     vi.mocked(showGuidePdfPreview).mockReturnValue(false);
     mutate.mockImplementation((_variables, callbacks) => {
