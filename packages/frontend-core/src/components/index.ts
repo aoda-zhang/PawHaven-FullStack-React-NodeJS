@@ -1,5 +1,4 @@
 export { Brand } from './brand/Brand';
-export { RescueCasesSection } from './rescue-cases';
 export { NotFound, type NotFoundProps } from './not-found/NotFound';
 export { SystemError } from './system-error/SystemError';
 export {
