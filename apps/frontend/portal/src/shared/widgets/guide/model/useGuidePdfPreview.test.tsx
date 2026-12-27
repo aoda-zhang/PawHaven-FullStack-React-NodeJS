@@ -10,10 +10,9 @@ import { useDownloadGuidePdf } from '../api/guidePdf.mutations';
 import { showGuidePdfPreview } from './guidePdf';
 import { useGuidePdfPreview } from './useGuidePdfPreview';
 
-vi.mock('@pawhaven/ui', async () => {
-  const actual = await vi.importActual<typeof import('@pawhaven/ui')>('@pawhaven/ui');
-  return { ...actual, showToast: vi.fn() };
-});
+vi.mock('@pawhaven/ui', () => ({
+  showToast: vi.fn(),
+}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
