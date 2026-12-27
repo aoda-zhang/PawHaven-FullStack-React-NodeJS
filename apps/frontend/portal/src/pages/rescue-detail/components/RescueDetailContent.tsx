@@ -1,8 +1,4 @@
-import {
-  formatDateTime,
-  getRescueStatusColor,
-  getRescueStatusLabelKey,
-} from '@pawhaven/frontend-core';
+import { formatDateTime } from '@pawhaven/frontend-core';
 import type { RescueDetail as RescueDetailData } from '@pawhaven/shared/types';
 import { Button, Carousel } from '@pawhaven/ui';
 import { ArrowLeft, MapPin } from 'lucide-react';
