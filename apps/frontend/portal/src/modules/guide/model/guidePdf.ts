@@ -8,5 +8,11 @@ export const showGuidePdfPreview = (pdf: Blob): boolean => {
   }
 
   previewWindow.opener = null;
+  previewWindow.addEventListener(
+    'pagehide',
+    () => URL.revokeObjectURL(pdfUrl),
+    { once: true },
+  );
+
   return true;
 };
