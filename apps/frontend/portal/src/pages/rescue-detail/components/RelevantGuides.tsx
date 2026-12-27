@@ -49,13 +49,15 @@ export const RelevantGuides = () => {
             key={guide.titleKey}
             type="button"
             variant="outline"
-            onClick={() => {
-              void openGuidePdf(guide.slug).catch(() => {
+            onClick={async () => {
+              try {
+                await openGuidePdf(guide.slug);
+              } catch {
                 showToast({
                   type: 'error',
                   message: t('rescueGuide.download_failed'),
                 });
-              });
+              }
             }}
             className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
           >
