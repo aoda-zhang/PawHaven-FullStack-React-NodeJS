@@ -184,23 +184,34 @@ for (const svc of BACKEND_SERVICES) {
 
 const FEATURES_DIR = join(repoRoot, 'apps/frontend/portal/src/pages');
 
-// The page slice an import line reaches into, or null when it does not reach
-// into any slice. Handles both `@/pages/<slice>/…` and relative specifiers.
-function crossPageTarget(file, text) {
-  const imports = text.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)['"]([^'"]+)['"]/g);
+// Resolve every module specifier that points into another page slice. Handles
+// static imports, type-only imports, side-effect imports, re-exports, dynamic
+// imports, and CommonJS require calls.
+function crossPageTargets(file, body) {
+  const targets = [];
+  const imports = body.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\()['"]([^'"]+)['"]/g);
 
-  for (const [, specifier] of imports) {
+  for (const match of imports) {
+    const specifier = match[1];
     const alias = specifier.match(/^@\/pages\/([^/]+)/);
-    if (alias) return alias[1];
+    const target = alias?.[1];
+
+    if (target) {
+      targets.push({ target, line: body.slice(0, match.index).split('\n').length });
+      continue;
+    }
 
     if (!specifier.startsWith('.')) continue;
     const resolved = relative(FEATURES_DIR, resolve(dirname(file), specifier));
-    if (!resolved.startsWith('..') && resolved !== '') {
-      return resolved.split('/')[0];
-    }
+    if (resolved.startsWith('..') || resolved === '') continue;
+
+    targets.push({
+      target: resolved.split('/')[0],
+      line: body.slice(0, match.index).split('\n').length,
+    });
   }
 
-  return null;
+  return targets;
 }
 
 if (existsSync(FEATURES_DIR)) {
@@ -210,18 +221,16 @@ if (existsSync(FEATURES_DIR)) {
     const featureDir = join(FEATURES_DIR, featureName);
     for (const file of collectSource(featureDir, TS_EXTS)) {
       const rel = relative(repoRoot, file);
-      const lines = readFileSync(file, 'utf8').split('\n');
-      lines.forEach((text, index) => {
-        const target = crossPageTarget(file, text);
-        if (!target || target === featureName) return;
+      const body = readFileSync(file, 'utf8');
+      for (const { target, line } of crossPageTargets(file, body)) {
+        if (target === featureName) continue;
         failures.push(
-          `A2: ${rel}:${index + 1}: feature "${featureName}" imports from feature "${target}" — all cross-feature imports, including type-only imports, are forbidden (frontend-architecture §2)`,
+          \`A2: \${rel}:\${line}: feature "\${featureName}" imports from feature "\${target}" — all cross-feature imports, including type-only imports, are forbidden (frontend-architecture §2)\`,
         );
-      });
+      }
     }
   }
 }
-
 // ---------------------------------------------------------------------------
 // A3. Backend cross-module internal imports in core-service.
 //
