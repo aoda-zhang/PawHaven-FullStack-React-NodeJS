@@ -1,14 +1,11 @@
 export const createGuidePdfPreviewWindow = (): Window | null =>
   window.open('about:blank', '_blank');
 
-export const showGuidePdfPreview = (
-  previewWindow: Window,
-  pdf: Blob,
-): void => {
+export const showGuidePdfPreview = (previewWindow: Window, pdf: Blob): void => {
   const pdfUrl = URL.createObjectURL(pdf);
 
   try {
-    previewWindow.location.href = pdfUrl;
+    previewWindow.location.assign(pdfUrl);
   } catch (error) {
     URL.revokeObjectURL(pdfUrl);
     throw error;
