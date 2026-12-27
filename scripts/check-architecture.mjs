@@ -6,8 +6,7 @@
 // Rule sources (cited per rule):
 // - A1: PawHaven-Frontend-Architecture.md §3.3 (Package Dependency Rules) and
 //   service-boundaries.md §1 (The four services) + §9 (Frontend axis).
-// - A2: PawHaven-Frontend-Architecture.md §2.3 (Feature Isolation Rules, P2
-//   "Features are isolated" and "Feature A → Feature B (any import)").
+// - A2: frontend-architecture.md §2 (page-slice isolation: no cross-slice imports).
 // - A3: service-boundaries.md §5 (core-service: "Cross-module imports exist
 //   in exactly one place").
 // - A4: frontend-portal.md ("There is no `apps/frontend/admin`") and
@@ -175,47 +174,44 @@ for (const svc of BACKEND_SERVICES) {
 }
 
 // ---------------------------------------------------------------------------
-// A2. Frontend cross-feature value imports.
+// A2. Frontend page-slice isolation.
 //
-// Source: frontend-architecture §2.3 (P2 "Features are isolated", "Feature A
-// → Feature B (any import)"). A value import whose destination sits outside the
-// importing page slice is the violation — whether written as `@/pages/X/…` or as
-// a relative specifier (`../X/…`), since both resolve to the same place.
-// `import type` is allowed — a type is a contract reference, not a runtime
-// coupling.
+// Every import from one page slice into another is forbidden, including
+// type-only imports. Shared contracts belong in packages/shared; shared
+// presentation and behavior belong in the appropriate shared package.
+// There is no A2 allowlist.
 // ---------------------------------------------------------------------------
-
-// Pre-existing cross-page value imports, pinned to importing-page | target-page.
-//
-// `home|rescue-cases` is the one remaining deviation: Home embeds rescue-cases'
-// `RescueCasesSection` through a relative import — the exact form the
-// alias-only check used to miss. The section is a widget shared by two pages, so
-// the real fix is to lift it (with `CaseCard`/`StatusBadge` and the
-// `getStatusColorByPrefix` util it pulls in) into the shared layer
-// (packages/frontend-core). Pinned until then, so the deviation is visible
-// rather than silently unchecked.
-//
-// (`rescue-detail|animal-follow` lived here until the `animal-follow` slice was
-// folded into `rescue-detail`; `report-animal|auth`, `report-animal|home` and
-// `report-animal|rescue-cases` lived here until report-animal was moved onto the
-// app-level `@/app/init/currentUser` and `@/shared/constants/sharedQueryKeys`
-// registries.)
-const A2_ALLOWLIST = new Set([
-  'apps/frontend/portal/src/pages/home|rescue-cases',
-]);
 
 const FEATURES_DIR = join(repoRoot, 'apps/frontend/portal/src/pages');
 
-// The page slice an import line reaches into, or null when it does not reach
-// into any slice. Handles both `@/pages/<slice>/…` and relative specifiers.
-function crossPageTarget(file, text) {
-  const alias = text.match(/from\s+['"]@\/pages\/([^/'"]+)/);
-  if (alias) return alias[1];
-  const relSpec = text.match(/from\s+['"](\.[^'"]+)['"]/);
-  if (!relSpec) return null;
-  const resolved = relative(FEATURES_DIR, resolve(dirname(file), relSpec[1]));
-  if (resolved.startsWith('..') || resolved === '') return null;
-  return resolved.split('/')[0];
+// Resolve every module specifier that points into another page slice. Handles
+// static imports, type-only imports, side-effect imports, re-exports, dynamic
+// imports, and CommonJS require calls.
+function crossPageTargets(file, body) {
+  const targets = [];
+  const imports = body.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\()['"]([^'"]+)['"]/g);
+
+  for (const match of imports) {
+    const specifier = match[1];
+    const alias = specifier.match(/^@\/pages\/([^/]+)/);
+    const target = alias?.[1];
+
+    if (target) {
+      targets.push({ target, line: body.slice(0, match.index).split('\n').length });
+      continue;
+    }
+
+    if (!specifier.startsWith('.')) continue;
+    const resolved = relative(FEATURES_DIR, resolve(dirname(file), specifier));
+    if (resolved.startsWith('..') || resolved === '') continue;
+
+    targets.push({
+      target: resolved.split('/')[0],
+      line: body.slice(0, match.index).split('\n').length,
+    });
+  }
+
+  return targets;
 }
 
 if (existsSync(FEATURES_DIR)) {
@@ -225,22 +221,16 @@ if (existsSync(FEATURES_DIR)) {
     const featureDir = join(FEATURES_DIR, featureName);
     for (const file of collectSource(featureDir, TS_EXTS)) {
       const rel = relative(repoRoot, file);
-      const lines = readFileSync(file, 'utf8').split('\n');
-      lines.forEach((text, index) => {
-        if (/^\s*import\s+type\b/.test(text)) return;
-        const target = crossPageTarget(file, text);
-        if (!target || target === featureName) return;
-        const key = `${rel.split('/pages/')[0]}/pages/${featureName}|${target}`;
-        const shortKey = `apps/frontend/portal/src/pages/${featureName}|${target}`;
-        if (A2_ALLOWLIST.has(shortKey) || A2_ALLOWLIST.has(key)) return;
+      const body = readFileSync(file, 'utf8');
+      for (const { target, line } of crossPageTargets(file, body)) {
+        if (target === featureName) continue;
         failures.push(
-          `A2: ${rel}:${index + 1}: feature "${featureName}" value-imports from feature "${target}" — cross-feature imports are forbidden (frontend-architecture §2.3); \`import type\` is allowed`,
+          'A2: ' + rel + ':' + line + ': feature "' + featureName + '" imports from feature "' + target + '" — all cross-feature imports, including type-only imports, are forbidden (frontend-architecture §2)',
         );
-      });
+      }
     }
   }
 }
-
 // ---------------------------------------------------------------------------
 // A3. Backend cross-module internal imports in core-service.
 //

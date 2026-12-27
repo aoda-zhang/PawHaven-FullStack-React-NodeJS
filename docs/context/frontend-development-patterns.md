@@ -92,9 +92,9 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Used by one page slice                                                                                                   | that slice's `components/`                                                  |
 | Pure presentation, needed by a second place                                                                              | `packages/ui`                                                               |
-| Shell chrome and error surfaces — brand, language selector, image upload, not-found, system error, router error fallback | `packages/frontend-core/src/components/`                                    |
+| Shell chrome, error surfaces, and shared frontend infrastructure                                                         | `packages/frontend-core/src/components/`                                    |
 | Shared logic and hooks — date formatting, locale, storage, query defaults                                                | `packages/frontend-core/src/utils/` and `packages/frontend-core/src/hooks/` |
-| Portal-only shared code                                                                                                  | `apps/frontend/portal/src/shared/`                                          |
+| Portal-owned domain presentation and portal-only shared code                                                            | `apps/frontend/portal/src/shared/`                                          |
 | Environment config                                                                                                       | `src/config/`                                                               |
 
 Before moving a component into a package, remove its app dependencies: pass resolved hook state and
@@ -179,10 +179,9 @@ direction ([Frontend Architecture](frontend-architecture.md) §2).
 
 ## 5. Boundaries while coding
 
-- No page slice imports another page slice. When one seems necessary, it is either a shared component
-  (§2.4) or a missing package export — decide which before writing the import.
-- Every deviation is an explicit entry in the `A2` allowlist of `scripts/check-architecture.mjs` and a
-  note in the affected slice's document. An unlisted deviation fails the gate.
+- No page slice imports another page slice, including type-only imports. When two slices need the same
+  capability, promote its single implementation to the correct shared owner before importing it.
+- There are no A2 exceptions or allowlists. Every cross-slice import fails `pnpm architecture-check`.
 - No package imports from `apps/`. No app imports from another app.
 
 ## 6. Hand off

@@ -1,11 +1,11 @@
+// @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 
 import type { RescueListItem } from '@pawhaven/shared/types';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RescueCasesSection } from '../components/RescueCasesSection';
+import { RescueCasesSection } from './RescueCasesSection';
 
 vi.mock('react-i18next', async () => {
   const actual = await vi.importActual('react-i18next');
@@ -87,7 +87,7 @@ describe('RescueCasesSection', () => {
     ).toBeDefined();
   });
 
-  it('exposes each case as a native button that reports its id', async () => {
+  it('exposes each case as a native button that reports its id', () => {
     const onCaseClick = vi.fn();
     render(<RescueCasesSection cases={[mockCase]} onCaseClick={onCaseClick} />);
 
@@ -96,7 +96,7 @@ describe('RescueCasesSection', () => {
     expect(card).not.toHaveAttribute('role');
     expect(card).not.toHaveAttribute('tabindex');
 
-    await userEvent.click(card);
+    fireEvent.click(card);
     expect(onCaseClick).toHaveBeenCalledWith('PAW-0001');
   });
 });
