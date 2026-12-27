@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { showGuidePdfPreview } from './guidePdf';
+import { showGuidePdfPreview } from '../index';
 
 describe('showGuidePdfPreview', () => {
   afterEach(() => {
