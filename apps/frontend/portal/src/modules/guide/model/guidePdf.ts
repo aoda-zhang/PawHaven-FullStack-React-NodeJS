@@ -7,7 +7,12 @@ export const showGuidePdfPreview = (
 ): void => {
   const pdfUrl = URL.createObjectURL(pdf);
 
-  previewWindow.location.href = pdfUrl;
+  try {
+    previewWindow.location.href = pdfUrl;
+  } catch (error) {
+    URL.revokeObjectURL(pdfUrl);
+    throw error;
+  }
 
   const cleanupInterval = window.setInterval(() => {
     if (previewWindow.closed) {
