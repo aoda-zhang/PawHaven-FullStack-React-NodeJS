@@ -1,5 +1,5 @@
-import { Button, FileDownloadButton, showToast } from '@pawhaven/ui';
-import { Download, Eye, LoaderCircle } from 'lucide-react';
+import { Button, FileDownloadButton, Loading, showToast } from '@pawhaven/ui';
+import { Download, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { RescueGuideDownloadItem } from '../types';
@@ -33,25 +33,23 @@ export const GuideDownloadCard = ({ item }: GuideDownloadCardProps) => {
       </div>
 
       <div className="mt-auto flex w-full gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={viewGuide}
-          disabled={isPending}
-          className="min-w-0 flex-1"
-        >
-          <span className="flex items-center justify-center gap-2">
-            {isPending ? (
-              <LoaderCircle
-                className="size-4 animate-spin"
-                aria-hidden="true"
-              />
-            ) : (
+        {isPending ? (
+          <div className="flex min-w-0 flex-1 items-center justify-center">
+            <Loading className="flex items-center justify-center" />
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={viewGuide}
+            className="min-w-0 flex-1"
+          >
+            <span className="flex items-center justify-center gap-2">
               <Eye className="size-4" aria-hidden="true" />
-            )}
-            <span>{t('rescueGuide.view')}</span>
-          </span>
-        </Button>
+              <span>{t('rescueGuide.view')}</span>
+            </span>
+          </Button>
+        )}
 
         <div className="min-w-0 flex-1 [&>button]:w-full">
           <FileDownloadButton
