@@ -5,7 +5,7 @@ import { showGuidePdfPreview } from './guidePdf';
 import { useDownloadGuidePdf } from './guidePdf.mutations';
 import { useGuidePdfPreview } from './useGuidePdfPreview';
 
-describe('guide widget public API', () => {
+describe('guide PDF workflow', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -35,7 +35,7 @@ describe('guide widget public API', () => {
       previewWindow as unknown as Window,
     );
 
-    expect(guideWidget.showGuidePdfPreview(pdf)).toBe(true);
+    expect(showGuidePdfPreview(pdf)).toBe(true);
     expect(URL.createObjectURL).toHaveBeenCalledExactlyOnceWith(pdf);
     expect(open).toHaveBeenCalledExactlyOnceWith(pdfUrl, '_blank');
     expect(previewWindow.opener).toBeNull();
@@ -62,7 +62,7 @@ describe('guide widget public API', () => {
     });
     vi.spyOn(window, 'open').mockReturnValue(null);
 
-    expect(guideWidget.showGuidePdfPreview(pdf)).toBe(false);
+    expect(showGuidePdfPreview(pdf)).toBe(false);
     expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith(pdfUrl);
   });
 });
