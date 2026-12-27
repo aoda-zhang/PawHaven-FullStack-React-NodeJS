@@ -1,9 +1,7 @@
 import { formatDateTime } from '@pawhaven/frontend-core';
-import type {
-  GuideSlug,
-  RescueDetail as RescueDetailData,
-} from '@pawhaven/shared/types';
-import { Button, Carousel, showToast } from '@pawhaven/ui';
+import type { RescueDetail as RescueDetailData } from '@pawhaven/shared/types';
+import type { GuideSlug } from '@pawhaven/shared/types';
+import { Button, Carousel } from '@pawhaven/ui';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -14,48 +12,23 @@ import { RelevantGuides } from './RelevantGuides';
 import { RescueTimeline } from './RescueTimeline';
 
 import {
-  createGuidePdfPreviewWindow,
-  showGuidePdfPreview,
-  useDownloadGuidePdf,
-} from '@/modules/guide';
-import {
   ANIMAL_TYPE_LABEL_KEYS,
   resolveLabelKey,
 } from '@/shared/constants/animalLabelKeys';
 import { getRescueStatusColor } from '@/shared/utils/rescue-status/getRescueStatusColor';
 import { getRescueStatusLabelKey } from '@/shared/utils/rescue-status/getRescueStatusLabelKey';
 
+interface RescueDetailContentProps {
+  animal: RescueDetailData;
+  onViewGuide: (slug: GuideSlug) => Promise<void>;
+}
+
 export const RescueDetailContent = ({
   animal,
-}: {
-  animal: RescueDetailData;
-}) => {
+  onViewGuide,
+}: RescueDetailContentProps) => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const downloadGuidePdf = useDownloadGuidePdf();
-
-  const handleViewGuide = async (slug: GuideSlug) => {
-    const previewWindow = createGuidePdfPreviewWindow();
-
-    if (!previewWindow) {
-      showToast({
-        type: 'error',
-        message: t('rescueGuide.download_failed'),
-      });
-      return;
-    }
-
-    try {
-      const pdf = await downloadGuidePdf.mutateAsync(slug);
-      showGuidePdfPreview(previewWindow, pdf);
-    } catch {
-      previewWindow.close();
-      showToast({
-        type: 'error',
-        message: t('rescueGuide.download_failed'),
-      });
-    }
-  };
 
   const handleBack = () => navigate(-1);
 
@@ -136,7 +109,7 @@ export const RescueDetailContent = ({
         <div className="space-y-4">
           <AnimalFollow animalId={animal.id} />
 
-          <RelevantGuides onViewGuide={handleViewGuide} />
+          <RelevantGuides onViewGuide={onViewGuide} />
         </div>
       </div>
     </div>
