@@ -21,8 +21,8 @@
 
 ### 2.1 New page
 
-The app layer is `src/app/` in five segments. `init/` owns boot data — the bootstrap query and the
-current-user query. `layout/` renders what it is given and
+The app layer is `src/app/` in five segments. `init/` owns the current-user query. Application
+bootstrap data is an app-wide capability in `shared/widgets/bootstrap/`; `layout/` renders what it is given and
 fetches nothing: no `apiClient`, no query, no mutation. `providers/` composes the runtime, `router/`
 holds the URL table and composes the routes, `store/` holds Redux.
 
@@ -60,7 +60,8 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | `<name>.queryKeys.ts` | the key factory           | no string literals outside it; private keys nest under the base key |
 | `<name>.mutations.ts` | write hooks               | on success write the query or invalidate it — never leave both      |
 
-- `apiClient` is reached from `*.api.ts` files and from `app/init/`. Nothing else imports it.
+- `apiClient` is reached from page `*.api.ts` files, shared-widget `api/*.api.ts` files, and
+  `app/init/` for the current-user query. Nothing else imports it.
 - The client unwraps the success envelope; a caller receives the payload, not the envelope.
 - Errors arrive already normalized, carrying `traceId`. Display it on error surfaces.
 - `frontend-core` normalizes a `401` to `httpRequestErrors.AUTH`. The portal decides what happens:
@@ -112,8 +113,9 @@ own queries, mutations, navigation and filtering; shared components receive the 
 callbacks as props. Consumers import from `@/shared/components/<domain>`, never from another page
 slice.
 
-Use `src/shared/widgets/<capability>/` only when the cross-page capability owns its own API or
-model workflow; keep its `api/`, `model/` and public `index.ts` together. A capability used by only
+Use `src/shared/widgets/<capability>/` when a cross-page or app-wide capability owns its own API or
+model workflow; keep its `api/`, `model/` and public `index.ts` together. Application bootstrap
+data belongs in `shared/widgets/bootstrap/`, not `app/init/`. A capability used by only
 one page remains in that page's slice. Do not create `src/modules/` or move page-owned code into
 shared merely to avoid a directory.
 

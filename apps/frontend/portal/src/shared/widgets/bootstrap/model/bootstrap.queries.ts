@@ -10,7 +10,7 @@ import type {
   UseSuspenseQueryOptions,
 } from '@tanstack/react-query';
 
-import { getBootstrapData } from './bootstrap.api';
+import { getBootstrapData } from '../api/bootstrap.api';
 import { bootstrapQueryKeys, type BootstrapScope } from './bootstrap.queryKeys';
 
 export const bootstrapQueryOptions = (scope?: BootstrapScope) =>

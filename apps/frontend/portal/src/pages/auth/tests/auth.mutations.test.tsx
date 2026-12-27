@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { useLogin, useLogout, useRegister } from '../api/auth.mutations';
 
-import { bootstrapQueryKeys } from '@/app/init/bootstrap.queryKeys';
+import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap';
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 
 vi.mock('../api/auth.api', () => ({

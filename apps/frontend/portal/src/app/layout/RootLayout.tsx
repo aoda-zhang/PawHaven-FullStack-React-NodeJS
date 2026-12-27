@@ -14,8 +14,7 @@ import { useMenuVisibility } from './hooks/useMenuVisibility';
 import { RootLayoutFooter } from './RootLayoutFooter';
 import { RootLayoutMenu } from './RootLayoutMenu';
 
-import { useBootstrapQuery } from '@/app/init/bootstrap.queries';
-import type { BootstrapScope } from '@/app/init/bootstrap.queryKeys';
+import { useBootstrapQuery, type BootstrapScope } from '@/shared/widgets/bootstrap';
 import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { useGlobalState } from '@/app/store/globalReducer';
 import { ContentFallback } from '@/shared/components/ContentFallback';

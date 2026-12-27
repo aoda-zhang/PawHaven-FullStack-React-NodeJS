@@ -2,7 +2,7 @@ import type { CredentialsDto } from '@pawhaven/shared/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
-import { bootstrapQueryOptions } from '@/app/init/bootstrap.queries';
+import { bootstrapQueryOptions } from '@/shared/widgets/bootstrap';
 import {
   useLogin,
   useLogout,

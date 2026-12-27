@@ -3,9 +3,10 @@
 > **Status**: Implemented, partial · **Verified against**: `core-service/modules/bootstrap`, `portal/src/app/layout`, `portal/src/app/init`, `portal/src/app/router`
 > **Feature docs**: [README](README.md) · **Sources**: [Frontend Architecture](../context/frontend-architecture.md) · [Backend Architecture](../context/backend-architecture.md) · [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page)
 
-**This is not a portal feature folder.** It is the app layer: `app/layout/` renders the shell every
-page sits inside and holds no data access; `app/init/` fetches what that shell consumes; one backend
-module feeds both. It is documented here because it is real, working code with its own collection
+**This is not a portal feature folder.** `app/layout/` renders the shell every page sits inside and
+holds no data access. The app-wide bootstrap API and query workflow live in
+`shared/widgets/bootstrap/`; `app/init/` retains the current-user query. One backend module feeds
+the bootstrap widget. It is documented here because it is real, working code with its own collection
 and endpoint, not because it is a page.
 
 **Menus are config-driven; routes are not.** The frontend route tree is a static literal in
@@ -207,7 +208,8 @@ links in §1.3.
 
 ## 6. Frontend Files
 
-The shell lives in `app/layout/` and holds no data access. The boot data lives in `app/init/`.
+The shell lives in `app/layout/` and holds no data access. Bootstrap data lives in
+`shared/widgets/bootstrap/`; `app/init/` contains the current-user query.
 
 | File                                                      | Role                                                                     |
 | --------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -218,9 +220,10 @@ The shell lives in `app/layout/` and holds no data access. The boot data lives i
 | `app/layout/hooks/useMenuNavigation.ts`                   | Active-state highlighting                                                |
 | `app/layout/menuClasses.ts`                               | Class-name mapping for menu rendering                                    |
 | `app/layout/types.ts`                                     | `RouterInfoType`, `RouterHandle`                                         |
-| `app/init/bootstrap.api.ts`                               | `GET /core/bootstrap`                                                    |
-| `app/init/bootstrap.queries.ts`                           | `bootstrapQueryOptions(scope)`                                           |
-| `app/init/bootstrap.queryKeys.ts`                         | `BootstrapScope` + the key factory it keys by `{ userID, menuUpdateAt }` |
+| `shared/widgets/bootstrap/api/bootstrap.api.ts`          | `GET /core/bootstrap`                                                    |
+| `shared/widgets/bootstrap/model/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
+| `shared/widgets/bootstrap/model/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userID, menuUpdateAt }` |
+| `shared/widgets/bootstrap/index.ts`                      | Public bootstrap query API                                               |
 | `app/init/currentUser.ts`                                 | `GET /auth/me` + the current-user query behind the guard                 |
 | `app/layout/hooks/tests/useMenuNavigation.test.tsx`       | Menu navigation test                                                     |
 | `app/layout/tests/RouteLoadingSuspense.test.tsx`          | Layout fallback with and without router transitions                      |
