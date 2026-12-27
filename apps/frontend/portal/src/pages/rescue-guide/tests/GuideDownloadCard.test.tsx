@@ -35,7 +35,9 @@ vi.mock('@pawhaven/ui', async () => {
         {children}
       </button>
     ),
-    Loading: () => <span data-testid="card-loading" />,
+    Loading: ({ className }: { className?: string }) => (
+      <span data-testid="card-loading" data-class-name={className} />
+    ),
     showToast: vi.fn(),
   };
 });
@@ -97,6 +99,10 @@ describe('GuideDownloadCard', () => {
     rerender(<GuideDownloadCard item={item} />);
 
     expect(screen.getByTestId('card-loading')).toBeInTheDocument();
+    expect(screen.getByTestId('card-loading')).toHaveAttribute(
+      'data-class-name',
+      expect.stringContaining('[&>div]:size-8'),
+    );
     expect(screen.queryByRole('button', { name: /rescueGuide.view/ })).toBeNull();
     expect(screen.getByRole('button', { name: /rescueGuide.download/ })).toBeInTheDocument();
   });
