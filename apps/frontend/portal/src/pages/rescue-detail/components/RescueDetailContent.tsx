@@ -1,6 +1,8 @@
 import { formatDateTime } from '@pawhaven/frontend-core';
-import type { RescueDetail as RescueDetailData } from '@pawhaven/shared/types';
-import type { GuideSlug } from '@pawhaven/shared/types';
+import type {
+  GuideSlug,
+  RescueDetail as RescueDetailData,
+} from '@pawhaven/shared/types';
 import { Button, Carousel } from '@pawhaven/ui';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
