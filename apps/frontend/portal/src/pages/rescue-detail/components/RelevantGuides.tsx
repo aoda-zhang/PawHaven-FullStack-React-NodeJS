@@ -27,7 +27,7 @@ const GUIDES: Guide[] = [
   },
   {
     icon: '🚗',
-    titleKey: 'rescueDetail.guide_vehicle',
+    titleKey: 'rescueGuide.documents.firstAid.title',
     readTimeKey: 'rescueDetail.guide_vehicle_read',
     slug: 'firstAid',
   },
