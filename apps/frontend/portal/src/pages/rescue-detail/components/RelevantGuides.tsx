@@ -69,7 +69,7 @@ export const RelevantGuides = ({ onViewGuide }: RelevantGuidesProps) => {
               type="button"
               variant="outline"
               disabled={isViewing}
-              onClick={() => void handleViewGuide(guide.slug)}
+              onClick={() => handleViewGuide(guide.slug)}
               className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
             >
               {isViewing ? (
