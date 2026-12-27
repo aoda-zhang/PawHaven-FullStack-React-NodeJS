@@ -51,9 +51,10 @@ describe('useGuidePdfPreview', () => {
       callbacks.onSuccess(pdf);
     });
 
-    const { result } = renderHook(() => useGuidePdfPreview('firstAid'), {
+    const { result, rerender } = renderHook(() => useGuidePdfPreview('firstAid'), {
       wrapper: createWrapper(new QueryClient()),
     });
+    rerender();
 
     act(() => {
       result.current.viewGuide();
@@ -71,9 +72,10 @@ describe('useGuidePdfPreview', () => {
       callbacks.onSuccess(pdf);
     });
 
-    const { result } = renderHook(() => useGuidePdfPreview('kittenCare'), {
+    const { result, rerender } = renderHook(() => useGuidePdfPreview('kittenCare'), {
       wrapper: createWrapper(new QueryClient()),
     });
+    rerender();
 
     act(() => {
       result.current.viewGuide();
@@ -91,9 +93,10 @@ describe('useGuidePdfPreview', () => {
       isPending: true,
     } as unknown as ReturnType<typeof useDownloadGuidePdf>);
 
-    const { result } = renderHook(() => useGuidePdfPreview('injuryResponse'), {
+    const { result, rerender } = renderHook(() => useGuidePdfPreview('injuryResponse'), {
       wrapper: createWrapper(new QueryClient()),
     });
+    rerender();
 
     expect(result.current.isPending).toBe(true);
   });

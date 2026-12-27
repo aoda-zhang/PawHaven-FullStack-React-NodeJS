@@ -74,7 +74,8 @@ describe('GuideDownloadCard', () => {
   });
 
   it('renders the guide actions and invokes the selected action', () => {
-    render(<GuideDownloadCard item={item} />);
+    const { rerender } = render(<GuideDownloadCard item={item} />);
+    rerender(<GuideDownloadCard item={item} />);
 
     expect(screen.getByText(item.titleKey)).toBeInTheDocument();
     expect(screen.getByText(item.descriptionKey)).toBeInTheDocument();
@@ -92,7 +93,8 @@ describe('GuideDownloadCard', () => {
       viewGuide,
     } as unknown as ReturnType<typeof useGuidePdfPreview>);
 
-    render(<GuideDownloadCard item={item} />);
+    const { rerender } = render(<GuideDownloadCard item={item} />);
+    rerender(<GuideDownloadCard item={item} />);
 
     expect(screen.getByTestId('card-loading')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /rescueGuide.view/ })).toBeNull();
@@ -103,7 +105,8 @@ describe('GuideDownloadCard', () => {
     const { showToast } = await import('@pawhaven/ui');
     mutateAsync.mockRejectedValue(new Error('download failed'));
 
-    render(<GuideDownloadCard item={item} />);
+    const { rerender } = render(<GuideDownloadCard item={item} />);
+    rerender(<GuideDownloadCard item={item} />);
     fireEvent.click(screen.getByRole('button', { name: /rescueGuide.download/ }));
 
     await waitFor(() => {

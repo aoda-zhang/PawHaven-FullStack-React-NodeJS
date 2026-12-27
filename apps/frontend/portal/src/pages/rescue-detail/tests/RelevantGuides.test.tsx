@@ -35,7 +35,8 @@ describe('RelevantGuides', () => {
   });
 
   it('renders each relevant guide and opens the selected guide on click', () => {
-    render(<RelevantGuides />);
+    const { rerender } = render(<RelevantGuides />);
+    rerender(<RelevantGuides />);
 
     const guideButtons = screen.getAllByRole('button');
     expect(guideButtons).toHaveLength(3);
@@ -53,7 +54,8 @@ describe('RelevantGuides', () => {
       viewGuide,
     }) as unknown as ReturnType<typeof useGuidePdfPreview>);
 
-    render(<RelevantGuides />);
+    const { rerender } = render(<RelevantGuides />);
+    rerender(<RelevantGuides />);
 
     const buttons = screen.getAllByRole('button');
     expect(buttons[2]).toBeDisabled();
