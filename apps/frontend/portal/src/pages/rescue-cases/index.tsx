@@ -5,11 +5,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { rescueCasesQueryOptions } from './api/rescueCases.queries';
-import { RescueCasesSection } from '@/shared/components/rescue-cases';
-import type { FilterStatus } from './types';
-
 import { routePaths } from '@/app/router/routePaths';
+import { RescueCasesSection } from '@/shared/components/rescue-cases';
+
+import { rescueCasesQueryOptions } from './api/rescueCases.queries';
+import type { FilterStatus } from './types';
 
 const FILTER_ALL: FilterStatus = 'all';
 

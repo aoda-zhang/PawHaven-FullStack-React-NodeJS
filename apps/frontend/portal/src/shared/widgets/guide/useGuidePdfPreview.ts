@@ -2,9 +2,8 @@ import type { GuideSlug } from '@pawhaven/shared/types';
 import { showToast } from '@pawhaven/ui';
 import { useTranslation } from 'react-i18next';
 
-import { useDownloadGuidePdf } from './guidePdf.mutations';
-
 import { showGuidePdfPreview } from './guidePdf';
+import { useDownloadGuidePdf } from './guidePdf.mutations';
 
 export const useGuidePdfPreview = (slug: GuideSlug) => {
   const { t } = useTranslation();
