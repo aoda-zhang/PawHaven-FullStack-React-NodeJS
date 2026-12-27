@@ -521,7 +521,7 @@ Portal page-owned capabilities live in `apps/frontend/portal/src/pages/<page-sli
 A Portal business capability used by multiple pages lives in
 `apps/frontend/portal/src/shared/widgets/<widget>/`, retaining its internal `api/`,
 `model/` and public `index.ts` entry point. The Portal has no outer `src/modules/` layer;
-that path is forbidden and checked by A6. See [Frontend Architecture](frontend-architecture.md)
+that path is not part of the Portal source layout. See [Frontend Architecture](frontend-architecture.md)
 for the complete source layout and dependency direction.
 
 ### DD-9: Follow Relations Live in Their Own Collection, and Unfollow Hard-Deletes
