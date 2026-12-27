@@ -4,14 +4,33 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RescueGuideDownloadItem } from '../types';
 import { RescueGuideDownloads } from '../components/RescueGuideDownloads';
 
-vi.mock('../components/GuideDownloadCard', () => ({
-  GuideDownloadCard: ({ item }: { item: RescueGuideDownloadItem }) => (
-    <article data-testid="guide-download-card" data-slug={item.slug}>
-      <h2>{item.titleKey}</h2>
-      <span>{item.fileName}</span>
-    </article>
-  ),
-}));
+vi.mock('../constants', async () => {
+  const actual = await vi.importActual<typeof import('../constants')>('../constants');
+  return {
+    ...actual,
+    rescueGuidePresentations: {
+      rescueGuide: actual.rescueGuidePresentations.rescueGuide,
+      firstAid: actual.rescueGuidePresentations.firstAid,
+      kittenCare: actual.rescueGuidePresentations.kittenCare,
+    },
+  };
+});
+
+vi.mock('../components/GuideDownloadCard', async () => {
+  const constants = await vi.importActual<typeof import('../constants')>('../constants');
+  return {
+    GuideDownloadCard: ({ item }: { item: RescueGuideDownloadItem }) => (
+      <article
+        data-testid="guide-download-card"
+        data-slug={item.slug}
+        data-default-icon={String(item.icon === constants.rescueGuideDefaultIcon)}
+      >
+        <h2>{item.titleKey}</h2>
+        <span>{item.fileName}</span>
+      </article>
+    ),
+  };
+});
 
 describe('RescueGuideDownloads', () => {
   it('maps every catalog entry to its guide download card', () => {
@@ -32,5 +51,11 @@ describe('RescueGuideDownloads', () => {
     expect(
       screen.getByText('rescueGuide.documents.injuryResponse.title'),
     ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('guide-download-card').getAttribute('data-default-icon'),
+    ).toBe('false');
+    expect(
+      cards.find((card) => card.getAttribute('data-slug') === 'injuryResponse'),
+    ).toHaveAttribute('data-default-icon', 'true');
   });
 });
