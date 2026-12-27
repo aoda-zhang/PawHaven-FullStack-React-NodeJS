@@ -22,6 +22,7 @@
         "description": "Wie du ein verletztes Tier sichtest, stabilisierst und transportierst, ohne es zu verschlimmern."
       }
     },
+    "view": "PDF ansehen",
     "download": "PDF herunterladen",
     "download_failed": "Download fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "steps_title": "Fünf Grundlagen vor dem Handeln",
