@@ -50,7 +50,8 @@ function statusLabel(result, required, blocking) {
 }
 
 function rootCauses(checks) {
-  return checks.filter(c => c.blocking && c.required && c.result !== 'success')
+  const aggregateGates = new Set(['Preflight Gate', 'Core Quality Gate', 'Build and Test Gate']);
+  return checks.filter(c => c.blocking && c.required && !aggregateGates.has(c.name) && c.result !== 'success')
     .map(c => ({ name: c.name, result: c.result }));
 }
 
