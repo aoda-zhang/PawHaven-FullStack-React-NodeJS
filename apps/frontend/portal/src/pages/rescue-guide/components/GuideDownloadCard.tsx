@@ -4,26 +4,19 @@ import { useTranslation } from 'react-i18next';
 
 import type { RescueGuideDownloadItem } from '../types';
 
-import { downloadGuidePdf, openGuidePdf } from '@/modules/guide';
-
 interface GuideDownloadCardProps {
   item: RescueGuideDownloadItem;
+  onView: () => Promise<void>;
+  fileFetchRequest: () => Promise<Blob>;
 }
 
-export const GuideDownloadCard = ({ item }: GuideDownloadCardProps) => {
+export const GuideDownloadCard = ({
+  item,
+  onView,
+  fileFetchRequest,
+}: GuideDownloadCardProps) => {
   const { t } = useTranslation();
   const GuideIcon = item.icon;
-
-  const handleView = async () => {
-    try {
-      await openGuidePdf(item.slug);
-    } catch {
-      showToast({
-        type: 'error',
-        message: t('rescueGuide.download_failed'),
-      });
-    }
-  };
 
   return (
     <article className="bg-card border-border shadow-card hover:shadow-modal rounded-card-large flex h-full flex-col gap-4 border p-5 transition-shadow">
@@ -45,7 +38,7 @@ export const GuideDownloadCard = ({ item }: GuideDownloadCardProps) => {
         <Button
           type="button"
           variant="outline"
-          onClick={handleView}
+          onClick={onView}
           className="min-w-0 flex-1"
         >
           <span className="flex items-center justify-center gap-2">
@@ -56,7 +49,7 @@ export const GuideDownloadCard = ({ item }: GuideDownloadCardProps) => {
 
         <div className="min-w-0 flex-1 [&>button]:w-full">
           <FileDownloadButton
-            fileFetchRequest={() => downloadGuidePdf(item.slug)}
+            fileFetchRequest={fileFetchRequest}
             fileName={item.fileName}
             onError={() => {
               showToast({
