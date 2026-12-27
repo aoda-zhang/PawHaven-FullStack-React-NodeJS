@@ -32,11 +32,6 @@ export const RescueGuideDownloads = () => {
           message: t('rescueGuide.download_failed'),
         });
       }
-    } catch {
-      showToast({
-        type: 'error',
-        message: t('rescueGuide.download_failed'),
-      });
     } finally {
       setViewingSlugs((current) =>
         current.filter((currentSlug) => currentSlug !== slug),
