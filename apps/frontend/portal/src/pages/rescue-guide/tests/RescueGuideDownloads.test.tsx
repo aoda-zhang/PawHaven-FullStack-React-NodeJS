@@ -1,0 +1,36 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { RescueGuideDownloadItem } from '../types';
+import { RescueGuideDownloads } from '../components/RescueGuideDownloads';
+
+vi.mock('../components/GuideDownloadCard', () => ({
+  GuideDownloadCard: ({ item }: { item: RescueGuideDownloadItem }) => (
+    <article data-testid="guide-download-card" data-slug={item.slug}>
+      <h2>{item.titleKey}</h2>
+      <span>{item.fileName}</span>
+    </article>
+  ),
+}));
+
+describe('RescueGuideDownloads', () => {
+  it('maps every catalog entry to its guide download card', () => {
+    render(<RescueGuideDownloads />);
+
+    const cards = screen.getAllByTestId('guide-download-card');
+
+    expect(cards).toHaveLength(4);
+    expect(cards.map((card) => card.getAttribute('data-slug'))).toEqual([
+      'rescueGuide',
+      'firstAid',
+      'kittenCare',
+      'injuryResponse',
+    ]);
+    expect(
+      screen.getByText('PawHaven-First-Aid-Reference'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('rescueGuide.documents.injuryResponse.title'),
+    ).toBeInTheDocument();
+  });
+});
