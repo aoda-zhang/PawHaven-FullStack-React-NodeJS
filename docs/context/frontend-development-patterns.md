@@ -101,6 +101,15 @@ Before moving a component into a package, remove its app dependencies: pass reso
 literal values as props, and pass render slots (`footer?: ReactNode`). A package must never import from
 `apps/`.
 
+#### Portal shared widget
+
+When a business capability is consumed by more than one Portal page, place the complete
+Portal-owned capability in `src/shared/widgets/<widget>/`. Keep its `api/`, `model/`,
+page-independent views and `index.ts` public entry point together. Consumers import from
+`@/shared/widgets/<widget>`, never from another page slice or a former `@/modules/*` path.
+A capability used by only one page remains in that page's slice. Do not create
+`src/modules/` or move page-owned code into a widget merely to avoid a directory.
+
 ### 2.5 Token or style
 
 1. A new raw value → `packages/design-system/src/tokens/`.
