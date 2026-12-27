@@ -51,11 +51,14 @@ describe('RescueGuideDownloads', () => {
     expect(
       screen.getByText('rescueGuide.documents.injuryResponse.title'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByTestId('guide-download-card').getAttribute('data-default-icon'),
-    ).toBe('false');
-    expect(
-      cards.find((card) => card.getAttribute('data-slug') === 'injuryResponse'),
-    ).toHaveAttribute('data-default-icon', 'true');
+    const firstAidCard = cards.find(
+      (card) => card.getAttribute('data-slug') === 'firstAid',
+    );
+    const injuryResponseCard = cards.find(
+      (card) => card.getAttribute('data-slug') === 'injuryResponse',
+    );
+
+    expect(firstAidCard).toHaveAttribute('data-default-icon', 'false');
+    expect(injuryResponseCard).toHaveAttribute('data-default-icon', 'true');
   });
 });
