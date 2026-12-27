@@ -63,9 +63,7 @@ const RelevantGuideItem = ({ guide }: RelevantGuideItemProps) => {
         <p className="text-foreground text-sm font-medium">
           {t(guide.titleKey)}
         </p>
-        <p className="text-text-secondary text-xs">
-          {t(guide.readTimeKey)}
-        </p>
+        <p className="text-text-secondary text-xs">{t(guide.readTimeKey)}</p>
       </div>
     </Button>
   );
