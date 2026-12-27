@@ -60,7 +60,9 @@ describe('useGuidePdfPreview', () => {
       result.current.viewGuide();
     });
 
-    expect(useDownloadGuidePdf).toHaveBeenCalledExactlyOnceWith('firstAid');
+    expect(useDownloadGuidePdf).toHaveBeenCalledTimes(2);
+    expect(useDownloadGuidePdf).toHaveBeenNthCalledWith(1, 'firstAid');
+    expect(useDownloadGuidePdf).toHaveBeenNthCalledWith(2, 'firstAid');
     expect(mutate).toHaveBeenCalledTimes(1);
     expect(showGuidePdfPreview).toHaveBeenCalledExactlyOnceWith(pdf);
   });
