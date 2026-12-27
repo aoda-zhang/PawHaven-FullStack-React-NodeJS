@@ -2,14 +2,14 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { routePaths } from '@/app/router/routePaths';
-import { loadConfig } from '@/config';
-import { RescueCasesSection } from '@/shared/components/rescue-cases';
-
 import { homeQueryOptions } from './api/home.queries';
 import { AdoptablePetsSection } from './components/AdoptablePetsSection';
 import { Hero } from './components/Hero';
 import { StrayCTA } from './components/StrayCTA';
+
+import { routePaths } from '@/app/router/routePaths';
+import { loadConfig } from '@/config';
+import { RescueCasesSection } from '@/shared/components/rescue-cases';
 
 export const Home = () => {
   const navigate = useNavigate();
