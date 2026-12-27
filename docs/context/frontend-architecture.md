@@ -61,8 +61,8 @@ to runtime imports and type-only imports alike. There are no exceptions or per-f
 When two slices need the same capability, move its single implementation to the correct shared owner:
 - Shared domain contracts and schemas → `packages/shared`.
 - Reusable UI primitives → `packages/ui`.
-- Shared frontend behavior, domain-aware presentation, hooks, and utilities → `packages/frontend-core`.
-- Portal-only shared behavior that is not feature-owned → `apps/frontend/portal/src/shared/`.
+- Shared frontend infrastructure, cross-app behavior, hooks, and utilities → `packages/frontend-core`.
+- Portal-owned domain presentation and portal-only shared behavior → `apps/frontend/portal/src/shared/`.
 
 Do not keep a feature-owned implementation in one slice and let another slice reach into it. Promote the
 capability to its shared owner, export it there, and make both slices depend on that owner.
