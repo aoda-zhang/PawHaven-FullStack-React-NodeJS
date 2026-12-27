@@ -1,6 +1,6 @@
 import type { GuideSlug } from '@pawhaven/shared/types';
-import { Button } from '@pawhaven/ui';
-import { BookOpen, LoaderCircle } from 'lucide-react';
+import { Button, Loading } from '@pawhaven/ui';
+import { BookOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useGuidePdfPreview } from '@/shared/widgets/guide';
@@ -50,10 +50,7 @@ const RelevantGuideItem = ({ guide }: RelevantGuideItemProps) => {
       className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
     >
       {isPending ? (
-        <LoaderCircle
-          className="size-4 shrink-0 animate-spin"
-          aria-hidden="true"
-        />
+        <Loading className="flex size-5 shrink-0 items-center justify-center [&>div]:size-5" />
       ) : (
         <span className="text-lg" aria-hidden="true">
           {guide.icon}
