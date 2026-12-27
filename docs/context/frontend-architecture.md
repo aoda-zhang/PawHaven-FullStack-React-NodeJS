@@ -52,6 +52,21 @@ consumes the packages below it and imports no other app.
   store setup, the router, the shell — and no package below it does.
 - `portal` and `admin` are the only apps, and neither imports the other.
 
+### Page-slice isolation
+
+Within an app, every `pages/<slice>/` is an isolated feature boundary. A page slice must not import
+another page slice by alias, relative path, barrel export, or any other route. This prohibition applies
+to runtime imports and type-only imports alike. There are no exceptions or per-feature allowlists.
+
+When two slices need the same capability, move its single implementation to the correct shared owner:
+- Shared domain contracts and schemas → `packages/shared`.
+- Reusable UI primitives → `packages/ui`.
+- Shared frontend behavior, domain-aware presentation, hooks, and utilities → `packages/frontend-core`.
+- Portal-only shared behavior that is not feature-owned → `apps/frontend/portal/src/shared/`.
+
+Do not keep a feature-owned implementation in one slice and let another slice reach into it. Promote the
+capability to its shared owner, export it there, and make both slices depend on that owner.
+
 ## 3. Related
 
 - [Frontend Development Patterns](frontend-development-patterns.md) — what a change must look like.
