@@ -27,8 +27,26 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+vi.mock('@pawhaven/ui', async () => {
+  const actual = await vi.importActual<typeof import('@pawhaven/ui')>('@pawhaven/ui');
+  return {
+    ...actual,
+    Carousel: ({ images }: { images: string[] }) => (
+      <div data-testid="detail-photo-carousel">{images.join(',')}</div>
+    ),
+  };
+});
+
 vi.mock('../components/AnimalFollow', () => ({
   AnimalFollow: () => null,
+}));
+
+vi.mock('../components/RescueTimeline', () => ({
+  RescueTimeline: ({
+    updates,
+  }: {
+    updates: Array<{ description: string }>;
+  }) => <div data-testid="timeline-description">{updates[0].description}</div>,
 }));
 
 const buildAnimal = (reporterName: string | null): RescueDetail => ({
@@ -48,17 +66,20 @@ const buildAnimal = (reporterName: string | null): RescueDetail => ({
   reportedAt: '2026-09-16T10:00:00.000Z',
 });
 
-const renderContent = (reporterName: string | null) => {
+const renderAnimal = (animal: RescueDetail) => {
   const queryClient = new QueryClient({
     defaultOptions: { mutations: { retry: false } },
   });
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <RescueDetailContent animal={buildAnimal(reporterName)} />
+      <RescueDetailContent animal={animal} />
     </QueryClientProvider>,
   );
 };
+
+const renderContent = (reporterName: string | null) =>
+  renderAnimal(buildAnimal(reporterName));
 
 describe('RescueDetailContent', () => {
   it('does not render the removed volunteer or share cards', () => {
@@ -70,6 +91,48 @@ describe('RescueDetailContent', () => {
     expect(
       screen.queryByText('rescueDetail.share_case'),
     ).not.toBeInTheDocument();
+  });
+
+  it('renders the photo carousel and location overlay when photos exist', () => {
+    const animal = {
+      ...buildAnimal('PawRescuer'),
+      photos: ['/cat.jpg', '/cat-side.jpg'],
+    };
+    renderAnimal(animal);
+
+    expect(screen.getByTestId('detail-photo-carousel')).toHaveTextContent(
+      '/cat.jpg,/cat-side.jpg',
+    );
+    expect(screen.getByText('PawHaven Street 1')).toBeInTheDocument();
+  });
+
+  it('uses the status description and omits the location when details are absent', () => {
+    const animal = {
+      ...buildAnimal('PawRescuer'),
+      description: null,
+      statusDescription: 'Temporary status update',
+      location: null,
+    };
+    renderAnimal(animal);
+
+    expect(screen.getByTestId('timeline-description')).toHaveTextContent(
+      'Temporary status update',
+    );
+    expect(screen.queryByText('PawHaven Street 1')).toBeNull();
+    expect(
+      screen.queryByText('Injured cat found near the park'),
+    ).toBeNull();
+  });
+
+  it('uses an empty timeline description when both descriptions are absent', () => {
+    const animal = {
+      ...buildAnimal('PawRescuer'),
+      description: null,
+      statusDescription: null,
+    };
+    renderAnimal(animal);
+
+    expect(screen.getByTestId('timeline-description')).toBeEmptyDOMElement();
   });
 
   it('shows the reporter username on the reported entry', () => {
