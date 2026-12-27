@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 
-import type { RescueListItem } from '@pawhaven/shared/types';
+import { AnimalStatusSchema, type RescueListItem } from '@pawhaven/shared/types';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -64,6 +64,17 @@ describe('RescueCasesSection', () => {
     expect(screen.getByText('rescueCases.no_cases_found')).toBeInTheDocument();
   });
 
+  it('treats a null case collection as an empty list', () => {
+    render(
+      <RescueCasesSection
+        cases={null as unknown as RescueListItem[]}
+        onCaseClick={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('rescueCases.no_cases_found')).toBeInTheDocument();
+  });
+
   it('hides the status summary while loading', () => {
     render(<RescueCasesSection cases={[]} onCaseClick={vi.fn()} isLoading />);
 
@@ -104,6 +115,32 @@ describe('RescueCasesSection', () => {
         'rescueCases.status_summary:{"needsHelpCount":1,"rescueInProgressCount":1}',
       ),
     ).toBeDefined();
+  });
+
+  it('renders every supported rescue status badge', () => {
+    const statusLabelKeys = {
+      pendingReview: 'rescueStatus.pending_review',
+      needsHelp: 'rescueStatus.needs_help',
+      rejected: 'rescueStatus.rejected',
+      rescueInProgress: 'rescueStatus.rescue_in_progress',
+      underTreatment: 'rescueStatus.under_treatment',
+      recovering: 'rescueStatus.recovering',
+      awaitingAdoption: 'rescueStatus.awaiting_adoption',
+      adopted: 'rescueStatus.adopted',
+      deceased: 'rescueStatus.deceased',
+    } as const;
+    const cases = AnimalStatusSchema.options.map((status, index) => ({
+      ...mockCase,
+      id: `PAW-${index + 1}`,
+      title: `Test Animal ${index + 1}`,
+      status,
+    }));
+
+    render(<RescueCasesSection cases={cases} onCaseClick={vi.fn()} />);
+
+    for (const status of AnimalStatusSchema.options) {
+      expect(screen.getByText(statusLabelKeys[status])).toBeInTheDocument();
+    }
   });
 
   it('calls the see-all handler when the action is selected', async () => {
@@ -149,6 +186,14 @@ describe('RescueCasesSection', () => {
 });
 
 describe('RescueCasesSectionSkeleton', () => {
+  it('renders no skeleton cards when the requested count is zero', () => {
+    const { container } = render(<RescueCasesSectionSkeleton count={0} />);
+
+    expect(
+      container.querySelectorAll('[data-testid="rescue-cases-skeleton"] > div'),
+    ).toHaveLength(0);
+  });
+
   it('renders the requested number of skeleton cards', () => {
     const { container } = render(<RescueCasesSectionSkeleton count={2} />);
 
