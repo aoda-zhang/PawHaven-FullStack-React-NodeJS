@@ -17,7 +17,7 @@ export const RescueGuideDownloads = () => {
   const { t } = useTranslation();
   const downloadGuidePdf = useDownloadGuidePdf();
   const [viewingSlugs, setViewingSlugs] = useState<
-    RescueGuideDownloadItem['slug'][]
+    Array<RescueGuideDownloadItem['slug']>
   >([]);
 
   const handleView = async (slug: RescueGuideDownloadItem['slug']) => {
@@ -62,7 +62,7 @@ export const RescueGuideDownloads = () => {
           key={item.slug}
           item={item}
           isViewing={viewingSlugs.includes(item.slug)}
-          onView={() => void handleView(item.slug)}
+          onView={() => handleView(item.slug)}
           fileFetchRequest={() => downloadGuidePdf.mutateAsync(item.slug)}
         />
       ))}
