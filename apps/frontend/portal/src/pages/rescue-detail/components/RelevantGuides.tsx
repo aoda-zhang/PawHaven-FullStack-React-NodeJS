@@ -1,8 +1,9 @@
 import type { GuideSlug } from '@pawhaven/shared/types';
 import { Button } from '@pawhaven/ui';
 import { BookOpen, LoaderCircle } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { useGuidePdfPreview } from '@/modules/guide';
 
 interface Guide {
   icon: string;
@@ -11,8 +12,8 @@ interface Guide {
   slug: GuideSlug;
 }
 
-interface RelevantGuidesProps {
-  onViewGuide: (slug: GuideSlug) => Promise<void>;
+interface RelevantGuideItemProps {
+  guide: Guide;
 }
 
 const GUIDES: Guide[] = [
@@ -36,21 +37,42 @@ const GUIDES: Guide[] = [
   },
 ];
 
-export const RelevantGuides = ({ onViewGuide }: RelevantGuidesProps) => {
+const RelevantGuideItem = ({ guide }: RelevantGuideItemProps) => {
   const { t } = useTranslation();
-  const [viewingSlugs, setViewingSlugs] = useState<GuideSlug[]>([]);
+  const { isPending, viewGuide } = useGuidePdfPreview(guide.slug);
 
-  const handleViewGuide = async (slug: GuideSlug) => {
-    setViewingSlugs((current) => [...current, slug]);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={isPending}
+      onClick={viewGuide}
+      className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
+    >
+      {isPending ? (
+        <LoaderCircle
+          className="size-4 shrink-0 animate-spin"
+          aria-hidden="true"
+        />
+      ) : (
+        <span className="text-lg" aria-hidden="true">
+          {guide.icon}
+        </span>
+      )}
+      <div>
+        <p className="text-foreground text-sm font-medium">
+          {t(guide.titleKey)}
+        </p>
+        <p className="text-text-secondary text-xs">
+          {t(guide.readTimeKey)}
+        </p>
+      </div>
+    </Button>
+  );
+};
 
-    try {
-      await onViewGuide(slug);
-    } finally {
-      setViewingSlugs((current) =>
-        current.filter((currentSlug) => currentSlug !== slug),
-      );
-    }
-  };
+export const RelevantGuides = () => {
+  const { t } = useTranslation();
 
   return (
     <section className="border-border rounded-card-large border p-5 shadow-sm sm:p-6">
@@ -60,39 +82,9 @@ export const RelevantGuides = ({ onViewGuide }: RelevantGuidesProps) => {
       </h2>
 
       <div className="space-y-3">
-        {GUIDES.map((guide) => {
-          const isViewing = viewingSlugs.includes(guide.slug);
-
-          return (
-            <Button
-              key={guide.titleKey}
-              type="button"
-              variant="outline"
-              disabled={isViewing}
-              onClick={() => handleViewGuide(guide.slug)}
-              className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
-            >
-              {isViewing ? (
-                <LoaderCircle
-                  className="size-4 shrink-0 animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <span className="text-lg" aria-hidden="true">
-                  {guide.icon}
-                </span>
-              )}
-              <div>
-                <p className="text-foreground text-sm font-medium">
-                  {t(guide.titleKey)}
-                </p>
-                <p className="text-text-secondary text-xs">
-                  {t(guide.readTimeKey)}
-                </p>
-              </div>
-            </Button>
-          );
-        })}
+        {GUIDES.map((guide) => (
+          <RelevantGuideItem key={guide.slug} guide={guide} />
+        ))}
       </div>
     </section>
   );
