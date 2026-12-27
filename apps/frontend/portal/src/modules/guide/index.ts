@@ -1,2 +1,2 @@
 export { downloadGuidePdf } from './api/guidePdf.api';
-export { GuidePdfPreviewDialog } from './components/GuidePdfPreviewDialog';
+export { openGuidePdf } from './model/guidePdf';

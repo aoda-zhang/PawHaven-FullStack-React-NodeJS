@@ -13,7 +13,7 @@ import { httpBusinessMappingCodes } from '@pawhaven/shared';
 import {
   InternalJwtKind,
   type InternalJwt,
-} from '../../common/types/index.js';
+} from '@pawhaven/backend-core/types';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 
