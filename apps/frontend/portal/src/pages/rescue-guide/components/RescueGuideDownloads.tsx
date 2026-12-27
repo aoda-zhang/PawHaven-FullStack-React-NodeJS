@@ -11,15 +11,14 @@ import type { RescueGuideDownloadItem } from '../types';
 
 import { GuideDownloadCard } from './GuideDownloadCard';
 
-import {
-  showGuidePdfPreview,
-  useDownloadGuidePdf,
-} from '@/modules/guide';
+import { showGuidePdfPreview, useDownloadGuidePdf } from '@/modules/guide';
 
 export const RescueGuideDownloads = () => {
   const { t } = useTranslation();
   const downloadGuidePdf = useDownloadGuidePdf();
-  const [viewingSlugs, setViewingSlugs] = useState<RescueGuideDownloadItem['slug'][]>([]);
+  const [viewingSlugs, setViewingSlugs] = useState<
+    RescueGuideDownloadItem['slug'][]
+  >([]);
 
   const handleView = async (slug: RescueGuideDownloadItem['slug']) => {
     setViewingSlugs((current) => [...current, slug]);
@@ -39,7 +38,9 @@ export const RescueGuideDownloads = () => {
         message: t('rescueGuide.download_failed'),
       });
     } finally {
-      setViewingSlugs((current) => current.filter((currentSlug) => currentSlug !== slug));
+      setViewingSlugs((current) =>
+        current.filter((currentSlug) => currentSlug !== slug),
+      );
     }
   };
 
