@@ -92,7 +92,7 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Used by one page slice                                                                                                   | that slice's `components/`                                                  |
 | Pure presentation, needed by a second place                                                                              | `packages/ui`                                                               |
-| Shell chrome and error surfaces — brand, language selector, image upload, not-found, system error, router error fallback | `packages/frontend-core/src/components/`                                    |
+| Shared domain-aware presentation and shell/error surfaces | `packages/frontend-core/src/components/`                                    |
 | Shared logic and hooks — date formatting, locale, storage, query defaults                                                | `packages/frontend-core/src/utils/` and `packages/frontend-core/src/hooks/` |
 | Portal-only shared code                                                                                                  | `apps/frontend/portal/src/shared/`                                          |
 | Environment config                                                                                                       | `src/config/`                                                               |
