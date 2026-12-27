@@ -7,10 +7,7 @@ import { useParams } from 'react-router-dom';
 import { rescueDetailQueryOptions } from './api/rescueDetail.queries';
 import { RescueDetailContent } from './components/RescueDetailContent';
 
-import {
-  showGuidePdfPreview,
-  useDownloadGuidePdf,
-} from '@/modules/guide';
+import { showGuidePdfPreview, useDownloadGuidePdf } from '@/modules/guide';
 
 export const RescueDetail = () => {
   const { animalID = '' } = useParams<{ animalID: string }>();
