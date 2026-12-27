@@ -8,10 +8,10 @@ import { showGuidePdfPreview } from './guidePdf';
 
 export const useGuidePdfPreview = (slug: GuideSlug) => {
   const { t } = useTranslation();
-  const downloadGuidePdf = useDownloadGuidePdf();
+  const downloadGuidePdf = useDownloadGuidePdf(slug);
 
   const viewGuide = () => {
-    downloadGuidePdf.mutate(slug, {
+    downloadGuidePdf.mutate(undefined, {
       onSuccess: (pdf) => {
         if (!showGuidePdfPreview(pdf)) {
           showToast({
