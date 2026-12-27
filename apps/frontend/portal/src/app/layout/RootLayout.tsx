@@ -14,11 +14,11 @@ import { useMenuVisibility } from './hooks/useMenuVisibility';
 import { RootLayoutFooter } from './RootLayoutFooter';
 import { RootLayoutMenu } from './RootLayoutMenu';
 
-import { useBootstrapQuery } from '@/app/init/bootstrap.queries';
-import type { BootstrapScope } from '@/app/init/bootstrap.queryKeys';
 import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { useGlobalState } from '@/app/store/globalReducer';
 import { ContentFallback } from '@/shared/components/ContentFallback';
+import { useBootstrapQuery } from '@/shared/widgets/bootstrap/bootstrap.queries';
+import type { BootstrapScope } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 export const RootLayout = () => {
   const { isSysMaintain } = useGlobalState();

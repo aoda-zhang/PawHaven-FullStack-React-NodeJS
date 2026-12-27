@@ -21,8 +21,8 @@
 
 ### 2.1 New page
 
-The app layer is `src/app/` in five segments. `init/` owns boot data — the bootstrap query and the
-current-user query. `layout/` renders what it is given and
+The app layer is `src/app/` in five segments. `init/` owns the current-user query. Application
+bootstrap data is an app-wide capability in `shared/widgets/bootstrap/`; `layout/` renders what it is given and
 fetches nothing: no `apiClient`, no query, no mutation. `providers/` composes the runtime, `router/`
 holds the URL table and composes the routes, `store/` holds Redux.
 
@@ -60,7 +60,8 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | `<name>.queryKeys.ts` | the key factory           | no string literals outside it; private keys nest under the base key |
 | `<name>.mutations.ts` | write hooks               | on success write the query or invalidate it — never leave both      |
 
-- `apiClient` is reached from `*.api.ts` files and from `app/init/`. Nothing else imports it.
+- `apiClient` is reached from page `*.api.ts` files, shared-widget `*.api.ts` files, and
+  `app/init/` for the current-user query. Nothing else imports it.
 - The client unwraps the success envelope; a caller receives the payload, not the envelope.
 - Errors arrive already normalized, carrying `traceId`. Display it on error surfaces.
 - `frontend-core` normalizes a `401` to `httpRequestErrors.AUTH`. The portal decides what happens:
@@ -91,15 +92,32 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | Situation                                                                                                                | Home                                                                        |
 | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Used by one page slice                                                                                                   | that slice's `components/`                                                  |
-| Pure presentation, needed by a second place                                                                              | `packages/ui`                                                               |
+| Generic, business-agnostic UI primitives reused across front-end places                                                  | `packages/ui`                                                               |
+| Portal-specific presentation reused by multiple Portal pages                                                              | `apps/frontend/portal/src/shared/components/<domain>/`                      |
 | Shell chrome and error surfaces — brand, language selector, image upload, not-found, system error, router error fallback | `packages/frontend-core/src/components/`                                    |
 | Shared logic and hooks — date formatting, locale, storage, query defaults                                                | `packages/frontend-core/src/utils/` and `packages/frontend-core/src/hooks/` |
 | Portal-only shared code                                                                                                  | `apps/frontend/portal/src/shared/`                                          |
+| Cross-page Portal capability with its own API or model                                                                    | `apps/frontend/portal/src/shared/widgets/<capability>/`                      |
 | Environment config                                                                                                       | `src/config/`                                                               |
 
 Before moving a component into a package, remove its app dependencies: pass resolved hook state and
 literal values as props, and pass render slots (`footer?: ReactNode`). A package must never import from
 `apps/`.
+
+#### Portal shared widget
+
+Use `packages/ui` for generic, business-agnostic UI primitives. When Portal-specific presentation
+is reused by multiple Portal pages, place it in `src/shared/components/<domain>/`. Keep it
+presentation-only: page containers own queries, mutations, navigation and filtering; shared components
+receive the required data and callbacks as props. Consumers import the component from its owning file,
+never from another page slice.
+
+Use `src/shared/widgets/<capability>/` when a cross-page or app-wide capability owns its own workflow.
+Keep files flat by default and import each responsibility from its owning file; avoid re-export-only
+`index.ts` barrels. Introduce a subdirectory only when the widget's size or responsibilities genuinely
+require grouping. Application bootstrap data belongs in `shared/widgets/bootstrap/`, not `app/init/`.
+A capability used by only one page remains in that page's slice. Do not create `src/modules/` or move
+page-owned code into shared merely to avoid a directory.
 
 ### 2.5 Token or style
 
@@ -179,10 +197,10 @@ direction ([Frontend Architecture](frontend-architecture.md) §2).
 
 ## 5. Boundaries while coding
 
-- No page slice imports another page slice. When one seems necessary, it is either a shared component
-  (§2.4) or a missing package export — decide which before writing the import.
-- Every deviation is an explicit entry in the `A2` allowlist of `scripts/check-architecture.mjs` and a
-  note in the affected slice's document. An unlisted deviation fails the gate.
+- No page slice imports another page slice. Reusable Portal presentation belongs in
+  `src/shared/components/<domain>/`; a cross-page capability with its own API or model belongs in
+  `src/shared/widgets/<capability>/`.
+- The A2 architecture check has no exceptions. Do not add cross-page imports to an allowlist.
 - No package imports from `apps/`. No app imports from another app.
 
 ## 6. Hand off

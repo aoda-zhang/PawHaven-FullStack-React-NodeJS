@@ -2,7 +2,6 @@ import type { CredentialsDto } from '@pawhaven/shared/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
-import { bootstrapQueryOptions } from '@/app/init/bootstrap.queries';
 import {
   useLogin,
   useLogout,
@@ -14,6 +13,7 @@ import {
   storeSession,
   type StoredSession,
 } from '@/shared/utils/sessionHint';
+import { bootstrapQueryOptions } from '@/shared/widgets/bootstrap/bootstrap.queries';
 
 interface GlobalCallbacks {
   onSuccess?: () => void;

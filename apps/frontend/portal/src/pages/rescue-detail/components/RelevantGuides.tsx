@@ -1,11 +1,19 @@
-import { Button } from '@pawhaven/ui';
+import type { GuideSlug } from '@pawhaven/shared/types';
+import { Button, Loading } from '@pawhaven/ui';
 import { BookOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+
+import { useGuidePdfPreview } from '@/shared/widgets/guide/useGuidePdfPreview';
 
 interface Guide {
   icon: string;
   titleKey: string;
   readTimeKey: string;
+  slug: GuideSlug;
+}
+
+interface RelevantGuideItemProps {
+  guide: Guide;
 }
 
 const GUIDES: Guide[] = [
@@ -13,18 +21,50 @@ const GUIDES: Guide[] = [
     icon: '🚨',
     titleKey: 'rescueDetail.guide_injured',
     readTimeKey: 'rescueDetail.guide_injured_read',
+    slug: 'injuryResponse',
   },
   {
     icon: '🐱',
     titleKey: 'rescueDetail.guide_kitten',
     readTimeKey: 'rescueDetail.guide_kitten_read',
+    slug: 'kittenCare',
   },
   {
     icon: '🚗',
-    titleKey: 'rescueDetail.guide_vehicle',
+    titleKey: 'rescueGuide.documents.firstAid.title',
     readTimeKey: 'rescueDetail.guide_vehicle_read',
+    slug: 'firstAid',
   },
 ];
+
+const RelevantGuideItem = ({ guide }: RelevantGuideItemProps) => {
+  const { t } = useTranslation();
+  const { isPending, viewGuide } = useGuidePdfPreview(guide.slug);
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={isPending}
+      onClick={viewGuide}
+      className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
+    >
+      {isPending ? (
+        <Loading className="flex size-5 shrink-0 items-center justify-center [&>div]:size-5" />
+      ) : (
+        <span className="text-lg" aria-hidden="true">
+          {guide.icon}
+        </span>
+      )}
+      <div>
+        <p className="text-foreground text-sm font-medium">
+          {t(guide.titleKey)}
+        </p>
+        <p className="text-text-secondary text-xs">{t(guide.readTimeKey)}</p>
+      </div>
+    </Button>
+  );
+};
 
 export const RelevantGuides = () => {
   const { t } = useTranslation();
@@ -38,24 +78,7 @@ export const RelevantGuides = () => {
 
       <div className="space-y-3">
         {GUIDES.map((guide) => (
-          <Button
-            key={guide.titleKey}
-            type="button"
-            variant="outline"
-            className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
-          >
-            <span className="text-lg" aria-hidden="true">
-              {guide.icon}
-            </span>
-            <div>
-              <p className="text-foreground text-sm font-medium">
-                {t(guide.titleKey)}
-              </p>
-              <p className="text-text-secondary text-xs">
-                {t(guide.readTimeKey)}
-              </p>
-            </div>
-          </Button>
+          <RelevantGuideItem key={guide.slug} guide={guide} />
         ))}
       </div>
     </section>

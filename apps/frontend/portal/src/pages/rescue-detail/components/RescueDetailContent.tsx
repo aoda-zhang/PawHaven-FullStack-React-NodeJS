@@ -17,11 +17,11 @@ import {
 import { getRescueStatusColor } from '@/shared/utils/rescue-status/getRescueStatusColor';
 import { getRescueStatusLabelKey } from '@/shared/utils/rescue-status/getRescueStatusLabelKey';
 
-export const RescueDetailContent = ({
-  animal,
-}: {
+interface RescueDetailContentProps {
   animal: RescueDetailData;
-}) => {
+}
+
+export const RescueDetailContent = ({ animal }: RescueDetailContentProps) => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
 
@@ -35,7 +35,7 @@ export const RescueDetailContent = ({
     {
       status: t('rescueDetail.timeline_reported'),
       time: formatDateTime(animal.reportedAt, i18n.language),
-      description: animal.description ?? animal.statusDescription ?? '',
+      description: animal.description,
       author: animal.reporter.reporterName ?? t('common.anonymous'),
     },
   ];
@@ -66,7 +66,7 @@ export const RescueDetailContent = ({
           <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-row gap-1.5">
             <span className="text-foreground bg-card/90 inline-flex items-center rounded-full px-2 py-0.5 text-xs shadow-sm">
               <span
-                className={`h-1.5 w-1.5 rounded-full ${getRescueStatusColor({ status: animal.status, prefix: 'bg' }) ?? 'bg-text-tertiary'}`}
+                className={`h-1.5 w-1.5 rounded-full ${getRescueStatusColor({ status: animal.status, prefix: 'bg' })}`}
               />
               {t(getRescueStatusLabelKey(animal.status))}
             </span>
@@ -103,7 +103,6 @@ export const RescueDetailContent = ({
         </div>
         <div className="space-y-4">
           <AnimalFollow animalId={animal.id} />
-
           <RelevantGuides />
         </div>
       </div>

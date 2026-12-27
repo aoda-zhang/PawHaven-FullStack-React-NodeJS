@@ -2,8 +2,8 @@
   "rescueGuide": {
     "eyebrow": "救助资料库",
     "title": "救助指南",
-    "intro": "这里是救助者最常遇到的场景所需的可打印指南。下载一次即可保存在手机里，所有内容离线也能查看。",
-    "documents_title": "可下载的指南",
+    "intro": "面向真实救助场景的实用动物救助指南，为动物救助、日常照护和保护提供清晰、实用的指导，帮助你在动物最需要帮助时采取正确行动。需要时可随时阅读或打印。",
+    "documents_title": "动物救助资料",
     "documents": {
       "rescueGuide": {
         "title": "动物救助基础指南",
@@ -22,7 +22,8 @@
         "description": "如何在不加重伤情的前提下完成检伤、稳定与转运。"
       }
     },
-    "download": "下载 PDF",
+    "view": "查看文档",
+    "download": "下载文档",
     "download_failed": "下载失败，请重试",
     "steps_title": "行动前的五个要点",
     "steps": [

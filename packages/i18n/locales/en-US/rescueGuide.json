@@ -2,8 +2,8 @@
   "rescueGuide": {
     "eyebrow": "Rescue library",
     "title": "Rescue Guides",
-    "intro": "Printable guides for the situations rescuers meet most often. Download them once and keep them on your phone — every page works without a signal.",
-    "documents_title": "Downloadable guides",
+    "intro": "Practical animal rescue guides for real-world situations. Clear, helpful guidance for rescuing, caring for, and protecting animals when they need it most. Available to read and print whenever you need them.",
+    "documents_title": "Animal Rescue Resources",
     "documents": {
       "rescueGuide": {
         "title": "Animal Rescue Basics",
@@ -22,7 +22,8 @@
         "description": "How to triage, stabilise and transport an injured animal without making the injury worse."
       }
     },
-    "download": "Download PDF",
+    "view": "View document",
+    "download": "Download document",
     "download_failed": "Download failed. Please try again.",
     "steps_title": "The five basics before you act",
     "steps": [

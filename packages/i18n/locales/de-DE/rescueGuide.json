@@ -2,8 +2,8 @@
   "rescueGuide": {
     "eyebrow": "Ratgeber-Bibliothek",
     "title": "Rettungsratgeber",
-    "intro": "Druckfähige Ratgeber für Situationen, die Retter am häufigsten antreffen. Einmal herunterladen und auf dem Handy behalten — alle Inhalte funktionieren ohne Netz.",
-    "documents_title": "Ratgeber zum Download",
+    "intro": "Praktische Ratgeber für reale Situationen der Tierrettung. Klare, hilfreiche Anleitungen zur Rettung, Versorgung und zum Schutz von Tieren, wenn sie Hilfe am dringendsten benötigen. Bei Bedarf jederzeit lesbar und ausdruckbar.",
+    "documents_title": "Materialien zur Tierrettung",
     "documents": {
       "rescueGuide": {
         "title": "Tierrettung – Grundlagen",
@@ -22,7 +22,8 @@
         "description": "Wie du ein verletztes Tier sichtest, stabilisierst und transportierst, ohne es zu verschlimmern."
       }
     },
-    "download": "PDF herunterladen",
+    "view": "Dokument ansehen",
+    "download": "Dokument herunterladen",
     "download_failed": "Download fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "steps_title": "Fünf Grundlagen vor dem Handeln",
     "steps": [
