@@ -45,8 +45,13 @@ vi.mock('../components/RescueTimeline', () => ({
   RescueTimeline: ({
     updates,
   }: {
-    updates: Array<{ description: string }>;
-  }) => <div data-testid="timeline-description">{updates[0].description}</div>,
+    updates: Array<{ description: string; author: string }>;
+  }) => (
+    <div>
+      <span data-testid="timeline-description">{updates[0].description}</span>
+      <span data-testid="timeline-author">{updates[0].author}</span>
+    </div>
+  ),
 }));
 
 const buildAnimal = (reporterName: string | null): RescueDetail => ({
