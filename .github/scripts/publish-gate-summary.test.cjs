@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { readChecks, rootCauses, dependencyBlocks, renderJobDiagnostics } =
+const { readChecks, rootCauses, dependencyBlocks, renderJobDiagnostics, runMetadata } =
   require('./publish-gate-summary.cjs');
 
 const passingEnvironment = {
@@ -60,4 +60,15 @@ test('shows failed and cancelled jobs as separate diagnostic categories', () => 
   assert.ok(lines.some(line => line.includes('Lint changed files')));
   assert.ok(lines.some(line => line.includes('Cancelled jobs')));
   assert.ok(lines.some(line => line.includes('Unit Tests')));
+});
+
+test('uses the PR head SHA and the Actions run attempt in the summary metadata', () => {
+  assert.deepEqual(runMetadata({
+    sha: 'merge-sha',
+    payload: { pull_request: { head: { sha: 'head-sha' } } },
+  }, { GITHUB_RUN_ATTEMPT: '2' }), { attempt: '2', sha: 'head-sha' });
+  assert.deepEqual(runMetadata({ sha: 'push-sha', payload: {} }, {}), {
+    attempt: '1',
+    sha: 'push-sha',
+  });
 });

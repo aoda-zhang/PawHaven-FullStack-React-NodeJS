@@ -114,6 +114,13 @@ async function currentRunJobs(github, context) {
   return response.data.jobs || [];
 }
 
+function runMetadata(context, e = process.env) {
+  return {
+    attempt: e.GITHUB_RUN_ATTEMPT || '1',
+    sha: context.payload.pull_request?.head?.sha || context.sha,
+  };
+}
+
 async function buildSummary(github, context, e = process.env) {
   const checks = readChecks(e);
   let jobs = [];
@@ -125,13 +132,14 @@ async function buildSummary(github, context, e = process.env) {
   }
   const blockedStages = dependencyBlocks(e);
   const failureList = rootCauses(checks);
+  const metadata = runMetadata(context, e);
   return [
     SUMMARY_MARKER,
     '# Gate Check',
     '',
     'Run: [#' + context.runNumber + '](' + context.serverUrl + '/' +
       context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId +
-      ') · Attempt: ' + context.runAttempt + ' · Commit: ' + context.sha.slice(0, 7),
+      ') · Attempt: ' + metadata.attempt + ' · Commit: ' + metadata.sha.slice(0, 7),
     '',
     '| Gate / check | Status |',
     '| --- | --- |',
@@ -183,3 +191,4 @@ module.exports.readChecks = readChecks;
 module.exports.rootCauses = rootCauses;
 module.exports.dependencyBlocks = dependencyBlocks;
 module.exports.renderJobDiagnostics = renderJobDiagnostics;
+module.exports.runMetadata = runMetadata;
