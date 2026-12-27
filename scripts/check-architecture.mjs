@@ -401,7 +401,7 @@ for (const file of collectSource(PORTAL_SRC, TS_EXTS)) {
   const rel = relative(repoRoot, file);
   const body = readFileSync(file, 'utf8');
   for (const match of body.matchAll(
-    /(?:from\\s*|import\\s*\\()\\s*['"]([^'"]+)['"]/g,
+    /(?:from\s*|import\s*\()\s*['"]([^'"]+)['"]/g,
   )) {
     const specifier = match[1];
     if (specifier.startsWith('@/modules/')) {
