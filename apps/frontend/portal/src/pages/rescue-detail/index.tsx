@@ -8,7 +8,6 @@ import { rescueDetailQueryOptions } from './api/rescueDetail.queries';
 import { RescueDetailContent } from './components/RescueDetailContent';
 
 import {
-  createGuidePdfPreviewWindow,
   showGuidePdfPreview,
   useDownloadGuidePdf,
 } from '@/modules/guide';
@@ -20,21 +19,16 @@ export const RescueDetail = () => {
   const downloadGuidePdf = useDownloadGuidePdf();
 
   const handleViewGuide = async (slug: GuideSlug) => {
-    const previewWindow = createGuidePdfPreviewWindow();
-
-    if (!previewWindow) {
-      showToast({
-        type: 'error',
-        message: t('rescueGuide.download_failed'),
-      });
-      return;
-    }
-
     try {
       const pdf = await downloadGuidePdf.mutateAsync(slug);
-      showGuidePdfPreview(previewWindow, pdf);
+
+      if (!showGuidePdfPreview(pdf)) {
+        showToast({
+          type: 'error',
+          message: t('rescueGuide.download_failed'),
+        });
+      }
     } catch {
-      previewWindow.close();
       showToast({
         type: 'error',
         message: t('rescueGuide.download_failed'),
