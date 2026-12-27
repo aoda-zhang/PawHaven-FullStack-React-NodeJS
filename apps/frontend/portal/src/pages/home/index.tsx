@@ -2,7 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { RescueCasesSection } from '../rescue-cases/components/RescueCasesSection';
+import { RescueCasesSection } from '@/shared/components/rescue-cases';
 
 import { homeQueryOptions } from './api/home.queries';
 import { AdoptablePetsSection } from './components/AdoptablePetsSection';

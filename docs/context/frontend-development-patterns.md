@@ -91,11 +91,12 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | Situation                                                                                                                | Home                                                                        |
 | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Used by one page slice                                                                                                   | that slice's `components/`                                                  |
-| Pure presentation, needed by a second place                                                                              | `packages/ui`                                                               |
+| Generic, business-agnostic UI primitives reused across front-end places                                                  | `packages/ui`                                                               |
+| Portal-specific presentation reused by multiple Portal pages                                                              | `apps/frontend/portal/src/shared/components/<domain>/`                      |
 | Shell chrome and error surfaces — brand, language selector, image upload, not-found, system error, router error fallback | `packages/frontend-core/src/components/`                                    |
 | Shared logic and hooks — date formatting, locale, storage, query defaults                                                | `packages/frontend-core/src/utils/` and `packages/frontend-core/src/hooks/` |
 | Portal-only shared code                                                                                                  | `apps/frontend/portal/src/shared/`                                          |
-| Portal business capability used by multiple pages                                                                         | `apps/frontend/portal/src/shared/widgets/<widget>/`                          |
+| Cross-page Portal capability with its own API or model                                                                    | `apps/frontend/portal/src/shared/widgets/<capability>/`                      |
 | Environment config                                                                                                       | `src/config/`                                                               |
 
 Before moving a component into a package, remove its app dependencies: pass resolved hook state and
@@ -104,12 +105,17 @@ literal values as props, and pass render slots (`footer?: ReactNode`). A package
 
 #### Portal shared widget
 
-When a business capability is consumed by more than one Portal page, place the complete
-Portal-owned capability in `src/shared/widgets/<widget>/`. Keep its `api/`, `model/`,
-page-independent views and `index.ts` public entry point together. Consumers import from
-`@/shared/widgets/<widget>`, never from another page slice or a former `@/modules/*` path.
-A capability used by only one page remains in that page's slice. Do not create
-`src/modules/` or move page-owned code into a widget merely to avoid a directory.
+Use `packages/ui` for generic, business-agnostic UI primitives. When Portal-specific presentation
+is reused by multiple Portal pages, place it in `src/shared/components/<domain>/` and expose the
+intended component through that directory's `index.ts`. Keep it presentation-only: page containers
+own queries, mutations, navigation and filtering; shared components receive the required data and
+callbacks as props. Consumers import from `@/shared/components/<domain>`, never from another page
+slice.
+
+Use `src/shared/widgets/<capability>/` only when the cross-page capability owns its own API or
+model workflow; keep its `api/`, `model/` and public `index.ts` together. A capability used by only
+one page remains in that page's slice. Do not create `src/modules/` or move page-owned code into
+shared merely to avoid a directory.
 
 ### 2.5 Token or style
 
@@ -186,10 +192,10 @@ direction ([Frontend Architecture](frontend-architecture.md) §2).
 
 ## 5. Boundaries while coding
 
-- No page slice imports another page slice. When one seems necessary, it is either a shared component
-  (§2.4) or a missing package export — decide which before writing the import.
-- Every deviation is an explicit entry in the `A2` allowlist of `scripts/check-architecture.mjs` and a
-  note in the affected slice's document. An unlisted deviation fails the gate.
+- No page slice imports another page slice. Reusable Portal presentation belongs in
+  `src/shared/components/<domain>/`; a cross-page capability with its own API or model belongs in
+  `src/shared/widgets/<capability>/`.
+- The A2 architecture check has no exceptions. Do not add cross-page imports to an allowlist.
 - No package imports from `apps/`. No app imports from another app.
 
 ## 6. Hand off

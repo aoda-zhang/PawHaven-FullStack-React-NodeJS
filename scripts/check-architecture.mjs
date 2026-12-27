@@ -185,24 +185,7 @@ for (const svc of BACKEND_SERVICES) {
 // coupling.
 // ---------------------------------------------------------------------------
 
-// Pre-existing cross-page value imports, pinned to importing-page | target-page.
-//
-// `home|rescue-cases` is the one remaining deviation: Home embeds rescue-cases'
-// `RescueCasesSection` through a relative import — the exact form the
-// alias-only check used to miss. The section is a widget shared by two pages, so
-// the real fix is to lift it (with `CaseCard`/`StatusBadge` and the
-// `getStatusColorByPrefix` util it pulls in) into the shared layer
-// (packages/frontend-core). Pinned until then, so the deviation is visible
-// rather than silently unchecked.
-//
-// (`rescue-detail|animal-follow` lived here until the `animal-follow` slice was
-// folded into `rescue-detail`; `report-animal|auth`, `report-animal|home` and
-// `report-animal|rescue-cases` lived here until report-animal was moved onto the
-// app-level `@/app/init/currentUser` and `@/shared/constants/sharedQueryKeys`
-// registries.)
-const A2_ALLOWLIST = new Set([
-  'apps/frontend/portal/src/pages/home|rescue-cases',
-]);
+// No cross-page value-import exceptions. Shared dependencies belong in src/shared/.
 
 const FEATURES_DIR = join(repoRoot, 'apps/frontend/portal/src/pages');
 
@@ -232,7 +215,6 @@ if (existsSync(FEATURES_DIR)) {
         if (!target || target === featureName) return;
         const key = `${rel.split('/pages/')[0]}/pages/${featureName}|${target}`;
         const shortKey = `apps/frontend/portal/src/pages/${featureName}|${target}`;
-        if (A2_ALLOWLIST.has(shortKey) || A2_ALLOWLIST.has(key)) return;
         failures.push(
           `A2: ${rel}:${index + 1}: feature "${featureName}" value-imports from feature "${target}" — cross-feature imports are forbidden (frontend-architecture §2.3); \`import type\` is allowed`,
         );

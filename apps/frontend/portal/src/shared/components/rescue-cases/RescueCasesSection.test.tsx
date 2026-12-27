@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RescueCasesSection } from '../components/RescueCasesSection';
+import { RescueCasesSection } from './RescueCasesSection';
 
 vi.mock('react-i18next', async () => {
   const actual = await vi.importActual('react-i18next');

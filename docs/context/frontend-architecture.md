@@ -16,7 +16,7 @@ Two apps (one of them planned), five packages.
 | `@pawhaven/shared`        | `packages/shared`        | Cross-side kernel — Zod schemas, constants, pure utilities. Rules: [System Architecture §6](system-architecture-overview.md#6-shared-kernel-rules).                 |
 | `@pawhaven/design-system` | `packages/design-system` | The visual source of truth. It holds no components — only the tokens, theme and utility classes every component and page builds its styling from.                   |
 | `@pawhaven/i18n`          | `packages/i18n`          | Where every string is maintained — on every component and page. Nothing renders a hardcoded string.                                                                 |
-| `@pawhaven/ui`            | `packages/ui`            | Pure components, no business logic. Where a component is used by more than one front-end place, this is where it lives.                                             |
+| `@pawhaven/ui`            | `packages/ui`            | Generic, business-agnostic UI primitives with no business logic, reusable across front-end places.                                                               |
 | `@pawhaven/frontend-core` | `packages/frontend-core` | The shared front-end layer: whatever more than one front-end place needs — the API client, error handling, storage, and the components that carry business meaning. |
 
 ## 2. Dependencies
@@ -62,12 +62,14 @@ src/
 ├── pages/
 │   └── <page-slice>/             # page-owned route, container, API, views and tests
 ├── shared/
+│   ├── components/
+│   │   └── <domain>/              # Portal-specific presentation reused across pages
+│   │       └── index.ts          # public component API
 │   ├── widgets/
-│   │   └── <widget>/             # reusable Portal business capabilities
+│   │   └── <capability>/         # cross-page capabilities with their own API/model
 │   │       ├── api/
 │   │       ├── model/
 │   │       └── index.ts          # public widget API
-│   ├── components/               # Portal-wide presentation
 │   ├── hooks/
 │   ├── utils/
 │   └── constants/
@@ -75,13 +77,15 @@ src/
 ```
 
 - A capability owned by one page stays inside `pages/<page-slice>/`.
-- A Portal business capability consumed by multiple pages belongs in
-  `shared/widgets/<widget>/`. Keep its internal `api/`, `model/` and view structure together;
-  expose only its intended public API from `index.ts`.
-- Shared widgets may depend on Portal shared utilities and workspace packages, but never on
-  `app/` or `pages/`. Pages may consume widgets through their public entry point.
-- `src/modules/` is forbidden. Do not recreate a second feature/module layer outside
-  `pages/` and `shared/widgets/`.
+- Generic, business-agnostic UI primitives belong in `@pawhaven/ui`.
+- Portal-specific presentation reused by multiple pages belongs in `shared/components/<domain>/`.
+  Keep it presentation-only and expose its intended components through `index.ts`; pages own data
+  fetching, mutations, navigation and filtering.
+- A cross-page capability that owns an API or model workflow belongs in `shared/widgets/<capability>/`.
+  Keep its `api/`, `model/` and public `index.ts` together.
+- Shared components and widgets may depend on Portal shared utilities and workspace packages, but
+  never on `app/` or `pages/`. Pages consume them through their public entry points.
+- `src/modules/` is forbidden. Do not recreate a second feature/module layer outside `pages/` and `shared/`.
 
 ## 4. Related
 
