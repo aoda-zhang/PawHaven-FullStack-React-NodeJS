@@ -1,24 +1,34 @@
 import { Button, FileDownloadButton, showToast } from '@pawhaven/ui';
 import { Download, Eye, LoaderCircle } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { RescueGuideDownloadItem } from '../types';
 
 interface GuideDownloadCardProps {
   item: RescueGuideDownloadItem;
-  isViewing: boolean;
-  onView: () => void;
+  onView: () => Promise<void>;
   fileFetchRequest: () => Promise<Blob>;
 }
 
 export const GuideDownloadCard = ({
   item,
-  isViewing,
   onView,
   fileFetchRequest,
 }: GuideDownloadCardProps) => {
   const { t } = useTranslation();
+  const [isViewing, setIsViewing] = useState(false);
   const GuideIcon = item.icon;
+
+  const handleView = async () => {
+    setIsViewing(true);
+
+    try {
+      await onView();
+    } finally {
+      setIsViewing(false);
+    }
+  };
 
   return (
     <article className="bg-card border-border shadow-card hover:shadow-modal rounded-card-large flex h-full flex-col gap-4 border p-5 transition-shadow">
@@ -40,7 +50,7 @@ export const GuideDownloadCard = ({
         <Button
           type="button"
           variant="outline"
-          onClick={onView}
+          onClick={handleView}
           disabled={isViewing}
           className="min-w-0 flex-1"
         >
