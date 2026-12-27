@@ -42,7 +42,5 @@ export const RescueDetail = () => {
     }
   };
 
-  return (
-    <RescueDetailContent animal={animal} onViewGuide={handleViewGuide} />
-  );
+  return <RescueDetailContent animal={animal} onViewGuide={handleViewGuide} />;
 };
