@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { showToast } from '@pawhaven/ui';
 
-import { useDownloadGuidePdf } from '../api/guidePdf.mutations';
+import { useDownloadGuidePdf } from './guidePdf.mutations';
 
 import { showGuidePdfPreview } from './guidePdf';
 import { useGuidePdfPreview } from './useGuidePdfPreview';
@@ -18,7 +18,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock('../api/guidePdf.mutations', () => ({
+vi.mock('./guidePdf.mutations', () => ({
   useDownloadGuidePdf: vi.fn(),
 }));
 

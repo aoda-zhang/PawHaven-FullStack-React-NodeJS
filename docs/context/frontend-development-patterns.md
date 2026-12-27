@@ -60,7 +60,7 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | `<name>.queryKeys.ts` | the key factory           | no string literals outside it; private keys nest under the base key |
 | `<name>.mutations.ts` | write hooks               | on success write the query or invalidate it — never leave both      |
 
-- `apiClient` is reached from page `*.api.ts` files, shared-widget `api/*.api.ts` files, and
+- `apiClient` is reached from page `*.api.ts` files, shared-widget `*.api.ts` files, and
   `app/init/` for the current-user query. Nothing else imports it.
 - The client unwraps the success envelope; a caller receives the payload, not the envelope.
 - Errors arrive already normalized, carrying `traceId`. Display it on error surfaces.
@@ -113,9 +113,10 @@ own queries, mutations, navigation and filtering; shared components receive the 
 callbacks as props. Consumers import from `@/shared/components/<domain>`, never from another page
 slice.
 
-Use `src/shared/widgets/<capability>/` when a cross-page or app-wide capability owns its own API or
-model workflow; keep its `api/`, `model/` and public `index.ts` together. Application bootstrap
-data belongs in `shared/widgets/bootstrap/`, not `app/init/`. A capability used by only
+Use `src/shared/widgets/<capability>/` when a cross-page or app-wide capability owns its own workflow.
+Keep files flat by default and expose the intended API through its public `index.ts`; introduce a
+subdirectory only when the widget's size or responsibilities genuinely require grouping. Application
+bootstrap data belongs in `shared/widgets/bootstrap/`, not `app/init/`. A capability used by only
 one page remains in that page's slice. Do not create `src/modules/` or move page-owned code into
 shared merely to avoid a directory.
 

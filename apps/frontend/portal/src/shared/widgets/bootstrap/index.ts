@@ -2,8 +2,8 @@ export {
   bootstrapQueryOptions,
   useBootstrapQuery,
   useSuspenseBootstrapQuery,
-} from './model/bootstrap.queries';
+} from './bootstrap.queries';
 export {
   bootstrapQueryKeys,
   type BootstrapScope,
-} from './model/bootstrap.queryKeys';
+} from './bootstrap.queryKeys';

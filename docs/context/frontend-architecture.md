@@ -66,9 +66,8 @@ src/
 │   │   └── <domain>/              # Portal-specific presentation reused across pages
 │   │       └── index.ts          # public component API
 │   ├── widgets/
-│   │   └── <capability>/         # cross-page or app-wide capabilities with their own API/model
-│   │       ├── api/
-│   │       ├── model/
+│   │   └── <capability>/         # cross-page or app-wide capability
+│   │       ├── <capability>.*    # capability files and tests, kept flat by default
 │   │       └── index.ts          # public widget API
 │   ├── hooks/
 │   ├── utils/
@@ -81,9 +80,10 @@ src/
 - Portal-specific presentation reused by multiple pages belongs in `shared/components/<domain>/`.
   Keep it presentation-only and expose its intended components through `index.ts`; pages own data
   fetching, mutations, navigation and filtering.
-- A cross-page or app-wide capability that owns an API or model workflow belongs in
-  `shared/widgets/<capability>/`. Keep its `api/`, `model/` and public `index.ts` together.
-  Application bootstrap data is one such capability; `app/init/` remains responsible for the current-user query.
+- A cross-page or app-wide capability that owns its own workflow belongs in
+  `shared/widgets/<capability>/`. Keep its files flat by default and expose the intended API through
+  `index.ts`. Add a subdirectory only when the widget's size or responsibilities genuinely require
+  grouping. Application bootstrap data is one such capability; `app/init/` remains responsible for the current-user query.
 - Shared components and widgets may depend on Portal shared utilities and workspace packages, but
   never on `app/` or `pages/`. Pages consume them through their public entry points.
 - `src/modules/` is forbidden. Do not recreate a second feature/module layer outside `pages/` and `shared/`.

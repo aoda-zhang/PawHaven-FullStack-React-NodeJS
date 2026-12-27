@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import * as guideWidget from '../index';
+import * as guideWidget from './index';
 
 describe('guide widget public API', () => {
   afterEach(() => {
