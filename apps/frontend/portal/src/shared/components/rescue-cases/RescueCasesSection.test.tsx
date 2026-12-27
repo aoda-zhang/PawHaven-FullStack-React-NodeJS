@@ -75,6 +75,21 @@ describe('RescueCasesSection', () => {
     expect(screen.getByText('rescueCases.no_cases_found')).toBeInTheDocument();
   });
 
+  it('keeps the loading state when cases exist and the summary is disabled', () => {
+    render(
+      <RescueCasesSection
+        cases={[mockCase]}
+        onCaseClick={vi.fn()}
+        isLoading
+        showStatusSummary={false}
+      />,
+    );
+
+    expect(screen.getByTestId('rescue-cases-skeleton')).toBeInTheDocument();
+    expect(screen.queryByText('Test Cat')).toBeNull();
+    expect(screen.queryByText((text) => text.startsWith('rescueCases.status_summary'))).toBeNull();
+  });
+
   it('hides the status summary while loading', () => {
     render(<RescueCasesSection cases={[]} onCaseClick={vi.fn()} isLoading />);
 
@@ -171,6 +186,33 @@ describe('RescueCasesSection', () => {
     expect(screen.queryByText('0 km')).toBeNull();
   });
 
+  it('renders a placeholder image while retaining a positive distance', () => {
+    render(
+      <RescueCasesSection
+        cases={[{ ...mockCase, image: '' }]}
+        onCaseClick={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole('img', { name: 'Test Cat' })).toBeNull();
+    expect(screen.getByText('1.2 km')).toBeInTheDocument();
+  });
+
+  it('renders the image while omitting a zero distance', () => {
+    render(
+      <RescueCasesSection
+        cases={[{ ...mockCase, distance: 0 }]}
+        onCaseClick={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('img', { name: 'Test Cat' })).toHaveAttribute(
+      'src',
+      '/test.jpg',
+    );
+    expect(screen.queryByText('0 km')).toBeNull();
+  });
+
   it('exposes each case as a native button that reports its id', async () => {
     const onCaseClick = vi.fn();
     render(<RescueCasesSection cases={[mockCase]} onCaseClick={onCaseClick} />);
@@ -192,6 +234,14 @@ describe('RescueCasesSectionSkeleton', () => {
     expect(
       container.querySelectorAll('[data-testid="rescue-cases-skeleton"] > div'),
     ).toHaveLength(0);
+  });
+
+  it('uses the default skeleton card count when no count is provided', () => {
+    const { container } = render(<RescueCasesSectionSkeleton />);
+
+    expect(
+      container.querySelectorAll('[data-testid="rescue-cases-skeleton"] > div'),
+    ).toHaveLength(4);
   });
 
   it('renders the requested number of skeleton cards', () => {
