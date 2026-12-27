@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { showGuidePdfPreview } from '../index';
+import * as guideWidget from '../index';
 
-describe('showGuidePdfPreview', () => {
+describe('guide widget public API', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('exposes the supported API and model functions from its public entry point', () => {
+    expect(guideWidget.useDownloadGuidePdf).toBeTypeOf('function');
+    expect(guideWidget.showGuidePdfPreview).toBeTypeOf('function');
+    expect(guideWidget.useGuidePdfPreview).toBeTypeOf('function');
   });
 
   it('opens the generated PDF in a new tab and revokes its URL when the tab closes', () => {
@@ -27,7 +33,7 @@ describe('showGuidePdfPreview', () => {
       previewWindow as unknown as Window,
     );
 
-    expect(showGuidePdfPreview(pdf)).toBe(true);
+    expect(guideWidget.showGuidePdfPreview(pdf)).toBe(true);
     expect(URL.createObjectURL).toHaveBeenCalledExactlyOnceWith(pdf);
     expect(open).toHaveBeenCalledExactlyOnceWith(pdfUrl, '_blank');
     expect(previewWindow.opener).toBeNull();
@@ -54,7 +60,7 @@ describe('showGuidePdfPreview', () => {
     });
     vi.spyOn(window, 'open').mockReturnValue(null);
 
-    expect(showGuidePdfPreview(pdf)).toBe(false);
+    expect(guideWidget.showGuidePdfPreview(pdf)).toBe(false);
     expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith(pdfUrl);
   });
 });
