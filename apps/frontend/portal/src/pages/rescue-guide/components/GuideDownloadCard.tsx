@@ -46,7 +46,10 @@ export const GuideDownloadCard = ({
         >
           <span className="flex items-center justify-center gap-2">
             {isViewing ? (
-              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+              <LoaderCircle
+                className="size-4 animate-spin"
+                aria-hidden="true"
+              />
             ) : (
               <Eye className="size-4" aria-hidden="true" />
             )}
