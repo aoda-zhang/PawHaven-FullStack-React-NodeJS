@@ -52,7 +52,38 @@ consumes the packages below it and imports no other app.
   store setup, the router, the shell — and no package below it does.
 - `portal` and `admin` are the only apps, and neither imports the other.
 
-## 3. Related
+## 3. Portal source layout
+
+The Portal has no outer `modules/` directory. Its source is organised by ownership:
+
+```text
+src/
+├── app/                         # application composition and runtime
+├── pages/
+│   └── <page-slice>/             # page-owned route, container, API, views and tests
+├── shared/
+│   ├── widgets/
+│   │   └── <widget>/             # reusable Portal business capabilities
+│   │       ├── api/
+│   │       ├── model/
+│   │       └── index.ts          # public widget API
+│   ├── components/               # Portal-wide presentation
+│   ├── hooks/
+│   ├── utils/
+│   └── constants/
+└── config/
+```
+
+- A capability owned by one page stays inside `pages/<page-slice>/`.
+- A Portal business capability consumed by multiple pages belongs in
+  `shared/widgets/<widget>/`. Keep its internal `api/`, `model/` and view structure together;
+  expose only its intended public API from `index.ts`.
+- Shared widgets may depend on Portal shared utilities and workspace packages, but never on
+  `app/` or `pages/`. Pages may consume widgets through their public entry point.
+- `src/modules/` is forbidden. Do not recreate a second feature/module layer outside
+  `pages/` and `shared/widgets/`.
+
+## 4. Related
 
 - [Frontend Development Patterns](frontend-development-patterns.md) — what a change must look like.
 - [Backend Architecture](backend-architecture.md) — the other half of the contract.
