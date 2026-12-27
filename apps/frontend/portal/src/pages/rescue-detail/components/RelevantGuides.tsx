@@ -1,6 +1,7 @@
 import type { GuideSlug } from '@pawhaven/shared/types';
 import { Button } from '@pawhaven/ui';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, LoaderCircle } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface Guide {
@@ -37,6 +38,17 @@ const GUIDES: Guide[] = [
 
 export const RelevantGuides = ({ onViewGuide }: RelevantGuidesProps) => {
   const { t } = useTranslation();
+  const [viewingSlugs, setViewingSlugs] = useState<GuideSlug[]>([]);
+
+  const handleViewGuide = async (slug: GuideSlug) => {
+    setViewingSlugs((current) => [...current, slug]);
+
+    try {
+      await onViewGuide(slug);
+    } finally {
+      setViewingSlugs((current) => current.filter((currentSlug) => currentSlug !== slug));
+    }
+  };
 
   return (
     <section className="border-border rounded-card-large border p-5 shadow-sm sm:p-6">
@@ -46,27 +58,36 @@ export const RelevantGuides = ({ onViewGuide }: RelevantGuidesProps) => {
       </h2>
 
       <div className="space-y-3">
-        {GUIDES.map((guide) => (
-          <Button
-            key={guide.titleKey}
-            type="button"
-            variant="outline"
-            onClick={() => onViewGuide(guide.slug)}
-            className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
-          >
-            <span className="text-lg" aria-hidden="true">
-              {guide.icon}
-            </span>
-            <div>
-              <p className="text-foreground text-sm font-medium">
-                {t(guide.titleKey)}
-              </p>
-              <p className="text-text-secondary text-xs">
-                {t(guide.readTimeKey)}
-              </p>
-            </div>
-          </Button>
-        ))}
+        {GUIDES.map((guide) => {
+          const isViewing = viewingSlugs.includes(guide.slug);
+
+          return (
+            <Button
+              key={guide.titleKey}
+              type="button"
+              variant="outline"
+              disabled={isViewing}
+              onClick={() => void handleViewGuide(guide.slug)}
+              className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
+            >
+              {isViewing ? (
+                <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+              ) : (
+                <span className="text-lg" aria-hidden="true">
+                  {guide.icon}
+                </span>
+              )}
+              <div>
+                <p className="text-foreground text-sm font-medium">
+                  {t(guide.titleKey)}
+                </p>
+                <p className="text-text-secondary text-xs">
+                  {t(guide.readTimeKey)}
+                </p>
+              </div>
+            </Button>
+          );
+        })}
       </div>
     </section>
   );
