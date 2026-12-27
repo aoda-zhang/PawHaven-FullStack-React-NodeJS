@@ -1,3 +1,4 @@
+import { RescueCasesSection } from '@pawhaven/frontend-core';
 import { AnimalStatusSchema } from '@pawhaven/shared/types';
 import { Button } from '@pawhaven/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
@@ -6,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { rescueCasesQueryOptions } from './api/rescueCases.queries';
-import { RescueCasesSection } from '@pawhaven/frontend-core';
 import type { FilterStatus } from './types';
 
 import { routePaths } from '@/app/router/routePaths';
