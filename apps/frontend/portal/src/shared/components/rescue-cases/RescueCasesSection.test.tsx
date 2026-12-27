@@ -67,7 +67,7 @@ describe('RescueCasesSection', () => {
   it('hides the status summary while loading', () => {
     render(<RescueCasesSection cases={[]} onCaseClick={vi.fn()} isLoading />);
 
-    expect(screen.queryByText(/rescueCases\\.status_summary/)).toBeNull();
+    expect(screen.queryByText((text) => text.startsWith('rescueCases.status_summary'))).toBeNull();
   });
 
   it('hides the status summary when explicitly disabled', () => {
@@ -79,13 +79,13 @@ describe('RescueCasesSection', () => {
       />,
     );
 
-    expect(screen.queryByText(/rescueCases\\.status_summary/)).toBeNull();
+    expect(screen.queryByText((text) => text.startsWith('rescueCases.status_summary'))).toBeNull();
   });
 
   it('shows the status summary once loading finishes', () => {
     render(<RescueCasesSection cases={[mockCase]} onCaseClick={vi.fn()} />);
 
-    expect(screen.getByText(/rescueCases\\.status_summary/)).toBeDefined();
+    expect(screen.getByText((text) => text.startsWith('rescueCases.status_summary'))).toBeDefined();
   });
 
   it('renders the status summary through the count translations', () => {
