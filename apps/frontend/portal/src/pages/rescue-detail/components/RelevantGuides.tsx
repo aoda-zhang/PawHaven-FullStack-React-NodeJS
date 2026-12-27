@@ -3,7 +3,7 @@ import { Button } from '@pawhaven/ui';
 import { BookOpen, LoaderCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { useGuidePdfPreview } from '@/modules/guide';
+import { useGuidePdfPreview } from '@/shared/widgets/guide';
 
 interface Guide {
   icon: string;
