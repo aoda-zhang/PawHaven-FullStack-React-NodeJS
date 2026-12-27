@@ -1,34 +1,20 @@
 import { Button, FileDownloadButton, showToast } from '@pawhaven/ui';
 import { Download, Eye, LoaderCircle } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { RescueGuideDownloadItem } from '../types';
 
+import { useDownloadGuidePdf, useGuidePdfPreview } from '@/modules/guide';
+
 interface GuideDownloadCardProps {
   item: RescueGuideDownloadItem;
-  onView: () => Promise<void>;
-  fileFetchRequest: () => Promise<Blob>;
 }
 
-export const GuideDownloadCard = ({
-  item,
-  onView,
-  fileFetchRequest,
-}: GuideDownloadCardProps) => {
+export const GuideDownloadCard = ({ item }: GuideDownloadCardProps) => {
   const { t } = useTranslation();
-  const [isViewing, setIsViewing] = useState(false);
   const GuideIcon = item.icon;
-
-  const handleView = async () => {
-    setIsViewing(true);
-
-    try {
-      await onView();
-    } finally {
-      setIsViewing(false);
-    }
-  };
+  const { isPending, viewGuide } = useGuidePdfPreview(item.slug);
+  const downloadGuidePdf = useDownloadGuidePdf();
 
   return (
     <article className="bg-card border-border shadow-card hover:shadow-modal rounded-card-large flex h-full flex-col gap-4 border p-5 transition-shadow">
@@ -50,12 +36,12 @@ export const GuideDownloadCard = ({
         <Button
           type="button"
           variant="outline"
-          onClick={handleView}
-          disabled={isViewing}
+          onClick={viewGuide}
+          disabled={isPending}
           className="min-w-0 flex-1"
         >
           <span className="flex items-center justify-center gap-2">
-            {isViewing ? (
+            {isPending ? (
               <LoaderCircle
                 className="size-4 animate-spin"
                 aria-hidden="true"
@@ -69,7 +55,7 @@ export const GuideDownloadCard = ({
 
         <div className="min-w-0 flex-1 [&>button]:w-full">
           <FileDownloadButton
-            fileFetchRequest={fileFetchRequest}
+            fileFetchRequest={() => downloadGuidePdf.mutateAsync(item.slug)}
             fileName={item.fileName}
             onError={() => {
               showToast({
