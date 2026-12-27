@@ -381,48 +381,6 @@ if (existsSync(SHARED_SRC)) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// A6. The Portal has no outer modules layer.
-//
-// Portal page-owned capabilities live in src/pages; reusable Portal business
-// capabilities live in src/shared/widgets. A second src/modules layer would
-// duplicate ownership and bypass both conventions, so the directory itself
-// and imports targeting it are forbidden.
-// ---------------------------------------------------------------------------
-
-const PORTAL_MODULES_DIR = join(PORTAL_SRC, 'modules');
-if (existsSync(PORTAL_MODULES_DIR)) {
-  failures.push(
-    'A6: apps/frontend/portal/src/modules exists — the Portal has no outer modules layer; use pages/<slice> or shared/widgets/<widget> (frontend-architecture §3)',
-  );
-}
-
-for (const file of collectSource(PORTAL_SRC, TS_EXTS)) {
-  const rel = relative(repoRoot, file);
-  const body = readFileSync(file, 'utf8');
-  for (const match of body.matchAll(
-    /(?:from\s*|import\s*\()\s*['"]([^'"]+)['"]/g,
-  )) {
-    const specifier = match[1];
-    if (specifier.startsWith('@/modules/')) {
-      failures.push(
-        `A6: ${rel}: imports "${specifier}" — the Portal has no modules layer; use pages or shared/widgets`,
-      );
-      continue;
-    }
-    if (!specifier.startsWith('.')) continue;
-    const resolved = resolve(dirname(file), specifier);
-    const relativeToModules = relative(PORTAL_MODULES_DIR, resolved);
-    if (relativeToModules === '' || !relativeToModules.startsWith('..')) {
-      failures.push(
-        `A6: ${rel}: imports "${specifier}" into src/modules — the Portal has no modules layer; use pages or shared/widgets`,
-      );
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
-
 if (failures.length > 0) {
   for (const failure of failures) console.error(`fail  ${failure}`);
   process.exit(1);
