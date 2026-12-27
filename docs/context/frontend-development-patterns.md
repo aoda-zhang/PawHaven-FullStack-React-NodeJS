@@ -179,10 +179,9 @@ direction ([Frontend Architecture](frontend-architecture.md) §2).
 
 ## 5. Boundaries while coding
 
-- No page slice imports another page slice. When one seems necessary, it is either a shared component
-  (§2.4) or a missing package export — decide which before writing the import.
-- Every deviation is an explicit entry in the `A2` allowlist of `scripts/check-architecture.mjs` and a
-  note in the affected slice's document. An unlisted deviation fails the gate.
+- No page slice imports another page slice, including type-only imports. When two slices need the same
+  capability, promote its single implementation to the correct shared owner before importing it.
+- There are no A2 exceptions or allowlists. Every cross-slice import fails `pnpm architecture-check`.
 - No package imports from `apps/`. No app imports from another app.
 
 ## 6. Hand off
