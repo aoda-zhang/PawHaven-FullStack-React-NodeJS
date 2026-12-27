@@ -12,6 +12,9 @@ vi.mock('@pawhaven/ui', async () => {
     Button: ({ children, ...props }: React.ComponentProps<'button'>) => (
       <button {...props}>{children}</button>
     ),
+    Loading: ({ className }: { className?: string }) => (
+      <span data-testid="detail-card-loading" data-class-name={className} />
+    ),
   };
 });
 
@@ -48,7 +51,7 @@ describe('RelevantGuides', () => {
     expect(useGuidePdfPreview).toHaveBeenNthCalledWith(2, 'kittenCare');
   });
 
-  it('disables the guide button and shows its pending indicator while loading', () => {
+  it('disables the guide button and shows the UI package loading component while loading', () => {
     vi.mocked(useGuidePdfPreview).mockImplementation((slug) => ({
       isPending: slug === 'firstAid',
       viewGuide,
@@ -59,7 +62,11 @@ describe('RelevantGuides', () => {
 
     const buttons = screen.getAllByRole('button');
     expect(buttons[2]).toBeDisabled();
-    expect(buttons[2].querySelector('.animate-spin')).not.toBeNull();
+    expect(buttons[2].querySelector('[data-testid="detail-card-loading"]')).not.toBeNull();
+    expect(screen.getByTestId('detail-card-loading')).toHaveAttribute(
+      'data-class-name',
+      expect.stringContaining('[&>div]:size-5'),
+    );
     expect(buttons[0]).toBeEnabled();
   });
 });
