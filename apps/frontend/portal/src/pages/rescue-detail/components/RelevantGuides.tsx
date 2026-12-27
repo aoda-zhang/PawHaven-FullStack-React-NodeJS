@@ -46,7 +46,9 @@ export const RelevantGuides = ({ onViewGuide }: RelevantGuidesProps) => {
     try {
       await onViewGuide(slug);
     } finally {
-      setViewingSlugs((current) => current.filter((currentSlug) => currentSlug !== slug));
+      setViewingSlugs((current) =>
+        current.filter((currentSlug) => currentSlug !== slug),
+      );
     }
   };
 
@@ -71,7 +73,10 @@ export const RelevantGuides = ({ onViewGuide }: RelevantGuidesProps) => {
               className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
             >
               {isViewing ? (
-                <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+                <LoaderCircle
+                  className="size-4 shrink-0 animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <span className="text-lg" aria-hidden="true">
                   {guide.icon}
