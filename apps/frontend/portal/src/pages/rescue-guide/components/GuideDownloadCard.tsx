@@ -14,7 +14,7 @@ export const GuideDownloadCard = ({ item }: GuideDownloadCardProps) => {
   const { t } = useTranslation();
   const GuideIcon = item.icon;
   const { isPending, viewGuide } = useGuidePdfPreview(item.slug);
-  const downloadGuidePdf = useDownloadGuidePdf();
+  const downloadGuidePdf = useDownloadGuidePdf(item.slug);
 
   return (
     <article className="bg-card border-border shadow-card hover:shadow-modal rounded-card-large flex h-full flex-col gap-4 border p-5 transition-shadow">
@@ -55,7 +55,7 @@ export const GuideDownloadCard = ({ item }: GuideDownloadCardProps) => {
 
         <div className="min-w-0 flex-1 [&>button]:w-full">
           <FileDownloadButton
-            fileFetchRequest={() => downloadGuidePdf.mutateAsync(item.slug)}
+            fileFetchRequest={() => downloadGuidePdf.mutateAsync()}
             fileName={item.fileName}
             onError={() => {
               showToast({
