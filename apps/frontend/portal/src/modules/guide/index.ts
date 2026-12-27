@@ -1,2 +1,6 @@
 export { downloadGuidePdf } from './api/guidePdf.api';
-export { openGuidePdf } from './model/guidePdf';
+export { useDownloadGuidePdf } from './api/guidePdf.mutations';
+export {
+  createGuidePdfPreviewWindow,
+  showGuidePdfPreview,
+} from './model/guidePdf';
