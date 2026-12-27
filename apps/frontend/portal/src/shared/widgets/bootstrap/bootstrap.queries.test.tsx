@@ -51,14 +51,18 @@ describe('bootstrap query workflow', () => {
   it('creates a persistent query option with and without a user scope', async () => {
     const unscopedOptions = bootstrapQueryOptions();
     const scopedOptions = bootstrapQueryOptions(scope);
+    const queryFn = scopedOptions.queryFn;
 
     expect(unscopedOptions.queryKey).toEqual(['bootstrap', 'data']);
     expect(scopedOptions.queryKey).toEqual(['bootstrap', 'data', scope]);
     expect(scopedOptions.staleTime).toBe(Infinity);
     expect(scopedOptions.meta).toEqual({ persist: true });
-    await expect(scopedOptions.queryFn({} as never)).resolves.toEqual(
-      bootstrapData,
-    );
+
+    if (!queryFn) {
+      throw new Error('Expected bootstrap query function to be defined');
+    }
+
+    await expect(queryFn({} as never)).resolves.toEqual(bootstrapData);
   });
 
   it('loads bootstrap data through the regular query hook', async () => {
