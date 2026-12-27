@@ -174,34 +174,13 @@ for (const svc of BACKEND_SERVICES) {
 }
 
 // ---------------------------------------------------------------------------
-// A2. Frontend cross-feature value imports.
+// A2. Frontend page-slice isolation.
 //
-// Source: frontend-architecture §2.3 (P2 "Features are isolated", "Feature A
-// → Feature B (any import)"). A value import whose destination sits outside the
-// importing page slice is the violation — whether written as `@/pages/X/…` or as
-// a relative specifier (`../X/…`), since both resolve to the same place.
-// `import type` is allowed — a type is a contract reference, not a runtime
-// coupling.
+// Every import from one page slice into another is forbidden, including
+// type-only imports. Shared contracts belong in packages/shared; shared
+// presentation and behavior belong in the appropriate shared package.
+// There is no A2 allowlist.
 // ---------------------------------------------------------------------------
-
-// Pre-existing cross-page value imports, pinned to importing-page | target-page.
-//
-// `home|rescue-cases` is the one remaining deviation: Home embeds rescue-cases'
-// `RescueCasesSection` through a relative import — the exact form the
-// alias-only check used to miss. The section is a widget shared by two pages, so
-// the real fix is to lift it (with `CaseCard`/`StatusBadge` and the
-// `getStatusColorByPrefix` util it pulls in) into the shared layer
-// (packages/frontend-core). Pinned until then, so the deviation is visible
-// rather than silently unchecked.
-//
-// (`rescue-detail|animal-follow` lived here until the `animal-follow` slice was
-// folded into `rescue-detail`; `report-animal|auth`, `report-animal|home` and
-// `report-animal|rescue-cases` lived here until report-animal was moved onto the
-// app-level `@/app/init/currentUser` and `@/shared/constants/sharedQueryKeys`
-// registries.)
-const A2_ALLOWLIST = new Set([
-  'apps/frontend/portal/src/pages/home|rescue-cases',
-]);
 
 const FEATURES_DIR = join(repoRoot, 'apps/frontend/portal/src/pages');
 
