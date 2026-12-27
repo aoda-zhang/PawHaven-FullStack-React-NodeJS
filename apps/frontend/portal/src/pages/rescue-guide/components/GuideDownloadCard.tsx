@@ -14,13 +14,15 @@ export const GuideDownloadCard = ({ item }: GuideDownloadCardProps) => {
   const { t } = useTranslation();
   const GuideIcon = item.icon;
 
-  const handleView = () => {
-    void openGuidePdf(item.slug).catch(() => {
+  const handleView = async () => {
+    try {
+      await openGuidePdf(item.slug);
+    } catch {
       showToast({
         type: 'error',
         message: t('rescueGuide.download_failed'),
       });
-    });
+    }
   };
 
   return (
