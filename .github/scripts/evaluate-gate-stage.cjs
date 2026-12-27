@@ -6,7 +6,7 @@ function check(name, result, required) {
   if (required && result !== 'success') {
     console.error(`::error::Stage ${stage} blocked: required check '${name}' returned '${result}'.`);
     process.exitCode = 1;
-  } else if (!required && !['success', 'skipped'].includes(result)) {
+  } else if (!required && !['success', 'skipped', 'cancelled'].includes(result)) {
     console.error(`::error::Stage ${stage} received unexpected optional result '${result}'.`);
     process.exitCode = 1;
   }

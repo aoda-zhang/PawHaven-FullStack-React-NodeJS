@@ -1,191 +1,184 @@
 const SUMMARY_MARKER = '<!-- quality-gate-summary -->';
-const MAX_ANNOTATIONS = 20;
-
-const CHECK_DEFINITIONS = [
-  { name: 'Change classification', env: 'CHANGES' },
-  { name: 'Preflight gate', env: 'GATE_PREFLIGHT' },
-  { name: 'Core quality gate', env: 'GATE_CORE' },
-  { name: 'Build and test gate', env: 'GATE_BUILD' },
-  { name: 'PR title', env: 'TITLE' },
-  { name: 'Workflow lint', env: 'WORKFLOW_LINT' },
-  { name: 'Static analysis', env: 'STATIC' },
-  { name: 'Unit tests', env: 'UNIT' },
-  { name: 'Workspace build', env: 'BUILD' },
-  { name: 'Accessibility', env: 'A11Y' },
-  { name: 'React Doctor', env: 'REACT_DOCTOR' },
-  { name: 'UI package contract', env: 'UI_PACKAGE' },
-  { name: 'Component catalogue', env: 'CATALOGUE' },
-  { name: 'Dependency review', env: 'SECURITY' },
-  { name: 'Dependency CVEs (OSV)', env: 'OSV', advisory: true },
+const CHECKS = [
+  ['Change classification', 'CHANGES'],
+  ['Preflight Gate', 'GATE_PREFLIGHT'],
+  ['Core Quality Gate', 'GATE_CORE'],
+  ['Build and Test Gate', 'GATE_BUILD'],
+  ['PR title', 'TITLE'],
+  ['Workflow Lint', 'WORKFLOW_LINT'],
+  ['Static Analysis', 'STATIC'],
+  ['Unit Tests', 'UNIT'],
+  ['Workspace Build', 'BUILD'],
+  ['Accessibility', 'A11Y'],
+  ['React Doctor', 'REACT_DOCTOR'],
+  ['UI Package Contract', 'UI_PACKAGE'],
+  ['Component Catalogue', 'CATALOGUE'],
+  ['Dependency Review', 'SECURITY'],
+  ['Dependency CVEs (OSV)', 'OSV', true],
 ];
 
-function isCheckRequired(env, environment) {
-  if (environment.PROMOTION_PR === 'true') {
-    return false;
-  }
+function isRequired(env, e) {
+  if (e.PROMOTION_PR === 'true') return false;
   switch (env) {
-    case 'TITLE':
-      return environment.GITHUB_EVENT_NAME === 'pull_request';
-    case 'WORKFLOW_LINT':
-      return environment.CI === 'true' || environment.DEPS === 'true';
+    case 'TITLE': return e.GITHUB_EVENT_NAME === 'pull_request';
+    case 'WORKFLOW_LINT': return e.CI === 'true' || e.DEPS === 'true';
     case 'UNIT':
-    case 'BUILD':
-      return environment.CODE === 'true' || environment.DEPS === 'true';
+    case 'BUILD': return e.CODE === 'true' || e.DEPS === 'true';
     case 'A11Y':
-    case 'UI_PACKAGE':
-      return environment.FRONTEND === 'true';
-    case 'REACT_DOCTOR':
-      return environment.REACT === 'true' || environment.DEPS === 'true';
-    case 'CATALOGUE':
-      return environment.UI === 'true';
-    case 'OSV':
-      return false;
-    default:
-      return true;
+    case 'UI_PACKAGE': return e.FRONTEND === 'true';
+    case 'REACT_DOCTOR': return e.REACT === 'true' || e.DEPS === 'true';
+    case 'CATALOGUE': return e.UI === 'true';
+    case 'OSV': return false;
+    default: return true;
   }
 }
 
-function readCheckResults(environment = process.env) {
-  return CHECK_DEFINITIONS.map(({ name, env, advisory = false }) => ({
-    name,
-    result: environment[env] || 'unknown',
-    blocking: !advisory,
-    required: isCheckRequired(env, environment),
+function readChecks(e = process.env) {
+  return CHECKS.map(([name, env, advisory = false]) => ({
+    name, env, result: e[env] || 'unknown',
+    required: isRequired(env, e), blocking: !advisory,
   }));
 }
 
-function formatCheckStatus(result, blocking, required) {
-  if (result === 'success') return '✅ success';
-  if (result === 'failure') return blocking ? '❌ failure' : '⚠️ failure (advisory)';
-  if (result === 'cancelled') return blocking ? '🚫 cancelled' : '🚫 cancelled (advisory)';
-  if (result === 'skipped') return required ? '❌ skipped (required)' : '⏭️ skipped (not applicable)';
-  return `⚠️ ${result || 'unknown'}`;
+function statusLabel(result, required, blocking) {
+  if (result === 'success') return '✅ Passed';
+  if (result === 'failure') return blocking ? '❌ Failed' : '⚠️ Failed (advisory)';
+  if (result === 'cancelled') return '🚫 Cancelled';
+  if (result === 'skipped') return required ? '❌ Skipped (required)' : '➖ Not applicable';
+  if (result === 'unknown') return '⚠️ No result reported';
+  return '⏳ ' + result;
 }
 
-function renderCheckTable(checks) {
-  return [
-    '| Check | Result |',
-    '| --- | --- |',
-    ...checks.map(({ name, result, blocking, required }) =>
-      `| ${name} | ${formatCheckStatus(result, blocking, required)} |`,
-    ),
-  ];
+function rootCauses(checks) {
+  return checks.filter(c => c.blocking && c.required && c.result !== 'success')
+    .map(c => ({ name: c.name, result: c.result }));
 }
 
-function findBlockingFailures(checks) {
-  return checks
-    .filter(({ result, blocking, required }) => blocking && result !== 'success' && !(result === 'skipped' && !required))
-    .map(({ name }) => name);
+function dependencyBlocks(e) {
+  const blocks = [];
+  const include = (env, required = true) =>
+    required && e[env] && !['success', 'skipped'].includes(e[env]);
+  if (e.GATE_PREFLIGHT !== 'success') {
+    const causes = [
+      ['Change classification', 'CHANGES', true],
+      ['PR title', 'TITLE', e.GITHUB_EVENT_NAME === 'pull_request'],
+      ['Workflow Lint', 'WORKFLOW_LINT', e.CI === 'true' || e.DEPS === 'true'],
+      ['Dependency Review', 'SECURITY', e.GITHUB_EVENT_NAME === 'pull_request'],
+    ].filter(([, env, required]) => include(env, required))
+      .map(([name, env]) => name + ': ' + e[env]);
+    if (causes.length) blocks.push({ gate: 'Preflight Gate', causes });
+  }
+  if (e.GATE_CORE !== 'success' && include('STATIC'))
+    blocks.push({ gate: 'Core Quality Gate', causes: ['Static Analysis: ' + e.STATIC] });
+  if (e.GATE_BUILD !== 'success') {
+    const causes = [];
+    if (include('GATE_CORE')) causes.push('Core Quality Gate: ' + e.GATE_CORE);
+    if (include('UNIT', isRequired('UNIT', e))) causes.push('Unit Tests: ' + e.UNIT);
+    if (include('BUILD', isRequired('BUILD', e))) causes.push('Workspace Build: ' + e.BUILD);
+    if (causes.length) blocks.push({ gate: 'Build and Test Gate', causes });
+  }
+  return blocks;
 }
 
-async function fetchFailureAnnotations(github, { owner, repo, ref }) {
-  const failedRuns = await github.paginate(github.rest.checks.listForRef, {
-    owner,
-    repo,
-    ref,
+function renderJobDiagnostics(jobs) {
+  const failed = jobs.filter(j => j.conclusion === 'failure');
+  const cancelled = jobs.filter(j => j.conclusion === 'cancelled');
+  const lines = [];
+  if (failed.length) {
+    lines.push('### Failed jobs');
+    for (const job of failed) {
+      const steps = (job.steps || []).filter(s => s.conclusion === 'failure').map(s => s.name);
+      lines.push('- **' + job.name + '** — failed' +
+        (steps.length ? '; failed step: ' + steps.join(', ') : '') +
+        '. [Open job log](' + job.html_url + ')');
+    }
+  }
+  if (cancelled.length) {
+    if (lines.length) lines.push('');
+    lines.push('### Cancelled jobs');
+    for (const job of cancelled)
+      lines.push('- **' + job.name + '** — cancelled. [Open job](' + job.html_url + ')');
+  }
+  return lines.length ? lines : ['No failed or cancelled jobs in this workflow run.'];
+}
+
+async function currentRunJobs(github, context) {
+  const response = await github.rest.actions.listJobsForWorkflowRun({
+    owner: context.repo.owner,
+    repo: context.repo.repo,
+    run_id: context.runId,
     filter: 'latest',
     per_page: 100,
   });
-
-  const annotations = [];
-  for (const run of failedRuns.filter(({ conclusion }) => conclusion === 'failure')) {
-    const runAnnotations = await github.paginate(github.rest.checks.listAnnotations, {
-      owner,
-      repo,
-      check_run_id: run.id,
-      per_page: 100,
-    });
-
-    for (const annotation of runAnnotations) {
-      if (!annotation.path) continue;
-      annotations.push({
-        path: annotation.path,
-        line: annotation.start_line || annotation.end_line || 1,
-        message: annotation.message,
-        checkName: run.name,
-      });
-    }
-  }
-  return annotations;
+  return response.data.jobs || [];
 }
 
-function renderFailureDetails(annotations) {
-  const lines = annotations.slice(0, MAX_ANNOTATIONS).map(
-    ({ path, line, message, checkName }) =>
-      `- \`${path}:${line}\` — ${message} (${checkName})`,
-  );
-  if (annotations.length > MAX_ANNOTATIONS) {
-    lines.push(`_…and ${annotations.length - MAX_ANNOTATIONS} more_`);
-  }
-  return lines.length ? lines : ['_No file annotations; open the failing check log._'];
-}
-
-async function getFailureDetails(github, context) {
-  const { owner, repo } = context.repo;
-  const ref = context.payload.pull_request?.head.sha ?? context.sha;
+async function buildSummary(github, context, e = process.env) {
+  const checks = readChecks(e);
+  let jobs = [];
+  let jobsError;
   try {
-    const annotations = await fetchFailureAnnotations(github, { owner, repo, ref });
-    return renderFailureDetails(annotations);
+    jobs = await currentRunJobs(github, context);
   } catch (error) {
-    console.log(`Unable to read check annotations: ${error.message}`);
-    return ['_Unable to load file annotations; open the failing check log._'];
+    jobsError = error.message;
   }
-}
-
-function renderGateConclusion(checks, environment = process.env) {
-  if (environment.PROMOTION_PR === 'true') {
-    return '**Gate Check: ✅ passed — develop-to-main promotion reuses source-PR validation.**';
-  }
-  const failures = findBlockingFailures(checks);
-  return failures.length
-    ? `**Gate Check: ❌ blocked — ${failures.join(', ')} did not pass.**`
-    : '**Gate Check: ✅ passed — all applicable required checks succeeded.**';
-}
-
-async function buildSummaryBody(github, context, environment = process.env) {
-  const checks = readCheckResults(environment);
-  const failureDetails = await getFailureDetails(github, context);
+  const blockedStages = dependencyBlocks(e);
+  const failureList = rootCauses(checks);
   return [
     SUMMARY_MARKER,
-    '## Gate Check',
+    '# Gate Check',
     '',
-    ...renderCheckTable(checks),
+    'Run: [#' + context.runNumber + '](' + context.serverUrl + '/' +
+      context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId +
+      ') · Attempt: ' + context.runAttempt + ' · Commit: ' + context.sha.slice(0, 7),
     '',
-    '### Failure details',
+    '| Gate / check | Status |',
+    '| --- | --- |',
+    ...checks.map(c => '| ' + c.name + ' | ' + statusLabel(c.result, c.required, c.blocking) + ' |'),
     '',
-    ...failureDetails,
+    '## Diagnostics',
     '',
-    renderGateConclusion(checks, environment),
+    ...(blockedStages.length ? [
+      '### Gate dependencies',
+      ...blockedStages.map(s => '- **' + s.gate + '** was blocked by: ' + s.causes.join('; ') + '.'),
+      '',
+    ] : []),
+    ...renderJobDiagnostics(jobs),
+    ...(jobsError ? ['', '_Could not load current-run job details: ' + jobsError + '_'] : []),
+    '',
+    e.PROMOTION_PR === 'true'
+      ? '**Gate Check: ✅ Passed.** This develop-to-main promotion reuses source-PR validation.'
+      : failureList.length
+        ? '**Gate Check: ❌ Blocked.** Required checks not passed: ' +
+          failureList.map(f => f.name + ' (' + f.result + ')').join(', ') + '.'
+        : '**Gate Check: ✅ Passed.** All applicable required checks succeeded.',
   ].join('\n');
 }
 
-async function findExistingSummaryComment(github, { owner, repo, issue_number }) {
-  const comments = await github.paginate(github.rest.issues.listComments, {
-    owner,
-    repo,
-    issue_number,
-    per_page: 100,
-  });
-  return comments.find(({ body }) => body?.includes(SUMMARY_MARKER));
-}
-
-async function publishSummaryComment(github, context, body) {
+async function publishOptionalComment(github, context, body, core) {
+  if (context.eventName !== 'pull_request') return;
   const { owner, repo } = context.repo;
-  const { number: issue_number } = context.issue;
-  const existingComment = await findExistingSummaryComment(github, { owner, repo, issue_number });
-  if (existingComment) {
-    await github.rest.issues.updateComment({
-      owner,
-      repo,
-      comment_id: existingComment.id,
-      body,
-    });
-    return;
+  const issue_number = context.issue.number;
+  try {
+    const comments = await github.paginate(github.rest.issues.listComments,
+      { owner, repo, issue_number, per_page: 100 });
+    const existing = comments.find(c => c.body && c.body.includes(SUMMARY_MARKER));
+    if (existing) {
+      await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+    } else {
+      await github.rest.issues.createComment({ owner, repo, issue_number, body });
+    }
+  } catch (error) {
+    core.warning('Optional PR comment unavailable (common for fork PRs): ' + error.message);
   }
-  await github.rest.issues.createComment({ owner, repo, issue_number, body });
 }
 
-module.exports = async function publishGateSummary({ github, context }) {
-  const body = await buildSummaryBody(github, context);
-  await publishSummaryComment(github, context, body);
+module.exports = async function publishGateSummary({ github, context, core }) {
+  const body = await buildSummary(github, context);
+  await core.summary.addRaw(body).write();
+  await publishOptionalComment(github, context, body, core);
 };
+module.exports.readChecks = readChecks;
+module.exports.rootCauses = rootCauses;
+module.exports.dependencyBlocks = dependencyBlocks;
+module.exports.renderJobDiagnostics = renderJobDiagnostics;
