@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import type { RescueDetail } from '@pawhaven/shared/types';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -47,8 +48,17 @@ const buildAnimal = (reporterName: string | null): RescueDetail => ({
   reportedAt: '2026-09-16T10:00:00.000Z',
 });
 
-const renderContent = (reporterName: string | null) =>
-  render(<RescueDetailContent animal={buildAnimal(reporterName)} />);
+const renderContent = (reporterName: string | null) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <RescueDetailContent animal={buildAnimal(reporterName)} />
+    </QueryClientProvider>,
+  );
+};
 
 describe('RescueDetailContent', () => {
   it('does not render the removed volunteer or share cards', () => {
