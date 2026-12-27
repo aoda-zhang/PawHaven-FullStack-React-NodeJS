@@ -1,20 +1,12 @@
-export const createGuidePdfPreviewWindow = (): Window | null =>
-  window.open('about:blank', '_blank');
-
-export const showGuidePdfPreview = (previewWindow: Window, pdf: Blob): void => {
+export const showGuidePdfPreview = (pdf: Blob): boolean => {
   const pdfUrl = URL.createObjectURL(pdf);
+  const previewWindow = window.open(pdfUrl, '_blank');
 
-  try {
-    previewWindow.location.assign(pdfUrl);
-  } catch (error) {
+  if (!previewWindow) {
     URL.revokeObjectURL(pdfUrl);
-    throw error;
+    return false;
   }
 
-  const cleanupInterval = window.setInterval(() => {
-    if (previewWindow.closed) {
-      window.clearInterval(cleanupInterval);
-      URL.revokeObjectURL(pdfUrl);
-    }
-  }, 1000);
+  previewWindow.opener = null;
+  return true;
 };
