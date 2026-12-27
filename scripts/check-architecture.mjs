@@ -6,8 +6,7 @@
 // Rule sources (cited per rule):
 // - A1: PawHaven-Frontend-Architecture.md §3.3 (Package Dependency Rules) and
 //   service-boundaries.md §1 (The four services) + §9 (Frontend axis).
-// - A2: PawHaven-Frontend-Architecture.md §2.3 (Feature Isolation Rules, P2
-//   "Features are isolated" and "Feature A → Feature B (any import)").
+// - A2: frontend-architecture.md §2 (page-slice isolation: no cross-slice imports).
 // - A3: service-boundaries.md §5 (core-service: "Cross-module imports exist
 //   in exactly one place").
 // - A4: frontend-portal.md ("There is no `apps/frontend/admin`") and
@@ -232,9 +231,8 @@ if (existsSync(FEATURES_DIR)) {
         if (!target || target === featureName) return;
         const key = `${rel.split('/pages/')[0]}/pages/${featureName}|${target}`;
         const shortKey = `apps/frontend/portal/src/pages/${featureName}|${target}`;
-        if (A2_ALLOWLIST.has(shortKey) || A2_ALLOWLIST.has(key)) return;
         failures.push(
-          `A2: ${rel}:${index + 1}: feature "${featureName}" value-imports from feature "${target}" — cross-feature imports are forbidden (frontend-architecture §2.3); \`import type\` is allowed`,
+          `A2: ${rel}:${index + 1}: feature "${featureName}" imports from feature "${target}" — all cross-feature imports, including type-only imports, are forbidden (frontend-architecture §2)`,
         );
       });
     }
