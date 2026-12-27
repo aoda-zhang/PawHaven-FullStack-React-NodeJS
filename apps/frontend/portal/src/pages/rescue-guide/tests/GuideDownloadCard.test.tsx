@@ -63,6 +63,7 @@ describe('GuideDownloadCard', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mutateAsync.mockResolvedValue(undefined);
     vi.mocked(useGuidePdfPreview).mockReturnValue({
       isPending: false,
       viewGuide,
