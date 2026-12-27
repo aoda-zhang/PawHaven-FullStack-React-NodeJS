@@ -16,16 +16,9 @@ export const RescueDetail = () => {
   const downloadGuidePdf = useDownloadGuidePdf();
 
   const handleViewGuide = async (slug: GuideSlug) => {
-    try {
-      const pdf = await downloadGuidePdf.mutateAsync(slug);
+    const pdf = await downloadGuidePdf.mutateAsync(slug);
 
-      if (!showGuidePdfPreview(pdf)) {
-        showToast({
-          type: 'error',
-          message: t('rescueGuide.download_failed'),
-        });
-      }
-    } catch {
+    if (!showGuidePdfPreview(pdf)) {
       showToast({
         type: 'error',
         message: t('rescueGuide.download_failed'),
