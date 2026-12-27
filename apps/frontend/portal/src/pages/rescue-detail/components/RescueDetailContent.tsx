@@ -10,13 +10,12 @@ import { AnimalFollow } from './AnimalFollow';
 import { RelevantGuides } from './RelevantGuides';
 import { RescueTimeline } from './RescueTimeline';
 
-import { getRescueStatusColor } from '@/shared/utils/rescue-status/getRescueStatusColor';
-import { getRescueStatusLabelKey } from '@/shared/utils/rescue-status/getRescueStatusLabelKey';
-
 import {
   ANIMAL_TYPE_LABEL_KEYS,
   resolveLabelKey,
 } from '@/shared/constants/animalLabelKeys';
+import { getRescueStatusColor } from '@/shared/utils/rescue-status/getRescueStatusColor';
+import { getRescueStatusLabelKey } from '@/shared/utils/rescue-status/getRescueStatusLabelKey';
 
 export const RescueDetailContent = ({
   animal,
