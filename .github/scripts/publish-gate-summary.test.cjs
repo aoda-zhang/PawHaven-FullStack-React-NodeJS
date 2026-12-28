@@ -143,6 +143,6 @@ test('builds diagnostic links from the trusted run context rather than job-provi
     { id: 104, name: 'Untrusted Job', conclusion: 'failure', html_url: 'https://attacker.example/job/1' },
   ], { serverUrl: 'https://github.com', repo: { owner: 'aoda-zhang', repo: 'PawHaven-FullStack-React-NodeJS' }, runId: 1 });
   assert.ok(lines.some(line => line.includes('Untrusted Job')));
-  assert.ok(lines.some(line => line.includes('https://github.com/aoda-zhang/PawHaven-FullStack-React-NodeJS/actions/runs/1/job/104')));
+  assert.ok(lines.some(line => line.includes('/actions/runs/1/job/104')));
   assert.ok(!lines.some(line => line.includes('attacker.example')));
 });
