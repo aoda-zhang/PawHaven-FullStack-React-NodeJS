@@ -19,3 +19,7 @@ runs:
     - name: Lint workflows
       shell: bash
       run: '"${RUNNER_TEMP}/actionlint" -color'
+
+    - name: Test Gate Check diagnostic reporting
+      shell: bash
+      run: node --test .github/scripts/publish-gate-summary.test.cjs

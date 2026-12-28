@@ -285,6 +285,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       checks: read
       contents: read
       issues: write
@@ -293,8 +294,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Publish PR gate summary
-        if: ${{ github.event_name == 'pull_request' }}
+      - name: Publish workflow summary and optional PR comment
         continue-on-error: true
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
@@ -323,7 +323,7 @@ jobs:
         with:
           script: |
             const publishGateSummary = require('./.github/scripts/publish-gate-summary.cjs');
-            await publishGateSummary({ github, context });
+            await publishGateSummary({ github, context, core });
 
       - name: Enforce required checks
         env:

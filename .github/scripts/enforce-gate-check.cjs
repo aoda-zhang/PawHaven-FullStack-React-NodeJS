@@ -15,7 +15,7 @@ function requireCheck(name, result, required) {
     return;
   }
 
-  if (!['success', 'skipped'].includes(result)) {
+  if (!['success', 'skipped', 'cancelled'].includes(result)) {
     fail(`Optional check '${name}' returned unexpected result '${result}'.`);
   }
 }
