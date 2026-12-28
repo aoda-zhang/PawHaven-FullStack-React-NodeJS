@@ -65,7 +65,7 @@ function rootCauses(checks) {
   const fallbackGates = [
     { name: 'Preflight Gate', explainedBy: ['Change classification', 'PR title', 'Workflow Lint', 'Dependency Review'] },
     { name: 'Core Quality Gate', explainedBy: ['Static Analysis'] },
-    { name: 'Build and Test Gate', explainedBy: ['Core Quality Gate', 'Unit Tests', 'Workspace Build'] },
+    { name: 'Build and Test Gate', explainedBy: ['Core Quality Gate', 'Static Analysis', 'Unit Tests', 'Workspace Build'] },
   ];
   for (const gate of fallbackGates) {
     const check = checks.find(c => c.name === gate.name);
