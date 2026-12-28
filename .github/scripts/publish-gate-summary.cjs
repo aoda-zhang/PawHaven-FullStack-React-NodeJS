@@ -104,7 +104,17 @@ function dependencyBlocks(e) {
   return blocks;
 }
 
-function renderJobDiagnostics(jobs) {
+function safeJobUrl(value, serverUrl = 'https://github.com') {
+  try {
+    const url = new URL(value);
+    const expectedOrigin = new URL(serverUrl).origin;
+    return url.protocol === 'https:' && url.origin === expectedOrigin ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function renderJobDiagnostics(jobs, serverUrl = 'https://github.com') {
   const failed = jobs.filter(j => ['failure', 'timed_out'].includes(j.conclusion));
   const cancelled = jobs.filter(j => j.conclusion === 'cancelled');
   const lines = [];
@@ -113,16 +123,20 @@ function renderJobDiagnostics(jobs) {
     for (const job of failed) {
       const steps = (job.steps || []).filter(s => s.conclusion === 'failure').map(s => s.name);
       const reason = job.conclusion === 'timed_out' ? 'timed out' : 'failed';
+      const jobUrl = safeJobUrl(job.html_url, serverUrl);
       lines.push('- **' + job.name + '** — ' + reason +
         (steps.length ? '; failed step: ' + steps.join(', ') : '') +
-        '. [Open job log](' + job.html_url + ')');
+        (jobUrl ? '. [Open job log](' + jobUrl + ')' : '.'));
     }
   }
   if (cancelled.length) {
     if (lines.length) lines.push('');
     lines.push('### Cancelled jobs');
-    for (const job of cancelled)
-      lines.push('- **' + job.name + '** — cancelled. [Open job](' + job.html_url + ')');
+    for (const job of cancelled) {
+      const jobUrl = safeJobUrl(job.html_url, serverUrl);
+      lines.push('- **' + job.name + '** — cancelled' +
+        (jobUrl ? '. [Open job](' + jobUrl + ')' : '.'));
+    }
   }
   return lines.length ? lines : ['No failed or cancelled jobs in this workflow run.'];
 }
@@ -177,7 +191,7 @@ async function buildSummary(github, context, e = process.env) {
       ...blockedStages.map(s => '- **' + s.gate + '** was blocked by: ' + s.causes.join('; ') + '.'),
       '',
     ] : []),
-    ...renderJobDiagnostics(jobs),
+    ...renderJobDiagnostics(jobs, context.serverUrl),
     ...(jobsError ? ['', '_Could not load current-run job details: ' + jobsError + '_'] : []),
     '',
     e.PROMOTION_PR === 'true'

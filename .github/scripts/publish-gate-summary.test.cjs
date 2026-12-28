@@ -53,9 +53,9 @@ test('reports the failed source check instead of duplicating aggregate gate fail
 
 test('shows failed and cancelled jobs as separate diagnostic categories', () => {
   const lines = renderJobDiagnostics([
-    { name: 'Static Analysis', conclusion: 'failure', html_url: 'https://example.test/job/1',
+    { name: 'Static Analysis', conclusion: 'failure', html_url: 'https://github.com/aoda-zhang/PawHaven-FullStack-React-NodeJS/actions/runs/1/job/1',
       steps: [{ name: 'Lint changed files', conclusion: 'failure' }] },
-    { name: 'Unit Tests', conclusion: 'cancelled', html_url: 'https://example.test/job/2' },
+    { name: 'Unit Tests', conclusion: 'cancelled', html_url: 'https://github.com/aoda-zhang/PawHaven-FullStack-React-NodeJS/actions/runs/1/job/2' },
   ]);
   assert.ok(lines.some(line => line.includes('Failed jobs')));
   assert.ok(lines.some(line => line.includes('Lint changed files')));
@@ -98,10 +98,10 @@ test('rejects unknown results for optional blocking checks just like enforcement
 
 test('includes timed-out jobs in failure diagnostics', () => {
   const lines = renderJobDiagnostics([{ name: 'Workspace Build', conclusion: 'timed_out',
-    html_url: 'https://example.test/job/3', steps: [{ name: 'Build packages', conclusion: 'success' }] }]);
+    html_url: 'https://github.com/aoda-zhang/PawHaven-FullStack-React-NodeJS/actions/runs/1/job/3', steps: [{ name: 'Build packages', conclusion: 'success' }] }]);
   assert.ok(lines.some(line => line.includes('Failed jobs')));
   assert.ok(lines.some(line => line.includes('Workspace Build') && line.includes('timed out')));
-  assert.ok(lines.some(line => line.includes('https://example.test/job/3')));
+  assert.ok(lines.some(line => line.includes('https://github.com/aoda-zhang/PawHaven-FullStack-React-NodeJS/actions/runs/1/job/3')));
 });
 
 test('enforcement and stage evaluation accept optional cancellation but reject required cancellation', () => {
@@ -134,4 +134,12 @@ test('enforcement and stage evaluation accept optional cancellation but reject r
     EVENT_NAME: 'pull_request', TITLE: 'cancelled', SECURITY: 'success',
   });
   assert.equal(requiredStage.status, 1);
+});
+
+test('does not render job links outside the current GitHub origin', () => {
+  const lines = renderJobDiagnostics([
+    { name: 'Untrusted Job', conclusion: 'failure', html_url: 'https://attacker.example/job/1' },
+  ], 'https://github.com');
+  assert.ok(lines.some(line => line.includes('Untrusted Job')));
+  assert.ok(!lines.some(line => line.includes('attacker.example')));
 });
