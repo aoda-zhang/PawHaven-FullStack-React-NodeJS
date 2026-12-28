@@ -78,6 +78,7 @@ test('requires Dependency Review only for pull request events', () => {
   const pushChecks = readChecks({ ...passingEnvironment, GITHUB_EVENT_NAME: 'push', SECURITY: 'skipped' });
   const pullRequestChecks = readChecks({ ...passingEnvironment, SECURITY: 'success' });
   assert.equal(pushChecks.find(c => c.env === 'SECURITY').required, false);
+  assert.equal(isBlockingFailure(pushChecks), false);
   assert.equal(pullRequestChecks.find(c => c.env === 'SECURITY').required, true);
 });
 
@@ -118,7 +119,6 @@ test('enforcement and stage evaluation accept optional cancellation but reject r
         UI: 'false', CI: 'false', EVENT_NAME: 'push', GITHUB_EVENT_NAME: 'push', ...overrides,
       },
     });
-  };
   const optionalEnforcement = run('enforce-gate-check.cjs', [], {
     TITLE: 'cancelled', SECURITY: 'cancelled', WORKFLOW_LINT: 'cancelled',
     UNIT: 'cancelled', BUILD: 'cancelled',
