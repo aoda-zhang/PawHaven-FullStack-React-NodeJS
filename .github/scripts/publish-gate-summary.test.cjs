@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { readChecks, rootCauses, dependencyBlocks, renderJobDiagnostics, runMetadata } =
+const { readChecks, rootCauses, dependencyBlocks, renderJobDiagnostics, runMetadata, isBlockingFailure } =
   require('./publish-gate-summary.cjs');
 
 const passingEnvironment = {
@@ -32,6 +32,7 @@ const passingEnvironment = {
 test('does not treat cancelled non-applicable checks as merge blockers', () => {
   const checks = readChecks(passingEnvironment);
   assert.deepEqual(rootCauses(checks), []);
+  assert.equal(isBlockingFailure(checks), false);
 });
 
 test('reports the failed source check instead of duplicating aggregate gate failures', () => {
@@ -71,4 +72,66 @@ test('uses the PR head SHA and the Actions run attempt in the summary metadata',
     attempt: '1',
     sha: 'push-sha',
   });
+});
+
+test('requires Dependency Review only for pull request events', () => {
+  const pushChecks = readChecks({ ...passingEnvironment, GITHUB_EVENT_NAME: 'push', SECURITY: 'skipped' });
+  const pullRequestChecks = readChecks({ ...passingEnvironment, SECURITY: 'success' });
+  assert.equal(pushChecks.find(c => c.env === 'SECURITY').required, false);
+  assert.equal(pullRequestChecks.find(c => c.env === 'SECURITY').required, true);
+});
+
+test('keeps aggregate gate failures in the verdict and reports unexplained failures', () => {
+  const environment = { ...passingEnvironment, GATE_BUILD: 'failure', CODE: 'false',
+    DEPS: 'false', UNIT: 'skipped', BUILD: 'skipped' };
+  const checks = readChecks(environment);
+  assert.equal(isBlockingFailure(checks), true);
+  assert.deepEqual(rootCauses(checks), [{ name: 'Build and Test Gate', result: 'failure' }]);
+});
+
+test('rejects unknown results for optional blocking checks just like enforcement', () => {
+  const checks = readChecks({ ...passingEnvironment, GITHUB_EVENT_NAME: 'push', SECURITY: 'unknown' });
+  assert.equal(isBlockingFailure(checks), true);
+  assert.deepEqual(rootCauses(checks), [{ name: 'Dependency Review', result: 'unknown' }]);
+});
+
+test('includes timed-out jobs in failure diagnostics', () => {
+  const lines = renderJobDiagnostics([{ name: 'Workspace Build', conclusion: 'timed_out',
+    html_url: 'https://example.test/job/3', steps: [{ name: 'Build packages', conclusion: 'success' }] }]);
+  assert.ok(lines.some(line => line.includes('Failed jobs')));
+  assert.ok(lines.some(line => line.includes('Workspace Build') && line.includes('timed out')));
+  assert.ok(lines.some(line => line.includes('https://example.test/job/3')));
+});
+
+test('enforcement and stage evaluation accept optional cancellation but reject required cancellation', () => {
+  const { spawnSync } = require('node:child_process');
+  const path = require('node:path');
+  const run = (script, args, overrides) => spawnSync(process.execPath,
+    [path.join(__dirname, script), ...args], {
+      encoding: 'utf8',
+      env: {
+        ...process.env, PROMOTION_PR: 'false',
+        CHANGES: 'success', GATE_PREFLIGHT: 'success', GATE_CORE: 'success', GATE_BUILD: 'success',
+        TITLE: 'success', WORKFLOW_LINT: 'success', STATIC: 'success', UNIT: 'success', BUILD: 'success',
+        A11Y: 'success', REACT_DOCTOR: 'success', UI_PACKAGE: 'success', CATALOGUE: 'success',
+        SECURITY: 'success', CODE: 'false', DEPS: 'false', FRONTEND: 'false', REACT: 'false',
+        UI: 'false', CI: 'false', EVENT_NAME: 'push', GITHUB_EVENT_NAME: 'push', ...overrides,
+      },
+    });
+  };
+  const optionalEnforcement = run('enforce-gate-check.cjs', [], {
+    TITLE: 'cancelled', SECURITY: 'cancelled', WORKFLOW_LINT: 'cancelled',
+    UNIT: 'cancelled', BUILD: 'cancelled',
+  });
+  assert.equal(optionalEnforcement.status, 0, optionalEnforcement.stderr);
+  assert.equal(run('enforce-gate-check.cjs', [], { STATIC: 'cancelled' }).status, 1);
+
+  const optionalStage = run('evaluate-gate-stage.cjs', ['preflight'], {
+    EVENT_NAME: 'push', TITLE: 'cancelled', SECURITY: 'cancelled', WORKFLOW_LINT: 'cancelled',
+  });
+  assert.equal(optionalStage.status, 0, optionalStage.stderr);
+  const requiredStage = run('evaluate-gate-stage.cjs', ['preflight'], {
+    EVENT_NAME: 'pull_request', TITLE: 'cancelled', SECURITY: 'success',
+  });
+  assert.equal(requiredStage.status, 1);
 });

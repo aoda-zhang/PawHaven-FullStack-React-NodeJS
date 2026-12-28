@@ -20,7 +20,8 @@ const CHECKS = [
 function isRequired(env, e) {
   if (e.PROMOTION_PR === 'true') return false;
   switch (env) {
-    case 'TITLE': return e.GITHUB_EVENT_NAME === 'pull_request';
+    case 'TITLE':
+    case 'SECURITY': return e.GITHUB_EVENT_NAME === 'pull_request';
     case 'WORKFLOW_LINT': return e.CI === 'true' || e.DEPS === 'true';
     case 'UNIT':
     case 'BUILD': return e.CODE === 'true' || e.DEPS === 'true';
@@ -43,22 +44,44 @@ function readChecks(e = process.env) {
 function statusLabel(result, required, blocking) {
   if (result === 'success') return '✅ Passed';
   if (result === 'failure') return blocking ? '❌ Failed' : '⚠️ Failed (advisory)';
-  if (result === 'cancelled') return '🚫 Cancelled';
+  if (result === 'cancelled') return required ? '🚫 Cancelled (required)' : '➖ Cancelled (not applicable)';
   if (result === 'skipped') return required ? '❌ Skipped (required)' : '➖ Not applicable';
   if (result === 'unknown') return '⚠️ No result reported';
   return '⏳ ' + result;
 }
 
+function isBlockingFailure(checks) {
+  return checks.some(c => c.blocking && (c.required
+    ? c.result !== 'success'
+    : !['success', 'skipped', 'cancelled'].includes(c.result)));
+}
+
 function rootCauses(checks) {
   const aggregateGates = new Set(['Preflight Gate', 'Core Quality Gate', 'Build and Test Gate']);
-  return checks.filter(c => c.blocking && c.required && !aggregateGates.has(c.name) && c.result !== 'success')
+  const causes = checks.filter(c => c.blocking && !aggregateGates.has(c.name) &&
+    (c.required ? c.result !== 'success' : !['success', 'skipped', 'cancelled'].includes(c.result)))
     .map(c => ({ name: c.name, result: c.result }));
+  const hasCause = names => causes.some(c => names.includes(c.name));
+  const fallbackGates = [
+    { name: 'Preflight Gate', explainedBy: ['Change classification', 'PR title', 'Workflow Lint', 'Dependency Review'] },
+    { name: 'Core Quality Gate', explainedBy: ['Static Analysis'] },
+    { name: 'Build and Test Gate', explainedBy: ['Core Quality Gate', 'Unit Tests', 'Workspace Build'] },
+  ];
+  for (const gate of fallbackGates) {
+    const check = checks.find(c => c.name === gate.name);
+    if (check && check.result !== 'success' && !hasCause(gate.explainedBy))
+      causes.push({ name: gate.name, result: check.result });
+  }
+  return causes;
 }
 
 function dependencyBlocks(e) {
   const blocks = [];
-  const include = (env, required = true) =>
-    required && e[env] && !['success', 'skipped'].includes(e[env]);
+  const include = (env, required = true) => {
+    const result = e[env];
+    return Boolean(result) && (required ? result !== 'success'
+      : !['success', 'skipped', 'cancelled'].includes(result));
+  };
   if (e.GATE_PREFLIGHT !== 'success') {
     const causes = [
       ['Change classification', 'CHANGES', true],
@@ -82,14 +105,15 @@ function dependencyBlocks(e) {
 }
 
 function renderJobDiagnostics(jobs) {
-  const failed = jobs.filter(j => j.conclusion === 'failure');
+  const failed = jobs.filter(j => ['failure', 'timed_out'].includes(j.conclusion));
   const cancelled = jobs.filter(j => j.conclusion === 'cancelled');
   const lines = [];
   if (failed.length) {
     lines.push('### Failed jobs');
     for (const job of failed) {
       const steps = (job.steps || []).filter(s => s.conclusion === 'failure').map(s => s.name);
-      lines.push('- **' + job.name + '** — failed' +
+      const reason = job.conclusion === 'timed_out' ? 'timed out' : 'failed';
+      lines.push('- **' + job.name + '** — ' + reason +
         (steps.length ? '; failed step: ' + steps.join(', ') : '') +
         '. [Open job log](' + job.html_url + ')');
     }
@@ -132,6 +156,7 @@ async function buildSummary(github, context, e = process.env) {
   }
   const blockedStages = dependencyBlocks(e);
   const failureList = rootCauses(checks);
+  const blocked = isBlockingFailure(checks);
   const metadata = runMetadata(context, e);
   return [
     SUMMARY_MARKER,
@@ -157,9 +182,9 @@ async function buildSummary(github, context, e = process.env) {
     '',
     e.PROMOTION_PR === 'true'
       ? '**Gate Check: ✅ Passed.** This develop-to-main promotion reuses source-PR validation.'
-      : failureList.length
-        ? '**Gate Check: ❌ Blocked.** Required checks not passed: ' +
-          failureList.map(f => f.name + ' (' + f.result + ')').join(', ') + '.'
+      : blocked
+        ? '**Gate Check: ❌ Blocked.** Checks rejected by enforcement: ' +
+          (failureList.length ? failureList.map(f => f.name + ' (' + f.result + ')').join(', ') : 'see failed gate diagnostics') + '.'
         : '**Gate Check: ✅ Passed.** All applicable required checks succeeded.',
   ].join('\n');
 }
@@ -192,3 +217,4 @@ module.exports.rootCauses = rootCauses;
 module.exports.dependencyBlocks = dependencyBlocks;
 module.exports.renderJobDiagnostics = renderJobDiagnostics;
 module.exports.runMetadata = runMetadata;
+module.exports.isBlockingFailure = isBlockingFailure;
