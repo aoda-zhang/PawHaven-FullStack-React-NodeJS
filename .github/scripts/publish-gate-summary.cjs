@@ -104,17 +104,19 @@ function dependencyBlocks(e) {
   return blocks;
 }
 
-function safeJobUrl(value, serverUrl = 'https://github.com') {
+function buildJobUrl(job, context) {
+  if (!Number.isSafeInteger(job.id) || !Number.isSafeInteger(context.runId)) return null;
   try {
-    const url = new URL(value);
-    const expectedOrigin = new URL(serverUrl).origin;
-    return url.protocol === 'https:' && url.origin === expectedOrigin ? url.href : null;
+    const base = new URL(context.serverUrl);
+    if (base.protocol !== 'https:') return null;
+    const repositoryPath = [context.repo.owner, context.repo.repo].map(encodeURIComponent).join('/');
+    return new URL('/' + repositoryPath + '/actions/runs/' + context.runId + '/job/' + job.id, base.origin).href;
   } catch {
     return null;
   }
 }
 
-function renderJobDiagnostics(jobs, serverUrl = 'https://github.com') {
+function renderJobDiagnostics(jobs, context) {
   const failed = jobs.filter(j => ['failure', 'timed_out'].includes(j.conclusion));
   const cancelled = jobs.filter(j => j.conclusion === 'cancelled');
   const lines = [];
@@ -123,19 +125,18 @@ function renderJobDiagnostics(jobs, serverUrl = 'https://github.com') {
     for (const job of failed) {
       const steps = (job.steps || []).filter(s => s.conclusion === 'failure').map(s => s.name);
       const reason = job.conclusion === 'timed_out' ? 'timed out' : 'failed';
-      const jobUrl = safeJobUrl(job.html_url, serverUrl);
+      const url = buildJobUrl(job, context);
       lines.push('- **' + job.name + '** — ' + reason +
         (steps.length ? '; failed step: ' + steps.join(', ') : '') +
-        (jobUrl ? '. [Open job log](' + jobUrl + ')' : '.'));
+        (url ? '. [Open job log](' + url + ')' : '.'));
     }
   }
   if (cancelled.length) {
     if (lines.length) lines.push('');
     lines.push('### Cancelled jobs');
     for (const job of cancelled) {
-      const jobUrl = safeJobUrl(job.html_url, serverUrl);
-      lines.push('- **' + job.name + '** — cancelled' +
-        (jobUrl ? '. [Open job](' + jobUrl + ')' : '.'));
+      const url = buildJobUrl(job, context);
+      lines.push('- **' + job.name + '** — cancelled' + (url ? '. [Open job](' + url + ')' : '.'));
     }
   }
   return lines.length ? lines : ['No failed or cancelled jobs in this workflow run.'];
@@ -191,7 +192,7 @@ async function buildSummary(github, context, e = process.env) {
       ...blockedStages.map(s => '- **' + s.gate + '** was blocked by: ' + s.causes.join('; ') + '.'),
       '',
     ] : []),
-    ...renderJobDiagnostics(jobs, context.serverUrl),
+    ...renderJobDiagnostics(jobs, context),
     ...(jobsError ? ['', '_Could not load current-run job details: ' + jobsError + '_'] : []),
     '',
     e.PROMOTION_PR === 'true'

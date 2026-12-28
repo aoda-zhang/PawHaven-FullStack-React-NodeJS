@@ -53,10 +53,10 @@ test('reports the failed source check instead of duplicating aggregate gate fail
 
 test('shows failed and cancelled jobs as separate diagnostic categories', () => {
   const lines = renderJobDiagnostics([
-    { name: 'Static Analysis', conclusion: 'failure', html_url: 'https://github.com/aoda-zhang/PawHaven-FullStack-React-NodeJS/actions/runs/1/job/1',
+    { id: 101, name: 'Static Analysis', conclusion: 'failure',
       steps: [{ name: 'Lint changed files', conclusion: 'failure' }] },
-    { name: 'Unit Tests', conclusion: 'cancelled', html_url: 'https://github.com/aoda-zhang/PawHaven-FullStack-React-NodeJS/actions/runs/1/job/2' },
-  ]);
+    { id: 102, name: 'Unit Tests', conclusion: 'cancelled' },
+  ], { serverUrl: 'https://github.com', repo: { owner: 'aoda-zhang', repo: 'PawHaven-FullStack-React-NodeJS' }, runId: 1 });
   assert.ok(lines.some(line => line.includes('Failed jobs')));
   assert.ok(lines.some(line => line.includes('Lint changed files')));
   assert.ok(lines.some(line => line.includes('Cancelled jobs')));
@@ -97,11 +97,13 @@ test('rejects unknown results for optional blocking checks just like enforcement
 });
 
 test('includes timed-out jobs in failure diagnostics', () => {
-  const lines = renderJobDiagnostics([{ name: 'Workspace Build', conclusion: 'timed_out',
-    html_url: 'https://github.com/aoda-zhang/PawHaven-FullStack-React-NodeJS/actions/runs/1/job/3', steps: [{ name: 'Build packages', conclusion: 'success' }] }]);
+  const lines = renderJobDiagnostics([{ id: 103, name: 'Workspace Build', conclusion: 'timed_out',
+    steps: [{ name: 'Build packages', conclusion: 'success' }] }], {
+    serverUrl: 'https://github.com', repo: { owner: 'aoda-zhang', repo: 'PawHaven-FullStack-React-NodeJS' }, runId: 1,
+  });
   assert.ok(lines.some(line => line.includes('Failed jobs')));
   assert.ok(lines.some(line => line.includes('Workspace Build') && line.includes('timed out')));
-  assert.ok(lines.some(line => line.includes('https://github.com/aoda-zhang/PawHaven-FullStack-React-NodeJS/actions/runs/1/job/3')));
+  assert.ok(lines.some(line => line.includes('/aoda-zhang/PawHaven-FullStack-React-NodeJS/actions/runs/1/job/103')));
 });
 
 test('enforcement and stage evaluation accept optional cancellation but reject required cancellation', () => {
@@ -136,10 +138,11 @@ test('enforcement and stage evaluation accept optional cancellation but reject r
   assert.equal(requiredStage.status, 1);
 });
 
-test('does not render job links outside the current GitHub origin', () => {
+test('builds diagnostic links from the trusted run context rather than job-provided URLs', () => {
   const lines = renderJobDiagnostics([
-    { name: 'Untrusted Job', conclusion: 'failure', html_url: 'https://attacker.example/job/1' },
-  ], 'https://github.com');
+    { id: 104, name: 'Untrusted Job', conclusion: 'failure', html_url: 'https://attacker.example/job/1' },
+  ], { serverUrl: 'https://github.com', repo: { owner: 'aoda-zhang', repo: 'PawHaven-FullStack-React-NodeJS' }, runId: 1 });
   assert.ok(lines.some(line => line.includes('Untrusted Job')));
+  assert.ok(lines.some(line => line.includes('https://github.com/aoda-zhang/PawHaven-FullStack-React-NodeJS/actions/runs/1/job/104')));
   assert.ok(!lines.some(line => line.includes('attacker.example')));
 });
