@@ -40,8 +40,16 @@ test('rejects files outside the affected project roots', () => {
   );
 });
 
-test('rejects non-source files and symlinks', () => {
-  assert.throws(() => normalizeSourcePath('packages/ui/package.json'), /unsafe or unsupported/);
+test('rejects files outside formatter scope and symlinks', () => {
+  assert.equal(normalizeSourcePath('packages/ui/src/config.json'), 'packages/ui/src/config.json');
+  assert.throws(
+    () => validateArtifactFiles(
+      [{ path: 'packages/ui/package.json', content_base64: contentBase64 }],
+      projectRoots,
+      new Map([['packages/ui/package.json', { type: 'blob', mode: '100644' }]]),
+    ),
+    /formatter scope/,
+  );
   assert.throws(
     () => validateArtifactFiles(
       [{ path: filePath, content_base64: contentBase64 }],
