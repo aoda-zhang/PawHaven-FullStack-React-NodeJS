@@ -1,0 +1,64 @@
+name: PR Auto-fix
+run-name: PR Auto-fix · ${{ github.event.pull_request.number }}
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches: [develop, main]
+
+concurrency:
+  group: pr-auto-fix-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-fix:
+    name: ESLint and Prettier Auto-fix
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && !(github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup
+
+      - name: Apply ESLint and Prettier fixes to changed files
+        id: fix
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/auto-fix-pr-formatting.cjs
+
+      - name: Push fixes
+        if: ${{ steps.fix.outputs.changed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/${PR_HEAD_REF}"
+
+      - name: Dispatch Gate Check for the updated PR head
+        if: ${{ steps.fix.outputs.changed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh workflow run pull-request.yml \
+            --repo "${GITHUB_REPOSITORY}" \
+            --ref "${PR_HEAD_REF}" \
+            -f "base_sha=${BASE_SHA}" \
+            -f "pr_number=${PR_NUMBER}"
