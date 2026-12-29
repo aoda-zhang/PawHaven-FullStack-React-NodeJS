@@ -10,10 +10,7 @@ export interface LoadingProps {
   className?: string;
 }
 
-export const Loading = ({
-  type = 'global',
-  className,
-}: LoadingProps) => (
+export const Loading = ({ type = 'global', className }: LoadingProps) => (
   <div
     className={
       type === 'global'
@@ -33,7 +30,10 @@ export const Loading = ({
         className="size-16"
       />
     ) : (
-      <LoaderCircle className="size-full animate-spin text-primary" aria-hidden="true" />
+      <LoaderCircle
+        className="text-primary size-full animate-spin"
+        aria-hidden="true"
+      />
     )}
   </div>
 );
