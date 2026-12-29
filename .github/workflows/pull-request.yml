@@ -96,6 +96,7 @@ jobs:
           set -euo pipefail
           gh auth setup-git
           git push origin "HEAD:refs/heads/${PR_HEAD_REF}"
+          # GITHUB_TOKEN pushes suppress push/PR runs; workflow_dispatch explicitly starts revalidation.
           gh workflow run pull-request.yml \
             --repo "${GITHUB_REPOSITORY}" \
             --ref "${PR_HEAD_REF}" \
