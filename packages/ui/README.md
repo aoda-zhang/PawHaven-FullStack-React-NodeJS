@@ -378,8 +378,8 @@ not enough to name two separate inputs.
 ### Loading and Skeleton
 
 - `Loading` renders a decorative visual indicator (`aria-hidden="true"`). Its
-  `type` is `local` by default (inline circular spinner) or `global` (viewport
-  overlay with the animal animation). Loading context belongs to the surrounding
+  `type` is `global` by default (viewport overlay with the animal animation) or `local`
+  (inline circular spinner using the `text-primary` theme token). Loading context belongs to the surrounding
   interface.
 - `Skeleton` has `role="status"` and `aria-label="Loading"`. Both props can
   be overridden through the spread props.
