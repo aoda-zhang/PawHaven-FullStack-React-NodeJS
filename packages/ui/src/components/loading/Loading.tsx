@@ -1,5 +1,5 @@
-import { LoaderCircle } from 'lucide-react';
 import { Lottie } from 'lottie-react';
+import { LoaderCircle } from 'lucide-react';
 
 import { cn } from '../../utils/cn';
 
@@ -20,7 +20,7 @@ export const Loading = ({
     className={
       type === 'global'
         ? cn(
-            'fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm',
+            'bg-background/80 fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm',
             className,
           )
         : cn('inline-flex size-5 items-center justify-center', className)
