@@ -65,8 +65,9 @@ project's data is placeholder.
 </div>
 ```
 
-`Loading` from `@pawhaven/ui` is the single loading UI: an existing full-screen Lottie animation
-with `role="status"` and a default `aria-label` of `Loading`. It is reached in two ways:
+`Loading` from `@pawhaven/ui` is the shared loading indicator. It renders a compact local spinner
+by default; the full-screen animal animation is opt-in through `type="global"`. The indicator is
+decorative, so loading context is communicated by the surrounding interface. It is reached in two ways:
 
 - **Data suspension.** Pages read their primary data with `useSuspenseQuery`; a pending query
   suspends and the `Suspense` fallback paints `<Loading />` in place of the page content. The
