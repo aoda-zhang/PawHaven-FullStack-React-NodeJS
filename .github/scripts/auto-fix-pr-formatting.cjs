@@ -44,11 +44,7 @@ if (currentHead !== expectedHeadSha) {
 const diff = git(['diff', '--name-only', '--diff-filter=ACMR', '-z', baseSha + '...HEAD']);
 const changedFiles = list(diff.stdout);
 const sourceFiles = changedFiles.filter(file => /\.(?:[cm]?js|jsx|tsx?)$/i.test(file));
-const prettierFiles = changedFiles.filter(file =>
-  /\.(?:[cm]?js|jsx|tsx?|json|md|mdx|ya?ml|css|scss|html)$/i.test(file) &&
-  !/(^|\/)pnpm-lock\.yaml$/i.test(file) &&
-  !/\.min\.js$/i.test(file)
-);
+const prettierFiles = sourceFiles.filter(file => !/\.min\.js$/i.test(file));
 
 if (sourceFiles.length > 0) {
   console.log('Running ESLint auto-fix on ' + sourceFiles.length + ' changed source file(s).');
