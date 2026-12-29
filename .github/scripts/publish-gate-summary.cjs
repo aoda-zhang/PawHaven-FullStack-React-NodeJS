@@ -22,7 +22,7 @@ function isRequired(env, e) {
   switch (env) {
     case 'TITLE':
     case 'SECURITY':
-      return e.GITHUB_EVENT_NAME === 'pull_request';
+      return e.PR_VALIDATION === 'true' || e.GITHUB_EVENT_NAME === 'pull_request';
     case 'WORKFLOW_LINT':
       return e.CI === 'true' || e.DEPS === 'true';
     case 'UNIT':
@@ -136,9 +136,9 @@ function dependencyBlocks(e) {
   if (e.GATE_PREFLIGHT !== 'success') {
     const causes = [
       ['Change classification', 'CHANGES', true],
-      ['PR title', 'TITLE', e.GITHUB_EVENT_NAME === 'pull_request'],
+      ['PR title', 'TITLE', e.PR_VALIDATION === 'true' || e.GITHUB_EVENT_NAME === 'pull_request'],
       ['Workflow Lint', 'WORKFLOW_LINT', e.CI === 'true' || e.DEPS === 'true'],
-      ['Dependency Review', 'SECURITY', e.GITHUB_EVENT_NAME === 'pull_request'],
+      ['Dependency Review', 'SECURITY', e.PR_VALIDATION === 'true' || e.GITHUB_EVENT_NAME === 'pull_request'],
     ]
       .filter(([, env, required]) => include(env, required))
       .map(([name, env]) => name + ': ' + e[env]);
