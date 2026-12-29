@@ -20,9 +20,7 @@ describe('Loading', () => {
   it('renders a local circular spinner by default', () => {
     const { container } = render(<Loading />);
 
-    expect(
-      container.firstChild,
-    ).toHaveClass('inline-flex', 'size-5');
+    expect(container.firstChild).toHaveClass('inline-flex', 'size-5');
     expect(screen.queryByTestId('lottie-animation')).not.toBeInTheDocument();
     expect(container.querySelector('svg')).toHaveClass(
       'animate-spin',
@@ -33,7 +31,11 @@ describe('Loading', () => {
   it('renders the global animal animation when explicitly requested', () => {
     const { container } = render(<Loading type="global" />);
 
-    expect(container.firstChild).toHaveClass('fixed', 'inset-0', 'bg-background/80');
+    expect(container.firstChild).toHaveClass(
+      'fixed',
+      'inset-0',
+      'bg-background/80',
+    );
     expect(screen.getByTestId('lottie-animation')).toHaveAttribute(
       'data-autoplay',
       'true',
@@ -47,10 +49,7 @@ describe('Loading', () => {
   it('renders a local circular spinner without the animal animation', () => {
     const { container } = render(<Loading type="local" className="size-8" />);
 
-    expect(container.firstChild).toHaveClass(
-      'inline-flex',
-      'size-8',
-    );
+    expect(container.firstChild).toHaveClass('inline-flex', 'size-8');
     expect(screen.queryByTestId('lottie-animation')).not.toBeInTheDocument();
     expect(container.querySelector('svg')).toHaveClass(
       'animate-spin',
