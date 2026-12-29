@@ -30,8 +30,10 @@ const codeChecksRequired = env.CODE === 'true' || env.DEPS === 'true';
 const frontendChecksRequired = env.FRONTEND === 'true';
 const reactDoctorRequired = env.REACT === 'true' || env.DEPS === 'true';
 const catalogueRequired = env.UI === 'true';
-const titleRequired = env.GITHUB_EVENT_NAME === 'pull_request';
-const securityRequired = env.GITHUB_EVENT_NAME === 'pull_request';
+const prValidationRequired =
+  env.PR_VALIDATION === 'true' || env.GITHUB_EVENT_NAME === 'pull_request';
+const titleRequired = prValidationRequired;
+const securityRequired = prValidationRequired;
 
 const checks = [
   ['changes', env.CHANGES, true],
