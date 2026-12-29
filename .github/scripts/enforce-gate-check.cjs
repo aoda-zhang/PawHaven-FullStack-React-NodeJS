@@ -21,7 +21,9 @@ function requireCheck(name, result, required) {
 }
 
 if (env.AUTOFIX_DISPATCHED === 'true') {
-  console.log('ESLint/Prettier fixes were pushed and a fresh Gate Check was dispatched; this run is superseded.');
+  console.log(
+    'ESLint/Prettier fixes were pushed and a fresh Gate Check was dispatched; this run is superseded.',
+  );
   process.exit(0);
 }
 
@@ -65,7 +67,11 @@ for (const [name, result, required] of checks) {
 console.log(`osv: ${env.OSV} (advisory; does not block merges)`);
 
 if (process.exitCode) {
-  console.error('Gate Check blocked: one or more applicable checks were skipped or failed.');
+  console.error(
+    'Gate Check blocked: one or more applicable checks were skipped or failed.',
+  );
 } else {
-  console.log('Gate Check passed: all applicable checks succeeded; only non-applicable checks were skipped.');
+  console.log(
+    'Gate Check passed: all applicable checks succeeded; only non-applicable checks were skipped.',
+  );
 }
