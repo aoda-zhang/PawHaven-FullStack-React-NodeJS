@@ -92,6 +92,7 @@ const files = modified.map((filePath) => {
   if (
     filePath.startsWith('/') ||
     filePath.includes('\\') ||
+    /[\\u0000-\\u001f\\u007f]/.test(filePath) ||
     filePath.split('/').some((segment) => segment === '..' || segment === '.' || segment === '') ||
     !formatExtensions.has(path.posix.extname(filePath).toLowerCase())
   ) {
