@@ -17,7 +17,7 @@ vi.mock('lottie-react', () => ({
 }));
 
 describe('Loading', () => {
-  it('renders the global animal animation by default', () => {
+  it('renders an accessible global animal animation by default', () => {
     const { container } = render(<Loading />);
 
     expect(container.firstChild).toHaveClass(
@@ -25,8 +25,14 @@ describe('Loading', () => {
       'inset-0',
       'bg-background/80',
     );
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+    expect(screen.getByRole('status')).toHaveAttribute('aria-atomic', 'true');
     expect(screen.getByTestId('lottie-animation')).toHaveAttribute(
       'data-autoplay',
+      'true',
+    );
+    expect(screen.getByTestId('lottie-animation')).toHaveAttribute(
+      'aria-hidden',
       'true',
     );
   });
@@ -39,6 +45,7 @@ describe('Loading', () => {
       'inset-0',
       'bg-background/80',
     );
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
     expect(screen.getByTestId('lottie-animation')).toHaveAttribute(
       'data-autoplay',
       'true',
@@ -49,11 +56,13 @@ describe('Loading', () => {
     );
   });
 
-  it('renders a local circular spinner without the animal animation', () => {
+  it('renders a decorative local circular spinner without the animal animation', () => {
     const { container } = render(<Loading type="local" className="size-8" />);
 
     expect(container.firstChild).toHaveClass('inline-flex', 'size-8');
+    expect(container.firstChild).toHaveAttribute('aria-hidden', 'true');
     expect(container.querySelector('svg')).toHaveClass('text-primary');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.queryByTestId('lottie-animation')).not.toBeInTheDocument();
     expect(container.querySelector('svg')).toHaveClass(
       'animate-spin',
