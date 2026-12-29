@@ -36,7 +36,7 @@ test('rejects files outside the affected project roots', () => {
       projectRoots,
       new Map([['apps/backend/src/server.ts', { type: 'blob', mode: '100644' }]]),
     ),
-    /outside the affected workspace projects/,
+    /formatter scope/,
   );
 });
 
