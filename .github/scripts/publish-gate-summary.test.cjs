@@ -7,7 +7,6 @@ const {
   renderJobDiagnostics,
   runMetadata,
   isBlockingFailure,
-  buildAutoFixHandoffSummary,
 } = require('./publish-gate-summary.cjs');
 
 const passingEnvironment = {
@@ -18,8 +17,6 @@ const passingEnvironment = {
   GATE_CORE: 'success',
   GATE_BUILD: 'success',
   TITLE: 'success',
-  AUTOFIX: 'success',
-  AUTOFIX_REQUIRED: 'false',
   WORKFLOW_LINT: 'skipped',
   STATIC: 'success',
   UNIT: 'cancelled',
@@ -98,53 +95,9 @@ test('uses the PR head SHA and the Actions run attempt in the summary metadata',
     attempt: '1',
     sha: 'push-sha',
   });
-  assert.deepEqual(
-    runMetadata(
-      { sha: 'old-sha', payload: {} },
-      {
-        AUTOFIX_HEAD_SHA: 'new-head-sha',
-      },
-    ),
-    {
-      attempt: '1',
-      sha: 'new-head-sha',
-    },
-  );
 });
 
-test('renders a distinct handoff summary after fixes are pushed', () => {
-  const body = buildAutoFixHandoffSummary(
-    { runNumber: 12, sha: 'old-sha' },
-    {
-      AUTOFIX_HEAD_SHA: '1234567890abcdef',
-    },
-  );
-  assert.match(body, /1234567/);
-  assert.match(body, /fresh Gate Check has been dispatched/);
-  assert.match(body, /revalidation run owns the final verdict/);
-});
 
-test('requires ESLint and Prettier auto-fix only when the PR branch is writable', () => {
-  const writablePr = readChecks({
-    ...passingEnvironment,
-    AUTOFIX_REQUIRED: 'true',
-    AUTOFIX: 'success',
-  });
-  const forkPr = readChecks({
-    ...passingEnvironment,
-    AUTOFIX_REQUIRED: 'false',
-    AUTOFIX: 'skipped',
-  });
-  const dispatch = readChecks({
-    ...passingEnvironment,
-    GITHUB_EVENT_NAME: 'workflow_dispatch',
-    AUTOFIX_REQUIRED: 'false',
-    AUTOFIX: 'skipped',
-  });
-  assert.equal(writablePr.find((c) => c.env === 'AUTOFIX').required, true);
-  assert.equal(forkPr.find((c) => c.env === 'AUTOFIX').required, false);
-  assert.equal(dispatch.find((c) => c.env === 'AUTOFIX').required, false);
-});
 
 test('requires Dependency Review only for pull request events', () => {
   const pushChecks = readChecks({
@@ -237,7 +190,6 @@ test('enforcement and stage evaluation accept optional cancellation but reject r
         GATE_CORE: 'success',
         GATE_BUILD: 'success',
         TITLE: 'success',
-        AUTOFIX: 'skipped',
         WORKFLOW_LINT: 'success',
         STATIC: 'success',
         UNIT: 'success',
@@ -269,14 +221,6 @@ test('enforcement and stage evaluation accept optional cancellation but reject r
   assert.equal(
     run('enforce-gate-check.cjs', [], { STATIC: 'cancelled' }).status,
     1,
-  );
-  assert.equal(
-    run('enforce-gate-check.cjs', [], {
-      AUTOFIX_DISPATCHED: 'true',
-      STATIC: 'skipped',
-      GATE_CORE: 'success',
-    }).status,
-    0,
   );
 
   const optionalStage = run('evaluate-gate-stage.cjs', ['preflight'], {
