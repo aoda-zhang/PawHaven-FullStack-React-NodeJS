@@ -23,7 +23,7 @@ export const Loading = ({
             'fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm',
             className,
           )
-        : 'inline-flex items-center justify-center'
+        : cn('inline-flex size-5 items-center justify-center', className)
     }
     role="status"
     aria-label={label}
@@ -37,10 +37,7 @@ export const Loading = ({
         className="size-16"
       />
     ) : (
-      <LoaderCircle
-        className={cn('size-5 animate-spin', className)}
-        aria-hidden="true"
-      />
+      <LoaderCircle className="size-full animate-spin" aria-hidden="true" />
     )}
   </div>
 );

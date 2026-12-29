@@ -38,11 +38,12 @@ describe('Loading', () => {
 
     expect(screen.getByRole('status', { name: 'Loading guide' })).toHaveClass(
       'inline-flex',
+      'size-8',
     );
     expect(screen.queryByTestId('lottie-animation')).not.toBeInTheDocument();
     expect(screen.getByRole('status').querySelector('svg')).toHaveClass(
       'animate-spin',
-      'size-8',
+      'size-full',
     );
   });
 });
