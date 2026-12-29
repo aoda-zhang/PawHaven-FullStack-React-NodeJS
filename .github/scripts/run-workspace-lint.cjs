@@ -7,10 +7,14 @@ const baseSha = process.env.BASE_SHA;
 if (!['check', 'fix'].includes(mode)) throw new Error('Usage: run-workspace-lint.cjs <check|fix>.');
 if (!/^[a-f0-9]{40}$/i.test(baseSha || '')) throw new Error('BASE_SHA must be a full commit SHA.');
 
+let failed = false;
 function run(args) {
   const result = spawnSync('pnpm', args, { cwd: process.cwd(), encoding: 'utf8', stdio: 'inherit' });
   if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status || 1);
+  if (result.status !== 0) {
+    failed = true;
+    if (mode === 'check') process.exit(result.status || 1);
+  }
 }
 const diff = spawnSync('git', ['diff', '--name-only', '--diff-filter=ACMR', '-z', baseSha + '...HEAD'], { encoding: 'utf8' });
 if (diff.status !== 0) throw new Error('Unable to read changed files.');
@@ -48,3 +52,4 @@ for (const project of [...projects.values()].sort((a, b) => a.name.localeCompare
   console.log((mode === 'fix' ? 'Auto-fixing ' : 'Linting ') + project.name + ' at ' + relative(process.cwd(), project.directory) + '.');
   run(['--filter', project.name, 'run', script]);
 }
+if (failed) process.exitCode = 1;
