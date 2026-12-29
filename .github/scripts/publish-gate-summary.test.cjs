@@ -115,6 +115,31 @@ test('requires Dependency Review only for pull request events', () => {
   );
 });
 
+test('requires PR title and Dependency Review for workflow_dispatch runs tied to a PR', () => {
+  const checks = readChecks({
+    ...passingEnvironment,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    PR_VALIDATION: 'true',
+  });
+
+  assert.equal(checks.find((check) => check.env === 'TITLE').required, true);
+  assert.equal(checks.find((check) => check.env === 'SECURITY').required, true);
+});
+
+test('keeps PR-only checks optional for standalone workflow_dispatch runs', () => {
+  const checks = readChecks({
+    ...passingEnvironment,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    PR_VALIDATION: 'false',
+    TITLE: 'skipped',
+    SECURITY: 'skipped',
+  });
+
+  assert.equal(checks.find((check) => check.env === 'TITLE').required, false);
+  assert.equal(checks.find((check) => check.env === 'SECURITY').required, false);
+  assert.equal(isBlockingFailure(checks), false);
+});
+
 test('keeps aggregate gate failures in the verdict and reports unexplained failures', () => {
   const environment = {
     ...passingEnvironment,
@@ -234,6 +259,22 @@ test('enforcement and stage evaluation accept optional cancellation but reject r
     SECURITY: 'success',
   });
   assert.equal(requiredStage.status, 1);
+
+  const dispatchedPrStage = run('evaluate-gate-stage.cjs', ['preflight'], {
+    EVENT_NAME: 'workflow_dispatch',
+    PR_VALIDATION: 'true',
+    TITLE: 'cancelled',
+    SECURITY: 'success',
+  });
+  assert.equal(dispatchedPrStage.status, 1);
+
+  const dispatchedPrEnforcement = run('enforce-gate-check.cjs', [], {
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    PR_VALIDATION: 'true',
+    TITLE: 'skipped',
+    SECURITY: 'success',
+  });
+  assert.equal(dispatchedPrEnforcement.status, 1);
 });
 
 test('builds diagnostic links from the trusted run context rather than job-provided URLs', () => {
