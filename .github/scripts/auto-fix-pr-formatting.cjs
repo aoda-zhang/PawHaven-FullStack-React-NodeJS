@@ -19,9 +19,10 @@ function list(value) { return value.split('\0').filter(Boolean); }
 if (!/^[a-f0-9]{40}$/i.test(baseSha || '') || !/^[a-f0-9]{40}$/i.test(expectedHeadSha || '')) throw new Error('BASE_SHA and EXPECTED_HEAD_SHA must be full commit SHAs.');
 const currentHead = git(['rev-parse', 'HEAD']).stdout.trim();
 if (currentHead !== expectedHeadSha) throw new Error('Checkout mismatch: expected ' + expectedHeadSha + ', found ' + currentHead + '.');
-run('node', ['.github/scripts/run-workspace-lint.cjs', 'fix']);
+const lintResult = run('node', ['.github/scripts/run-workspace-lint.cjs', 'fix'], { allowFailure: true });
 const modified = list(git(['diff', '--name-only', '--diff-filter=ACMR', '-z']).stdout);
 if (modified.length === 0) {
+  if (lintResult.status !== 0) throw new Error('Workspace lint still fails and Auto-fix produced no changes.');
   output({ changed: 'false', head_sha: expectedHeadSha });
   console.log('No automatic lint fixes were needed.');
 } else {
@@ -33,5 +34,6 @@ if (modified.length === 0) {
   else {
     run('git', ['commit', '-m', 'style(ci): auto-fix workspace lint issues'], { env: { ...process.env, HUSKY: '0' } });
     output({ changed: 'true', head_sha: git(['rev-parse', 'HEAD']).stdout.trim() });
+    if (lintResult.status !== 0) console.log('Some lint errors remain after auto-fix; Gate Check will validate the committed result.');
   }
 }
