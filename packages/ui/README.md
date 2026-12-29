@@ -189,7 +189,7 @@ Classification follows the vocabulary used in
 | `Button`           | The action control. Variants, sizes, `loading`, `disabled` and optional `asChild` slot rendering. |
 | `Skeleton`         | A static grey placeholder block for content that has not loaded yet.                              |
 | `PhotoPlaceholder` | Decorative paw-print shown when an item has no photo.                                             |
-| `Loading`          | Global animal-animation overlay or local circular spinner, with an accessible status label.       |
+| `Loading`          | Local circular spinner by default, with an opt-in global animal-animation overlay and an accessible status label.       |
 
 ### Composite
 
