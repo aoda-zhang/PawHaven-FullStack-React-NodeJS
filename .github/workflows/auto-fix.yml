@@ -36,8 +36,10 @@ jobs:
           gh auth setup-git
           git fetch origin "refs/heads/${PR_HEAD_REF}:refs/remotes/origin/${PR_HEAD_REF}"
 
-      - name: Set up the workspace
+      - name: Set up the workspace without a shared package cache
         uses: ./.github/actions/setup
+        with:
+          cache: 'false'
 
       - name: Apply ESLint and Prettier fixes to changed files
         id: fix
