@@ -1,6 +1,10 @@
 name: Quality gate - static
 description: Repository-wide invariants plus diff-scoped static analysis.
 inputs:
+  base_sha:
+    description: Base commit for manually dispatched PR revalidation
+    required: false
+    default: ''
   code:
     description: Changed-area flag for code
     required: false
@@ -33,7 +37,7 @@ runs:
       if: ${{ inputs.i18n == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
-        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        BASE: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.before }}
       run: pnpm check:i18n -- --base "${BASE:-HEAD~1}"
 
     - name: Design token audit
@@ -56,7 +60,7 @@ runs:
       if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
-        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        BASE: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.before }}
         FULL_WORKSPACE: ${{ inputs.deps }}
       run: |
         set -euo pipefail
@@ -82,7 +86,7 @@ runs:
       if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
-        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        BASE: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.before }}
         FULL_WORKSPACE: ${{ inputs.deps }}
       run: |
         set -euo pipefail

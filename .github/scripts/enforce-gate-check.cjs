@@ -20,6 +20,11 @@ function requireCheck(name, result, required) {
   }
 }
 
+if (env.AUTOFIX_DISPATCHED === 'true') {
+  console.log('ESLint/Prettier fixes were pushed and a fresh Gate Check was dispatched; this run is superseded.');
+  process.exit(0);
+}
+
 if (env.PROMOTION_PR === 'true') {
   console.log('Develop-to-main promotion: source-branch validation is reused.');
   process.exit(0);
@@ -32,6 +37,7 @@ const reactDoctorRequired = env.REACT === 'true' || env.DEPS === 'true';
 const catalogueRequired = env.UI === 'true';
 const titleRequired = env.GITHUB_EVENT_NAME === 'pull_request';
 const securityRequired = env.GITHUB_EVENT_NAME === 'pull_request';
+const autofixRequired = env.AUTOFIX_REQUIRED === 'true';
 
 const checks = [
   ['changes', env.CHANGES, true],
@@ -39,6 +45,7 @@ const checks = [
   ['core-gate', env.GATE_CORE, true],
   ['build-gate', env.GATE_BUILD, true],
   ['title', env.TITLE, titleRequired],
+  ['ESLint / Prettier auto-fix', env.AUTOFIX, autofixRequired],
   ['workflow-lint', env.WORKFLOW_LINT, workflowLintRequired],
   ['static', env.STATIC, true],
   ['unit', env.UNIT, codeChecksRequired],

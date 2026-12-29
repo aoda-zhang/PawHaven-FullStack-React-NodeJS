@@ -1,5 +1,10 @@
 name: classify-changes
 description: Classify changed repository areas.
+inputs:
+  base_sha:
+    description: Base commit for a manually dispatched PR revalidation
+    required: false
+    default: ''
 outputs:
   code:
     description: Source code changed
@@ -33,9 +38,10 @@ runs:
   steps:
     - name: Classify the diff
       id: filter
-      if: ${{ github.event_name != 'workflow_dispatch' }}
+      if: ${{ github.event_name != 'workflow_dispatch' || inputs.base_sha != '' }}
       uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
       with:
+        base: ${{ inputs.base_sha }}
         filters: |
           code:
             - '**/*.ts'
@@ -128,7 +134,7 @@ runs:
     # A manual dispatch has no base commit to diff against, so everything counts as changed.
     - name: Assume every area changed on manual dispatch
       id: all
-      if: ${{ github.event_name == 'workflow_dispatch' }}
+      if: ${{ github.event_name == 'workflow_dispatch' && inputs.base_sha == '' }}
       shell: bash
       run: |
         for area in code backend frontend react ui i18n tokens deps ci; do

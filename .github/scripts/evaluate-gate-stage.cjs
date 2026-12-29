@@ -12,6 +12,11 @@ function check(name, result, required) {
   }
 }
 
+if (env.AUTOFIX_DISPATCHED === 'true' && ['core', 'build'].includes(stage)) {
+  console.log('ESLint/Prettier fixes were pushed; a fresh Gate Check was dispatched for the updated PR head.');
+  process.exit(0);
+}
+
 if (env.PROMOTION_PR === 'true') {
   console.log('Develop-to-main promotion: source-branch validation is reused.');
   process.exit(0);

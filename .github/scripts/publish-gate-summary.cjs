@@ -5,6 +5,7 @@ const CHECKS = [
   ['Core Quality Gate', 'GATE_CORE'],
   ['Build and Test Gate', 'GATE_BUILD'],
   ['PR title', 'TITLE'],
+  ['ESLint / Prettier auto-fix', 'AUTOFIX'],
   ['Workflow Lint', 'WORKFLOW_LINT'],
   ['Static Analysis', 'STATIC'],
   ['Unit Tests', 'UNIT'],
@@ -22,6 +23,7 @@ function isRequired(env, e) {
   switch (env) {
     case 'TITLE':
     case 'SECURITY': return e.GITHUB_EVENT_NAME === 'pull_request';
+    case 'AUTOFIX': return e.AUTOFIX_REQUIRED === 'true';
     case 'WORKFLOW_LINT': return e.CI === 'true' || e.DEPS === 'true';
     case 'UNIT':
     case 'BUILD': return e.CODE === 'true' || e.DEPS === 'true';
@@ -156,11 +158,28 @@ async function currentRunJobs(github, context) {
 function runMetadata(context, e = process.env) {
   return {
     attempt: e.GITHUB_RUN_ATTEMPT || '1',
-    sha: context.payload.pull_request?.head?.sha || context.sha,
+    sha: context.payload.pull_request?.head?.sha || e.AUTOFIX_HEAD_SHA || context.sha,
   };
 }
 
+function buildAutoFixHandoffSummary(context, e = process.env) {
+  const sha = e.AUTOFIX_HEAD_SHA || context.sha;
+  return [
+    SUMMARY_MARKER,
+    '# Gate Check',
+    '',
+    '## ESLint / Prettier auto-fix',
+    '',
+    'Automatic fixes were committed to the PR branch at `' + sha.slice(0, 7) + '`.',
+    'A fresh Gate Check has been dispatched against the updated PR head.',
+    'This run is a handoff; the revalidation run owns the final verdict.',
+  ].join('\n');
+}
+
 async function buildSummary(github, context, e = process.env) {
+  if (e.AUTOFIX_DISPATCHED === 'true') {
+    return buildAutoFixHandoffSummary(context, e);
+  }
   const checks = readChecks(e);
   let jobs = [];
   let jobsError;
@@ -204,10 +223,21 @@ async function buildSummary(github, context, e = process.env) {
   ].join('\n');
 }
 
-async function publishOptionalComment(github, context, body, core) {
-  if (context.eventName !== 'pull_request') return;
+async function publishOptionalComment(github, context, body, core, e = process.env) {
+  const issue_number = Number(e.PR_NUMBER || context.issue.number);
+  if (!Number.isSafeInteger(issue_number) || issue_number < 1) return;
   const { owner, repo } = context.repo;
-  const issue_number = context.issue.number;
+  if (context.eventName === 'workflow_dispatch') {
+    const pull = await github.rest.pulls.get({ owner, repo, pull_number: issue_number });
+    const prefix = 'refs/heads/';
+    const branch = context.ref.startsWith(prefix) ? context.ref.slice(prefix.length) : context.ref;
+    if (pull.data.head.ref !== branch ||
+        pull.data.head.sha !== context.sha ||
+        pull.data.head.repo?.full_name !== owner + '/' + repo) {
+      core.info('Skipping PR summary update because the PR head no longer matches this revalidation run.');
+      return;
+    }
+  }
   try {
     const comments = await github.paginate(github.rest.issues.listComments,
       { owner, repo, issue_number, per_page: 100 });
@@ -225,11 +255,12 @@ async function publishOptionalComment(github, context, body, core) {
 module.exports = async function publishGateSummary({ github, context, core }) {
   const body = await buildSummary(github, context);
   await core.summary.addRaw(body).write();
-  await publishOptionalComment(github, context, body, core);
+  await publishOptionalComment(github, context, body, core, process.env);
 };
 module.exports.readChecks = readChecks;
 module.exports.rootCauses = rootCauses;
 module.exports.dependencyBlocks = dependencyBlocks;
 module.exports.renderJobDiagnostics = renderJobDiagnostics;
 module.exports.runMetadata = runMetadata;
+module.exports.buildAutoFixHandoffSummary = buildAutoFixHandoffSummary;
 module.exports.isBlockingFailure = isBlockingFailure;
