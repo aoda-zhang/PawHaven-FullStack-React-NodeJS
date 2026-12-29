@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       base_sha:
-        description: PR base SHA used to scope post-fix validation
+        description: PR base SHA used to scope manually dispatched validation
         required: false
         type: string
       pr_number:
@@ -51,58 +51,6 @@ jobs:
         uses: ./.github/actions/classify-changes
         with:
           base_sha: ${{ inputs.base_sha }}
-
-  autofix:
-    name: ESLint and Prettier Auto-fix
-    needs: [changes]
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !(github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main') && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      actions: write
-      contents: write
-    outputs:
-      changed: ${{ steps.fix.outputs.changed }}
-      head_sha: ${{ steps.fix.outputs.head_sha }}
-      dispatched: ${{ steps.dispatch.outputs.dispatched }}
-    steps:
-      - name: Checkout PR head
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Set up the workspace
-        uses: ./.github/actions/setup
-
-      - name: Apply ESLint and Prettier fixes to changed files
-        id: fix
-        shell: bash
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node .github/scripts/auto-fix-pr-formatting.cjs
-
-      - name: Push fixes and dispatch a fresh Gate Check
-        id: dispatch
-        if: ${{ steps.fix.outputs.changed == 'true' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          gh auth setup-git
-          git push origin "HEAD:refs/heads/${PR_HEAD_REF}"
-          # GITHUB_TOKEN pushes suppress push/PR runs; workflow_dispatch explicitly starts revalidation.
-          gh workflow run pull-request.yml \
-            --repo "${GITHUB_REPOSITORY}" \
-            --ref "${PR_HEAD_REF}" \
-            -f "base_sha=${BASE_SHA}" \
-            -f "pr_number=${PR_NUMBER}"
-          echo "dispatched=true" >>"${GITHUB_OUTPUT}"
 
   title:
     name: PR Title
@@ -169,8 +117,8 @@ jobs:
 
   static:
     name: Static Analysis
-    needs: [changes, gate-preflight, autofix]
-    if: ${{ always() && needs.gate-preflight.result == 'success' && needs.changes.result == 'success' && (needs.autofix.result == 'success' || needs.autofix.result == 'skipped') && needs.autofix.outputs.dispatched != 'true' }}
+    needs: [changes, gate-preflight]
+    if: ${{ always() && needs.gate-preflight.result == 'success' && needs.changes.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -191,7 +139,7 @@ jobs:
 
   gate-core:
     name: Core Quality Gate
-    needs: [static, autofix]
+    needs: [static]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -202,13 +150,12 @@ jobs:
         env:
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
           STATIC: ${{ needs.static.result }}
-          AUTOFIX_DISPATCHED: ${{ needs.autofix.outputs.dispatched }}
         run: node .github/scripts/evaluate-gate-stage.cjs core
 
   unit:
     name: Unit Tests
-    needs: [changes, gate-core, autofix]
-    if: ${{ always() && needs.gate-core.result == 'success' && needs.changes.result == 'success' && (needs.autofix.result == 'success' || needs.autofix.result == 'skipped') && needs.autofix.outputs.dispatched != 'true' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    needs: [changes, gate-core]
+    if: ${{ always() && needs.gate-core.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -226,8 +173,8 @@ jobs:
 
   build:
     name: Workspace Build
-    needs: [changes, gate-core, autofix]
-    if: ${{ always() && needs.gate-core.result == 'success' && needs.changes.result == 'success' && (needs.autofix.result == 'success' || needs.autofix.result == 'skipped') && needs.autofix.outputs.dispatched != 'true' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
+    needs: [changes, gate-core]
+    if: ${{ always() && needs.gate-core.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -245,7 +192,7 @@ jobs:
 
   gate-build:
     name: Build and Test Gate
-    needs: [changes, gate-core, unit, build, autofix]
+    needs: [changes, gate-core, unit, build]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -260,13 +207,12 @@ jobs:
           DEPS: ${{ needs.changes.outputs.deps }}
           UNIT: ${{ needs.unit.result }}
           BUILD: ${{ needs.build.result }}
-          AUTOFIX_DISPATCHED: ${{ needs.autofix.outputs.dispatched }}
         run: node .github/scripts/evaluate-gate-stage.cjs build
 
   a11y:
     name: Accessibility
-    needs: [changes, gate-build, autofix]
-    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.autofix.outputs.dispatched != 'true' && needs.changes.outputs.frontend == 'true' }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -279,8 +225,8 @@ jobs:
 
   react-doctor:
     name: React Doctor
-    needs: [changes, gate-build, autofix]
-    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.autofix.outputs.dispatched != 'true' && (needs.changes.outputs.react == 'true' || needs.changes.outputs.deps == 'true') }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && (needs.changes.outputs.react == 'true' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -293,8 +239,8 @@ jobs:
 
   ui-package:
     name: UI Package Contract
-    needs: [changes, gate-build, autofix]
-    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.autofix.outputs.dispatched != 'true' && needs.changes.outputs.frontend == 'true' }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -307,8 +253,8 @@ jobs:
 
   catalogue:
     name: Component Catalogue
-    needs: [changes, gate-build, autofix]
-    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.autofix.outputs.dispatched != 'true' && needs.changes.outputs.ui == 'true' }}
+    needs: [changes, gate-build]
+    if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.ui == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -351,7 +297,6 @@ jobs:
       - ui-package
       - catalogue
       - osv
-      - autofix
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -384,10 +329,6 @@ jobs:
           CATALOGUE: ${{ needs.catalogue.result }}
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
-          AUTOFIX: ${{ needs.autofix.result }}
-          AUTOFIX_DISPATCHED: ${{ needs.autofix.outputs.dispatched }}
-          AUTOFIX_HEAD_SHA: ${{ needs.autofix.outputs.head_sha }}
-          AUTOFIX_REQUIRED: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !(github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main') && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
           CODE: ${{ needs.changes.outputs.code }}
@@ -418,9 +359,6 @@ jobs:
           CATALOGUE: ${{ needs.catalogue.result }}
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
-          AUTOFIX: ${{ needs.autofix.result }}
-          AUTOFIX_DISPATCHED: ${{ needs.autofix.outputs.dispatched }}
-          AUTOFIX_REQUIRED: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !(github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main') && (needs.changes.outputs.code == 'true' || needs.changes.outputs.deps == 'true') }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
           CODE: ${{ needs.changes.outputs.code }}
           FRONTEND: ${{ needs.changes.outputs.frontend }}
