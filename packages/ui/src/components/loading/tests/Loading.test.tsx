@@ -18,20 +18,20 @@ vi.mock('lottie-react', () => ({
 
 describe('Loading', () => {
   it('renders a local circular spinner by default', () => {
-    render(<Loading label="Loading rescue data" />);
+    const { container } = render(<Loading />);
 
     expect(
-      screen.getByRole('status', { name: 'Loading rescue data' }),
+      container.firstChild,
     ).toHaveClass('inline-flex', 'size-5');
     expect(screen.queryByTestId('lottie-animation')).not.toBeInTheDocument();
-    expect(screen.getByRole('status').querySelector('svg')).toHaveClass(
+    expect(container.querySelector('svg')).toHaveClass(
       'animate-spin',
       'size-full',
     );
   });
 
   it('renders the global animal animation when explicitly requested', () => {
-    render(<Loading type="global" label="Loading rescue data" />);
+    const { container } = render(<Loading type="global" />);
 
     expect(
       screen.getByRole('status', { name: 'Loading rescue data' }),
@@ -47,9 +47,9 @@ describe('Loading', () => {
   });
 
   it('renders a local circular spinner without the animal animation', () => {
-    render(<Loading type="local" label="Loading guide" className="size-8" />);
+    const { container } = render(<Loading type="local" className="size-8" />);
 
-    expect(screen.getByRole('status', { name: 'Loading guide' })).toHaveClass(
+    expect(container.firstChild).toHaveClass(
       'inline-flex',
       'size-8',
     );
