@@ -12,8 +12,18 @@ vi.mock('@pawhaven/ui', async () => {
     Button: ({ children, ...props }: React.ComponentProps<'button'>) => (
       <button {...props}>{children}</button>
     ),
-    Loading: ({ className }: { className?: string }) => (
-      <span data-testid="detail-card-loading" data-class-name={className} />
+    Loading: ({
+      type,
+      className,
+    }: {
+      type?: 'global' | 'local';
+      className?: string;
+    }) => (
+      <span
+        data-testid="detail-card-loading"
+        data-type={type}
+        data-class-name={className}
+      />
     ),
   };
 });
@@ -53,7 +63,7 @@ describe('RelevantGuides', () => {
     expect(useGuidePdfPreview).toHaveBeenNthCalledWith(3, 'firstAid');
   });
 
-  it('disables only the guide whose preview is pending', () => {
+  it('disables only the guide whose preview is pending and uses local loading', () => {
     for (const pendingSlug of ['injuryResponse', 'kittenCare', 'firstAid'] as const) {
       vi.mocked(useGuidePdfPreview).mockImplementation((slug) => ({
         isPending: slug === pendingSlug,
@@ -69,7 +79,10 @@ describe('RelevantGuides', () => {
       expect(buttons).toHaveLength(3);
       expect(buttons[pendingIndex]).toBeDisabled();
       expect(buttons.filter((button) => button.hasAttribute('disabled'))).toHaveLength(1);
-      expect(screen.getByTestId('detail-card-loading')).toBeInTheDocument();
+      expect(screen.getByTestId('detail-card-loading')).toHaveAttribute(
+        'data-type',
+        'local',
+      );
 
       unmount();
     }

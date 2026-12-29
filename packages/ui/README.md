@@ -189,7 +189,7 @@ Classification follows the vocabulary used in
 | `Button`           | The action control. Variants, sizes, `loading`, `disabled` and optional `asChild` slot rendering. |
 | `Skeleton`         | A static grey placeholder block for content that has not loaded yet.                              |
 | `PhotoPlaceholder` | Decorative paw-print shown when an item has no photo.                                             |
-| `Loading`          | Full-viewport Lottie spinner with an accessible status label.                                     |
+| `Loading`          | Global animal-animation overlay or local circular spinner, with an accessible status label.       |
 
 ### Composite
 
@@ -378,7 +378,9 @@ not enough to name two separate inputs.
 ### Loading and Skeleton
 
 - `Loading` has `role="status"` and an accessible `label` (default
-  `"Loading"`). The Lottie animation is `aria-hidden="true"`.
+  `"Loading"`). Its `type` is `global` by default (viewport overlay with the
+  animal animation) or `local` (inline circular spinner). The visual indicator
+  is `aria-hidden="true"`.
 - `Skeleton` has `role="status"` and `aria-label="Loading"`. Both props can
   be overridden through the spread props.
 
@@ -509,7 +511,7 @@ import the package stylesheet instead:
 
 ### Additive changes (no migration needed)
 
-- `Loading` accepts `label` and `className`.
+- `Loading` accepts `type` (`global` or `local`), `label` and `className`.
 - `Skeleton` exposes `role="status"` and `aria-label="Loading"`.
 - `Carousel` accepts `label` for the region name.
 - `Button` exports `ButtonProps` and `ButtonSize`.

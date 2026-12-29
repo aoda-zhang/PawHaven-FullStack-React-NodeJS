@@ -17,17 +17,12 @@ vi.mock('lottie-react', () => ({
 }));
 
 describe('Loading', () => {
-  it('exposes an accessible status label', () => {
+  it('renders the global animal animation by default', () => {
     render(<Loading label="Loading rescue data" />);
 
     expect(
       screen.getByRole('status', { name: 'Loading rescue data' }),
-    ).toBeInTheDocument();
-  });
-
-  it('plays the animation on a loop', () => {
-    render(<Loading />);
-
+    ).toHaveClass('fixed', 'inset-0', 'bg-background/80');
     expect(screen.getByTestId('lottie-animation')).toHaveAttribute(
       'data-autoplay',
       'true',
@@ -35,6 +30,19 @@ describe('Loading', () => {
     expect(screen.getByTestId('lottie-animation')).toHaveAttribute(
       'data-loop',
       'true',
+    );
+  });
+
+  it('renders a local circular spinner without the animal animation', () => {
+    render(<Loading type="local" label="Loading guide" className="size-8" />);
+
+    expect(screen.getByRole('status', { name: 'Loading guide' })).toHaveClass(
+      'inline-flex',
+    );
+    expect(screen.queryByTestId('lottie-animation')).not.toBeInTheDocument();
+    expect(screen.getByRole('status').querySelector('svg')).toHaveClass(
+      'animate-spin',
+      'size-8',
     );
   });
 });
