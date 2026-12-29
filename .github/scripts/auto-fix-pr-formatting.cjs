@@ -1,4 +1,14 @@
-const { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
+const {
+  appendFileSync,
+  closeSync,
+  constants,
+  existsSync,
+  fstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  writeFileSync,
+} = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
@@ -98,11 +108,17 @@ const files = modified.map((filePath) => {
   ) {
     throw new Error('Auto-fix produced an unsupported file path: ' + filePath);
   }
-  const stat = lstatSync(filePath);
-  if (!stat.isFile() || stat.isSymbolicLink()) {
-    throw new Error('Auto-fix output must be a regular file: ' + filePath);
+  const fileDescriptor = openSync(filePath, constants.O_RDONLY | constants.O_NOFOLLOW);
+  let content;
+  try {
+    const stat = fstatSync(fileDescriptor);
+    if (!stat.isFile() || stat.size > 1000000) {
+      throw new Error('Auto-fix output must be a regular file no larger than 1 MB: ' + filePath);
+    }
+    content = readFileSync(fileDescriptor);
+  } finally {
+    closeSync(fileDescriptor);
   }
-  const content = readFileSync(filePath);
   if (content.length > 1000000) {
     throw new Error('Auto-fix output file exceeds 1 MB: ' + filePath);
   }
