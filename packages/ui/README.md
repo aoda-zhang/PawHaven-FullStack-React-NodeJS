@@ -189,7 +189,7 @@ Classification follows the vocabulary used in
 | `Button`           | The action control. Variants, sizes, `loading`, `disabled` and optional `asChild` slot rendering. |
 | `Skeleton`         | A static grey placeholder block for content that has not loaded yet.                              |
 | `PhotoPlaceholder` | Decorative paw-print shown when an item has no photo.                                             |
-| `Loading`          | Local circular spinner by default, with an opt-in global animal-animation overlay with the global animal-animation overlay available as an opt-in.       |
+| `Loading`          | Full-viewport animal-animation overlay by default; use `type="local"` for a compact inline spinner.                                                  |
 
 ### Composite
 
@@ -377,10 +377,11 @@ not enough to name two separate inputs.
 
 ### Loading and Skeleton
 
-- `Loading` renders a decorative visual indicator (`aria-hidden="true"`). Its
-  `type` is `global` by default (viewport overlay with the animal animation) or `local`
-  (inline circular spinner using the `text-primary` theme token). Loading context belongs to the surrounding
-  interface.
+- `Loading` defaults to a full-viewport `global` overlay. It exposes a
+  polite `role="status"` with visually hidden `Loading` text; the animal
+  animation is decorative. Set `type="local"` for an inline circular spinner
+  using the `text-primary` theme token. The local spinner is decorative, so
+  its surrounding interface must provide the loading context.
 - `Skeleton` has `role="status"` and `aria-label="Loading"`. Both props can
   be overridden through the spread props.
 
