@@ -75,6 +75,7 @@ if (sourceFiles.length > 0) {
       ' changed source file(s).',
   );
 }
+// Use the portal package root so its lint command does not inherit the repository-level ignore rules.
 const portalRoot = 'apps/frontend/portal';
 const portalSourceFiles = sourceFiles
   .filter((file) => file.startsWith(portalRoot + '/src/'))
