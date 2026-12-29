@@ -27,6 +27,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Fetch the current PR branch head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git fetch origin "refs/heads/${PR_HEAD_REF}:refs/remotes/origin/${PR_HEAD_REF}"
+
       - name: Set up the workspace
         uses: ./.github/actions/setup
 
@@ -36,6 +45,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: node .github/scripts/auto-fix-pr-formatting.cjs
 
       - name: Push fixes
