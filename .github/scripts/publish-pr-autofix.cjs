@@ -1,7 +1,12 @@
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 
-const SOURCE_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs']);
+const CODE_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs']);
+const FORMAT_EXTENSIONS = new Set([
+  ...CODE_EXTENSIONS,
+  '.json', '.jsonc', '.json5', '.md', '.mdx', '.yaml', '.yml',
+  '.css', '.scss', '.html', '.svg',
+]);
 const SHA_PATTERN = /^[a-f0-9]{40}$/i;
 
 function normalizeSourcePath(filePath) {
@@ -12,7 +17,7 @@ function normalizeSourcePath(filePath) {
     filePath.includes('\\') ||
     filePath.split('/').some((segment) => segment === '' || segment === '.' || segment === '..') ||
     path.posix.normalize(filePath) !== filePath ||
-    !SOURCE_EXTENSIONS.has(path.posix.extname(filePath).toLowerCase())
+    !FORMAT_EXTENSIONS.has(path.posix.extname(filePath).toLowerCase())
   ) {
     throw new Error('Rejected unsafe or unsupported auto-fix path: ' + String(filePath));
   }
@@ -45,8 +50,11 @@ function validateArtifactFiles(files, projectRoots, treeEntries) {
     const belongsToProject = [...projectRoots].some((root) =>
       root === '' ? true : filePath.startsWith(root + '/'),
     );
-    if (!belongsToProject) {
-      throw new Error('Auto-fix path is outside the affected workspace projects: ' + filePath);
+    const belongsToFormatterScope = [...projectRoots].some((root) =>
+      filePath.startsWith(root + '/src/') || filePath.startsWith(root + '/.storybook/'),
+    );
+    if (!belongsToProject || !belongsToFormatterScope) {
+      throw new Error('Auto-fix path is outside the affected workspace formatter scope: ' + filePath);
     }
     const existing = treeEntries.get(filePath);
     if (!existing || existing.type !== 'blob' || !['100644', '100755'].includes(existing.mode)) {
@@ -79,7 +87,7 @@ async function findProjectRoots(github, owner, repo, headSha, changedFiles) {
   const roots = new Set();
   const packageCache = new Map();
   for (const changed of changedFiles) {
-    if (changed.status === 'removed' || !SOURCE_EXTENSIONS.has(path.posix.extname(changed.filename).toLowerCase())) {
+    if (changed.status === 'removed' || !CODE_EXTENSIONS.has(path.posix.extname(changed.filename).toLowerCase())) {
       continue;
     }
     const segments = changed.filename.split('/');
