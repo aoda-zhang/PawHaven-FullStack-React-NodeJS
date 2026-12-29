@@ -38,7 +38,7 @@ jobs:
           name: pr-autofix
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-          path: .autofix-artifact
+          path: autofix-artifact
 
       - name: Validate and publish auto-fixes
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
@@ -49,5 +49,5 @@ jobs:
               github,
               context,
               core,
-              payloadPath: '.autofix-artifact/payload.json',
+              payloadPath: 'autofix-artifact/payload.json',
             });
