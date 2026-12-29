@@ -36,12 +36,31 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Resolve merge base for supplied base SHA
+      id: merge-base
+      if: ${{ inputs.base_sha != '' }}
+      shell: bash
+      env:
+        BASE_SHA: ${{ inputs.base_sha }}
+      run: |
+        set -euo pipefail
+        if ! git cat-file -e "${BASE_SHA}^{commit}"; then
+          echo "::error::Base SHA is not available in the checkout: ${BASE_SHA}"
+          exit 1
+        fi
+        merge_base="$(git merge-base "${BASE_SHA}" HEAD)"
+        if [ -z "${merge_base}" ]; then
+          echo "::error::Could not calculate the merge base for ${BASE_SHA} and HEAD."
+          exit 1
+        fi
+        echo "sha=${merge_base}" >>"${GITHUB_OUTPUT}"
+
     - name: Classify the diff
       id: filter
       if: ${{ github.event_name != 'workflow_dispatch' || inputs.base_sha != '' }}
       uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
       with:
-        base: ${{ inputs.base_sha }}
+        base: ${{ steps.merge-base.outputs.sha || inputs.base_sha }}
         filters: |
           code:
             - '**/*.ts'
