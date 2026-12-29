@@ -117,9 +117,9 @@ const payload = {
   pr_number: Number(prNumber),
   files,
 };
-mkdirSync('.autofix-artifact', { recursive: true });
+mkdirSync('autofix-artifact', { recursive: true });
 writeFileSync(
-  '.autofix-artifact/payload.json',
+  'autofix-artifact/payload.json',
   JSON.stringify(payload, null, 2) + '\n',
   { mode: 0o600 },
 );
