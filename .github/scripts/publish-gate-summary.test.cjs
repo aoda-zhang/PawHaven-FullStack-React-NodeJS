@@ -97,8 +97,6 @@ test('uses the PR head SHA and the Actions run attempt in the summary metadata',
   });
 });
 
-
-
 test('requires Dependency Review only for pull request events', () => {
   const pushChecks = readChecks({
     ...passingEnvironment,

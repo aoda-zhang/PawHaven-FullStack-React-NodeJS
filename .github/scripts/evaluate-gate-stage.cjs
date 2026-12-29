@@ -19,7 +19,6 @@ function check(name, result, required) {
   }
 }
 
-
 if (env.PROMOTION_PR === 'true') {
   console.log('Develop-to-main promotion: source-branch validation is reused.');
   process.exit(0);

@@ -240,12 +240,9 @@ async function currentRunJobs(github, context) {
 function runMetadata(context, e = process.env) {
   return {
     attempt: e.GITHUB_RUN_ATTEMPT || '1',
-    sha:
-      context.payload.pull_request?.head?.sha ||
-      context.sha,
+    sha: context.payload.pull_request?.head?.sha || context.sha,
   };
 }
-
 
 async function buildSummary(github, context, e = process.env) {
   const checks = readChecks(e);
