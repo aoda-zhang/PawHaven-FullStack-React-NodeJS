@@ -7,7 +7,7 @@ Accessible loading indicator with two presentation types.
 - `local` (default): inline circular spinner for an individual control or content area.
 - `global`: opt-in fixed viewport overlay with a backdrop and the PawHaven animal animation.
 
-Pass a meaningful `label`; the status text is exposed to assistive technology. Use `className` to size the indicator within its presentation.
+Use `className` to size the indicator within its presentation. The spinner is decorative; loading context should be provided by the surrounding interface.
 
 ## Tests and examples
 
