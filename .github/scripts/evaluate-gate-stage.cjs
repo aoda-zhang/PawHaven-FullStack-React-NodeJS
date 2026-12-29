@@ -27,13 +27,15 @@ if (env.PROMOTION_PR === 'true') {
 switch (stage) {
   case 'preflight':
     check('change classification', env.CHANGES, true);
-    check('PR title', env.TITLE, env.EVENT_NAME === 'pull_request');
+    const prValidationRequired =
+      env.PR_VALIDATION === 'true' || env.EVENT_NAME === 'pull_request';
+    check('PR title', env.TITLE, prValidationRequired);
     check(
       'workflow lint',
       env.WORKFLOW_LINT,
       env.CI === 'true' || env.DEPS === 'true',
     );
-    check('dependency review', env.SECURITY, env.EVENT_NAME === 'pull_request');
+    check('dependency review', env.SECURITY, prValidationRequired);
     break;
   case 'core':
     check('static analysis', env.STATIC, true);
