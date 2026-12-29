@@ -141,6 +141,9 @@ async function publishAutoFix({ github, context, core, payloadPath }) {
   }
 
   const payload = JSON.parse(readFileSync(payloadPath, 'utf8'));
+  if (!payload || !Array.isArray(payload.files)) {
+    throw new Error('Auto-fix artifact must contain a files array.');
+  }
   const pullRequestNumber = workflowRun.pull_requests && workflowRun.pull_requests[0]
     ? workflowRun.pull_requests[0].number
     : null;
