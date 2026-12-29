@@ -15,7 +15,6 @@ export const GlobalLoading: Story = {
   name: 'Global',
   args: {
     type: 'global',
-    label: 'Loading rescue data',
   },
 };
 
@@ -23,7 +22,6 @@ export const LocalLoading: Story = {
   name: 'Local',
   args: {
     type: 'local',
-    label: 'Loading guide',
     className: 'size-8',
   },
 };
