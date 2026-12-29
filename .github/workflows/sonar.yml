@@ -62,11 +62,4 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-      - name: Inspect new SonarCloud PR issues
-        if: ${{ github.event_name == 'pull_request' }}
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_PROJECT_KEY: aoda-zhang_PawHaven-FullStack-React-NodeJS
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: node .github/scripts/inspect-sonar-pr-issues.cjs
 
