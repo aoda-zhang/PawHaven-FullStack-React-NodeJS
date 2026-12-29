@@ -83,7 +83,7 @@ async function findProjectRoots(github, owner, repo, headSha, changedFiles) {
       continue;
     }
     const segments = changed.filename.split('/');
-    for (let depth = segments.length - 1; depth >= 0; depth -= 1) {
+    for (let depth = segments.length - 1; depth >= 1; depth -= 1) {
       const directory = segments.slice(0, depth).join('/');
       const packagePath = (directory ? directory + '/' : '') + 'package.json';
       if (!packageCache.has(packagePath)) {
