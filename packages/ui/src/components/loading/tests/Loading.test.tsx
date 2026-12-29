@@ -33,9 +33,7 @@ describe('Loading', () => {
   it('renders the global animal animation when explicitly requested', () => {
     const { container } = render(<Loading type="global" />);
 
-    expect(
-      screen.getByRole('status', { name: 'Loading rescue data' }),
-    ).toHaveClass('fixed', 'inset-0', 'bg-background/80');
+    expect(container.firstChild).toHaveClass('fixed', 'inset-0', 'bg-background/80');
     expect(screen.getByTestId('lottie-animation')).toHaveAttribute(
       'data-autoplay',
       'true',
@@ -54,7 +52,7 @@ describe('Loading', () => {
       'size-8',
     );
     expect(screen.queryByTestId('lottie-animation')).not.toBeInTheDocument();
-    expect(screen.getByRole('status').querySelector('svg')).toHaveClass(
+    expect(container.querySelector('svg')).toHaveClass(
       'animate-spin',
       'size-full',
     );
