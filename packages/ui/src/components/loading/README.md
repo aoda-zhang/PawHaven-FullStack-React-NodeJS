@@ -1,6 +1,6 @@
 # Loading
 
-Accessible loading indicator with two presentation types.
+Visual loading indicator with two presentation types.
 
 ## Types
 
