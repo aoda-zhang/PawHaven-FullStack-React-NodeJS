@@ -1,15 +1,20 @@
-const { appendFileSync } = require('node:fs');
+const { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { spawnSync } = require('node:child_process');
+const path = require('node:path');
 
 const baseSha = process.env.BASE_SHA;
 const expectedHeadSha = process.env.EXPECTED_HEAD_SHA;
 const prHeadRef = process.env.PR_HEAD_REF;
+const prNumber = process.env.PR_NUMBER;
+const gitExecutable = '/usr/bin/git';
+const sourceExtensions = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs']);
 
-function run(command, args, options = {}) {
-  const result = spawnSync(command, args, {
+function run(executable, args, options = {}) {
+  const result = spawnSync(executable, args, {
+    cwd: process.cwd(),
     encoding: 'utf8',
     stdio: options.capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
-    env: options.env || process.env,
+    env: process.env,
   });
   if (result.error) throw result.error;
   if (result.status !== 0 && !options.allowFailure) {
@@ -17,7 +22,7 @@ function run(command, args, options = {}) {
       ? (result.stderr || result.stdout || '').trim()
       : '';
     throw new Error(
-      command + ' exited with status ' + result.status +
+      executable + ' exited with status ' + result.status +
       (detail ? ': ' + detail : ''),
     );
   }
@@ -25,7 +30,7 @@ function run(command, args, options = {}) {
 }
 
 function git(args, options = {}) {
-  return run('git', args, { ...options, capture: options.capture !== false });
+  return run(gitExecutable, args, { ...options, capture: options.capture !== false });
 }
 
 function output(values) {
@@ -38,17 +43,24 @@ function output(values) {
   );
 }
 
-function list(value) {
-  return value.split('\0').filter(Boolean);
+function getModifiedFiles() {
+  return git(['diff', '--name-only', '--diff-filter=ACMR', '-z'])
+    .stdout.split('\0').filter(Boolean);
 }
 
 if (
   !/^[a-f0-9]{40}$/i.test(baseSha || '') ||
   !/^[a-f0-9]{40}$/i.test(expectedHeadSha || '') ||
+  !/^\d+$/.test(prNumber || '') ||
   !prHeadRef ||
-  prHeadRef.startsWith('-')
+  !existsSync(gitExecutable)
 ) {
-  throw new Error('BASE_SHA, EXPECTED_HEAD_SHA and a valid PR_HEAD_REF are required.');
+  throw new Error('A valid base SHA, PR head SHA, PR number, branch ref and Git executable are required.');
+}
+
+const refCheck = git(['check-ref-format', '--branch', prHeadRef], { allowFailure: true });
+if (refCheck.status !== 0) {
+  throw new Error('The PR head branch ref is invalid.');
 }
 
 const currentHead = git(['rev-parse', 'HEAD']).stdout.trim();
@@ -58,74 +70,65 @@ if (currentHead !== expectedHeadSha) {
   );
 }
 
-const remoteRef = 'refs/remotes/origin/' + prHeadRef;
-const remoteHeadResult = git(['rev-parse', '--verify', remoteRef], { allowFailure: true });
-if (remoteHeadResult.status !== 0) {
-  throw new Error('Could not resolve fetched PR branch ref: ' + remoteRef + '.');
-}
-const remoteHead = remoteHeadResult.stdout.trim();
-
 const lintResult = run(
-  'node',
+  process.execPath,
   ['.github/scripts/run-workspace-lint.cjs', 'fix'],
   { allowFailure: true },
 );
-const modified = list(
-  git(['diff', '--name-only', '--diff-filter=ACMR', '-z']).stdout,
-);
-
-let generatedHead = expectedHeadSha;
-if (modified.length > 0) {
-  run('git', ['config', 'user.name', 'github-actions[bot]']);
-  run('git', ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
-  run('git', ['add', '--', ...modified]);
-  const staged = git(['diff', '--cached', '--quiet'], { allowFailure: true });
-  if (staged.status !== 0) {
-    run('git', ['commit', '-m', 'style(ci): auto-fix workspace lint issues'], {
-      env: { ...process.env, HUSKY: '0' },
-    });
-    generatedHead = git(['rev-parse', 'HEAD']).stdout.trim();
-  }
+const modified = getModifiedFiles();
+if (modified.length > 200) {
+  throw new Error('Auto-fix produced more than 200 changed files; refusing to upload the payload.');
+}
+if (modified.length === 0 && lintResult.status !== 0) {
+  throw new Error('Workspace lint still fails and Auto-fix produced no changes.');
 }
 
-if (remoteHead !== expectedHeadSha) {
-  const remoteParents = git(['rev-list', '--parents', '-n', '1', remoteHead])
-    .stdout.trim().split(/\s+/);
-  const remoteTree = git(['rev-parse', remoteHead + '^{tree}']).stdout.trim();
-  const generatedTree = git(['rev-parse', generatedHead + '^{tree}']).stdout.trim();
-
+let totalBytes = 0;
+const files = modified.map((filePath) => {
   if (
-    remoteParents.length === 2 &&
-    remoteParents[1] === expectedHeadSha &&
-    remoteTree === generatedTree
+    filePath.startsWith('/') ||
+    filePath.includes('\\') ||
+    filePath.split('/').some((segment) => segment === '..' || segment === '.' || segment === '') ||
+    !sourceExtensions.has(path.posix.extname(filePath).toLowerCase())
   ) {
-    run('git', ['reset', '--hard', remoteHead]);
-    output({ changed: 'true', head_sha: remoteHead });
-    console.log(
-      'Reusing already-pushed auto-fix commit ' + remoteHead +
-      '; its parent and tree match the regenerated fix.',
-    );
-    if (lintResult.status !== 0) {
-      console.log('Some lint errors remain after auto-fix; Gate Check will validate the committed result.');
-    }
-    process.exit(0);
+    throw new Error('Auto-fix produced an unsupported file path: ' + filePath);
   }
-
-  throw new Error(
-    'Remote PR branch advanced from ' + expectedHeadSha + ' to ' + remoteHead +
-    ' with a different ancestry or tree; refusing to overwrite it.',
-  );
+  const stat = lstatSync(filePath);
+  if (!stat.isFile() || stat.isSymbolicLink()) {
+    throw new Error('Auto-fix output must be a regular file: ' + filePath);
+  }
+  const content = readFileSync(filePath);
+  if (content.length > 1000000) {
+    throw new Error('Auto-fix output file exceeds 1 MB: ' + filePath);
+  }
+  totalBytes += content.length;
+  return { path: filePath, content_base64: content.toString('base64') };
+});
+if (totalBytes > 10000000) {
+  throw new Error('Auto-fix output exceeds the 10 MB artifact limit.');
 }
 
-if (modified.length === 0) {
-  if (lintResult.status !== 0) {
-    throw new Error('Workspace lint still fails and Auto-fix produced no changes.');
-  }
-  output({ changed: 'false', head_sha: expectedHeadSha });
+const payload = {
+  version: 1,
+  changed: files.length > 0,
+  base_sha: baseSha,
+  expected_head_sha: expectedHeadSha,
+  head_ref: prHeadRef,
+  pr_number: Number(prNumber),
+  files,
+};
+mkdirSync('.autofix-artifact', { recursive: true });
+writeFileSync(
+  '.autofix-artifact/payload.json',
+  JSON.stringify(payload, null, 2) + '\n',
+  { mode: 0o600 },
+);
+output({ changed: String(payload.changed), head_sha: expectedHeadSha });
+
+if (lintResult.status !== 0) {
+  console.log('Some lint errors remain after auto-fix; Gate Check will validate the generated files.');
+} else if (files.length === 0) {
   console.log('No automatic lint fixes were needed.');
 } else {
-  output({ changed: 'true', head_sha: generatedHead });
-  if (lintResult.status !== 0) {
-    console.log('Some lint errors remain after auto-fix; Gate Check will validate the committed result.');
-  }
+  console.log('Generated an auto-fix artifact for ' + files.length + ' changed file(s).');
 }
