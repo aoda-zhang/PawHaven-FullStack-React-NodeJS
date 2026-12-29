@@ -60,27 +60,9 @@ runs:
       if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
-        BASE: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.before }}
-        FULL_WORKSPACE: ${{ inputs.deps }}
-      run: |
-        set -euo pipefail
-        if [ "${FULL_WORKSPACE}" = "true" ] || [ -z "${BASE}" ] || ! git diff --quiet "${BASE}...HEAD" -- .eslintrc.cjs .eslintignore libs/eslint-config; then
-          pnpm lint
-          exit 0
-        fi
-
-        mapfile -d '' changed_files < <(
-          git diff --name-only --diff-filter=ACMR -z "${BASE}...HEAD" -- \
-            '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs'
-        )
-        if [ "${#changed_files[@]}" -eq 0 ]; then
-          echo "No changed source files need ESLint."
-          exit 0
-        fi
-
-        printf 'Linting %s changed source file(s):\n' "${#changed_files[@]}"
-        printf '  %s\n' "${changed_files[@]}"
-        pnpm exec eslint --cache --cache-location .eslintcache --ignore-path .eslintignore "${changed_files[@]}"
+        BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.before }}
+        DEPS_CHANGED: ${{ inputs.deps }}
+      run: node .github/scripts/run-workspace-lint.cjs check
 
     - name: Typecheck affected workspace packages
       if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
