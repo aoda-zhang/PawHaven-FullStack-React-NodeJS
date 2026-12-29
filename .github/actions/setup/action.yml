@@ -27,6 +27,7 @@ runs:
       with:
         node-version-file: package.json
         cache: ${{ inputs.cache == 'true' && 'pnpm' || '' }}
+        package-manager-cache: ${{ inputs.cache == 'true' }}
 
     - name: Install dependencies
       if: ${{ inputs.install == 'true' }}
