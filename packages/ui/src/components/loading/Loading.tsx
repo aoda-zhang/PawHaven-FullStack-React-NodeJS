@@ -12,7 +12,7 @@ export interface LoadingProps {
 }
 
 export const Loading = ({
-  type = 'global',
+  type = 'local',
   label = 'Loading',
   className,
 }: LoadingProps) => (
