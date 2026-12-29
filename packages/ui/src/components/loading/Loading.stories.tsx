@@ -14,6 +14,7 @@ type Story = StoryObj<typeof meta>;
 export const GlobalLoading: Story = {
   name: 'Global',
   args: {
+    type: 'global',
     label: 'Loading rescue data',
   },
 };
