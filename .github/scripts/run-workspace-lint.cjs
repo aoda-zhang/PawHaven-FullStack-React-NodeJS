@@ -1,22 +1,32 @@
-const { readFileSync } = require('node:fs');
-const { dirname, join, relative, sep } = require('node:path');
+const { existsSync, readFileSync } = require('node:fs');
+const { dirname, isAbsolute, join, relative, sep } = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const mode = process.argv[2];
 const baseSha = process.env.BASE_SHA;
+const pnpmHome = process.env.PNPM_HOME;
+const pnpmExecutable = pnpmHome ? join(pnpmHome, 'bin', 'pnpm') : '';
+const gitExecutable = '/usr/bin/git';
+
+if (!pnpmHome || !isAbsolute(pnpmHome) || !existsSync(pnpmExecutable)) {
+  throw new Error('PNPM_HOME must point to the installed pnpm executable.');
+}
+if (!existsSync(gitExecutable)) {
+  throw new Error('The Git executable was not found at ' + gitExecutable + '.');
+}
 if (!['check', 'fix'].includes(mode)) throw new Error('Usage: run-workspace-lint.cjs <check|fix>.');
 if (!/^[a-f0-9]{40}$/i.test(baseSha || '')) throw new Error('BASE_SHA must be a full commit SHA.');
 
 let failed = false;
 function run(args) {
-  const result = spawnSync('pnpm', args, { cwd: process.cwd(), encoding: 'utf8', stdio: 'inherit' });
+  const result = spawnSync(pnpmExecutable, args, { cwd: process.cwd(), encoding: 'utf8', stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) {
     failed = true;
     if (mode === 'check') process.exit(result.status || 1);
   }
 }
-const diff = spawnSync('git', ['diff', '--name-only', '--diff-filter=ACMR', '-z', baseSha + '...HEAD'], { encoding: 'utf8' });
+const diff = spawnSync(gitExecutable, ['diff', '--name-only', '--diff-filter=ACMR', '-z', baseSha + '...HEAD'], { encoding: 'utf8' });
 if (diff.status !== 0) throw new Error('Unable to read changed files.');
 const changed = diff.stdout.split('\0').filter(Boolean);
 const sourceFiles = changed.filter((file) => /\.(?:[cm]?js|jsx|tsx?)$/i.test(file));
