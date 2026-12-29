@@ -15,6 +15,7 @@ function normalizeSourcePath(filePath) {
     filePath.length === 0 ||
     filePath.startsWith('/') ||
     filePath.includes('\\') ||
+    /[\\u0000-\\u001f\\u007f]/.test(filePath) ||
     filePath.split('/').some((segment) => segment === '' || segment === '.' || segment === '..') ||
     path.posix.normalize(filePath) !== filePath ||
     !FORMAT_EXTENSIONS.has(path.posix.extname(filePath).toLowerCase())
