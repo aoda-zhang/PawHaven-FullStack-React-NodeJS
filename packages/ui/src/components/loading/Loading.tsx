@@ -7,13 +7,11 @@ import animationData from './loading.json';
 
 export interface LoadingProps {
   type?: 'global' | 'local';
-  label?: string;
   className?: string;
 }
 
 export const Loading = ({
   type = 'local',
-  label = 'Loading',
   className,
 }: LoadingProps) => (
   <div
@@ -25,8 +23,6 @@ export const Loading = ({
           )
         : cn('inline-flex size-5 items-center justify-center', className)
     }
-    role="status"
-    aria-label={label}
   >
     {type === 'global' ? (
       <Lottie
