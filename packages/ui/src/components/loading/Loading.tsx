@@ -12,6 +12,9 @@ export interface LoadingProps {
 
 export const Loading = ({ type = 'global', className }: LoadingProps) => (
   <div
+    role={type === 'global' ? 'status' : undefined}
+    aria-atomic={type === 'global' ? 'true' : undefined}
+    aria-hidden={type === 'local' ? true : undefined}
     className={
       type === 'global'
         ? cn(
@@ -22,13 +25,16 @@ export const Loading = ({ type = 'global', className }: LoadingProps) => (
     }
   >
     {type === 'global' ? (
-      <Lottie
-        src={animationData}
-        loop
-        autoplay
-        aria-hidden="true"
-        className="size-16"
-      />
+      <>
+        <span className="sr-only">Loading</span>
+        <Lottie
+          src={animationData}
+          loop
+          autoplay
+          aria-hidden="true"
+          className="size-16"
+        />
+      </>
     ) : (
       <LoaderCircle
         className="text-primary size-full animate-spin"
