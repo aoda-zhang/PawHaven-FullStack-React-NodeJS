@@ -139,7 +139,7 @@ async function publishAutoFix({ github, context, core, payloadPath }) {
   });
   const workflowRun = workflowRunResponse.data;
   if (
-    workflowRun.name !== 'PR Auto-fix' ||
+    workflowRun.path !== '.github/workflows/auto-fix.yml' ||
     workflowRun.event !== 'pull_request' ||
     workflowRun.conclusion !== 'success' ||
     !workflowRun.head_repository ||
