@@ -50,7 +50,7 @@ const RelevantGuideItem = ({ guide }: RelevantGuideItemProps) => {
       className="hover:border-primary h-auto w-full items-start justify-start gap-3 border-transparent bg-transparent p-3 text-left whitespace-normal shadow-none hover:bg-transparent"
     >
       {isPending ? (
-        <Loading className="flex size-5 shrink-0 items-center justify-center [&>div]:size-5" />
+        <Loading type="local" className="size-5 shrink-0" />
       ) : (
         <span className="text-lg" aria-hidden="true">
           {guide.icon}

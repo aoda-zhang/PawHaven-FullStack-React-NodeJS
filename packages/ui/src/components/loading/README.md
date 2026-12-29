@@ -1,10 +1,13 @@
 # Loading
 
-Lottie-based loading indicator with an accessible status label.
+Visual loading indicator with two presentation types.
 
-## Usage guidance
+## Types
 
-Pass a meaningful label. Animation must not be the only indication that work is in progress.
+- `global` (default): fixed viewport overlay with a backdrop and the PawHaven animal animation.
+- `local`: inline circular spinner for an individual control or content area, colored with the `text-primary` theme token.
+
+Use `className` to size the indicator within its presentation. The spinner is decorative; loading context should be provided by the surrounding interface.
 
 ## Tests and examples
 

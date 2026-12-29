@@ -6,14 +6,25 @@ import { RelevantGuides } from '../components/RelevantGuides';
 import { useGuidePdfPreview } from '@/shared/widgets/guide/useGuidePdfPreview';
 
 vi.mock('@pawhaven/ui', async () => {
-  const actual = await vi.importActual<typeof import('@pawhaven/ui')>('@pawhaven/ui');
+  const actual =
+    await vi.importActual<typeof import('@pawhaven/ui')>('@pawhaven/ui');
   return {
     ...actual,
     Button: ({ children, ...props }: React.ComponentProps<'button'>) => (
       <button {...props}>{children}</button>
     ),
-    Loading: ({ className }: { className?: string }) => (
-      <span data-testid="detail-card-loading" data-class-name={className} />
+    Loading: ({
+      type,
+      className,
+    }: {
+      type?: 'global' | 'local';
+      className?: string;
+    }) => (
+      <span
+        data-testid="detail-card-loading"
+        data-type={type}
+        data-class-name={className}
+      />
     ),
   };
 });
@@ -43,7 +54,9 @@ describe('RelevantGuides', () => {
 
     const guideButtons = screen.getAllByRole('button');
     expect(guideButtons).toHaveLength(3);
-    expect(screen.getByText('rescueDetail.relevant_guides')).toBeInTheDocument();
+    expect(
+      screen.getByText('rescueDetail.relevant_guides'),
+    ).toBeInTheDocument();
 
     guideButtons.forEach((button) => fireEvent.click(button));
 
@@ -53,25 +66,37 @@ describe('RelevantGuides', () => {
     expect(useGuidePdfPreview).toHaveBeenNthCalledWith(3, 'firstAid');
   });
 
-  it('disables only the guide whose preview is pending', () => {
-    for (const pendingSlug of ['injuryResponse', 'kittenCare', 'firstAid'] as const) {
-      vi.mocked(useGuidePdfPreview).mockImplementation((slug) => ({
-        isPending: slug === pendingSlug,
-        viewGuide,
-      }) as unknown as ReturnType<typeof useGuidePdfPreview>);
+  it('disables only the guide whose preview is pending and uses local loading', () => {
+    (['injuryResponse', 'kittenCare', 'firstAid'] as const).forEach(
+      (pendingSlug) => {
+        vi.mocked(useGuidePdfPreview).mockImplementation(
+          (slug) =>
+            ({
+              isPending: slug === pendingSlug,
+              viewGuide,
+            }) as unknown as ReturnType<typeof useGuidePdfPreview>,
+        );
 
-      const { unmount } = render(<RelevantGuides />);
-      const buttons = screen.getAllByRole('button');
-      const pendingIndex = ['injuryResponse', 'kittenCare', 'firstAid'].indexOf(
-        pendingSlug,
-      );
+        const { unmount } = render(<RelevantGuides />);
+        const buttons = screen.getAllByRole('button');
+        const pendingIndex = [
+          'injuryResponse',
+          'kittenCare',
+          'firstAid',
+        ].indexOf(pendingSlug);
 
-      expect(buttons).toHaveLength(3);
-      expect(buttons[pendingIndex]).toBeDisabled();
-      expect(buttons.filter((button) => button.hasAttribute('disabled'))).toHaveLength(1);
-      expect(screen.getByTestId('detail-card-loading')).toBeInTheDocument();
+        expect(buttons).toHaveLength(3);
+        expect(buttons[pendingIndex]).toBeDisabled();
+        expect(
+          buttons.filter((button) => button.hasAttribute('disabled')),
+        ).toHaveLength(1);
+        expect(screen.getByTestId('detail-card-loading')).toHaveAttribute(
+          'data-type',
+          'local',
+        );
 
-      unmount();
-    }
+        unmount();
+      },
+    );
   });
 });

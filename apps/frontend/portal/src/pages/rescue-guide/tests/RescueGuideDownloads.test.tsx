@@ -1,11 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { RescueGuideDownloadItem } from '../types';
 import { RescueGuideDownloads } from '../components/RescueGuideDownloads';
+import type { RescueGuideDownloadItem } from '../types';
 
 vi.mock('../constants', async () => {
-  const actual = await vi.importActual<typeof import('../constants')>('../constants');
+  const actual =
+    await vi.importActual<typeof import('../constants')>('../constants');
   return {
     ...actual,
     rescueGuidePresentations: {
@@ -19,13 +20,16 @@ vi.mock('../constants', async () => {
 });
 
 vi.mock('../components/GuideDownloadCard', async () => {
-  const constants = await vi.importActual<typeof import('../constants')>('../constants');
+  const constants =
+    await vi.importActual<typeof import('../constants')>('../constants');
   return {
     GuideDownloadCard: ({ item }: { item: RescueGuideDownloadItem }) => (
       <article
         data-testid="guide-download-card"
         data-slug={item.slug}
-        data-default-icon={String(item.icon === constants.rescueGuideDefaultIcon)}
+        data-default-icon={String(
+          item.icon === constants.rescueGuideDefaultIcon,
+        )}
       >
         <h2>{item.titleKey}</h2>
         <span>{item.fileName}</span>

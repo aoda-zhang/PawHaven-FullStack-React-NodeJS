@@ -36,7 +36,7 @@ export const GuideDownloadCard = ({ item }: GuideDownloadCardProps) => {
       <div className="mt-auto flex w-full gap-2">
         {isPending ? (
           <div className="flex min-w-0 flex-1 items-center justify-center">
-            <Loading className="flex items-center justify-center [&>div]:size-8" />
+            <Loading type="local" className="size-8" />
           </div>
         ) : (
           <Button

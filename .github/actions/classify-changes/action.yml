@@ -1,5 +1,10 @@
 name: classify-changes
 description: Classify changed repository areas.
+inputs:
+  base_sha:
+    description: Base commit for a manually dispatched PR revalidation
+    required: false
+    default: ''
 outputs:
   code:
     description: Source code changed
@@ -31,11 +36,31 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Resolve merge base for supplied base SHA
+      id: merge-base
+      if: ${{ inputs.base_sha != '' }}
+      shell: bash
+      env:
+        BASE_SHA: ${{ inputs.base_sha }}
+      run: |
+        set -euo pipefail
+        if ! git cat-file -e "${BASE_SHA}^{commit}"; then
+          echo "::error::Base SHA is not available in the checkout: ${BASE_SHA}"
+          exit 1
+        fi
+        merge_base="$(git merge-base "${BASE_SHA}" HEAD)"
+        if [ -z "${merge_base}" ]; then
+          echo "::error::Could not calculate the merge base for ${BASE_SHA} and HEAD."
+          exit 1
+        fi
+        echo "sha=${merge_base}" >>"${GITHUB_OUTPUT}"
+
     - name: Classify the diff
       id: filter
-      if: ${{ github.event_name != 'workflow_dispatch' }}
+      if: ${{ github.event_name != 'workflow_dispatch' || inputs.base_sha != '' }}
       uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
       with:
+        base: ${{ steps.merge-base.outputs.sha || inputs.base_sha }}
         filters: |
           code:
             - '**/*.ts'
@@ -128,7 +153,7 @@ runs:
     # A manual dispatch has no base commit to diff against, so everything counts as changed.
     - name: Assume every area changed on manual dispatch
       id: all
-      if: ${{ github.event_name == 'workflow_dispatch' }}
+      if: ${{ github.event_name == 'workflow_dispatch' && inputs.base_sha == '' }}
       shell: bash
       run: |
         for area in code backend frontend react ui i18n tokens deps ci; do

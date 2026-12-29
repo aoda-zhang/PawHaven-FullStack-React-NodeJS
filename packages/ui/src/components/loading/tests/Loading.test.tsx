@@ -7,27 +7,54 @@ import { describe, expect, it, vi } from 'vitest';
 import { Loading } from '../Loading';
 
 vi.mock('lottie-react', () => ({
-  Lottie: ({ autoplay, loop }: { autoplay?: boolean; loop?: boolean }) => (
+  Lottie: ({
+    autoplay,
+    loop,
+    'aria-hidden': ariaHidden,
+  }: {
+    autoplay?: boolean;
+    loop?: boolean;
+    'aria-hidden'?: boolean | 'true';
+  }) => (
     <div
       data-testid="lottie-animation"
       data-autoplay={String(autoplay)}
       data-loop={String(loop)}
+      aria-hidden={ariaHidden}
     />
   ),
 }));
 
 describe('Loading', () => {
-  it('exposes an accessible status label', () => {
-    render(<Loading label="Loading rescue data" />);
+  it('renders an accessible global animal animation by default', () => {
+    const { container } = render(<Loading />);
 
-    expect(
-      screen.getByRole('status', { name: 'Loading rescue data' }),
-    ).toBeInTheDocument();
+    expect(container.firstChild).toHaveClass(
+      'fixed',
+      'inset-0',
+      'bg-background/80',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+    expect(screen.getByRole('status')).toHaveAttribute('aria-atomic', 'true');
+    expect(screen.getByTestId('lottie-animation')).toHaveAttribute(
+      'data-autoplay',
+      'true',
+    );
+    expect(screen.getByTestId('lottie-animation')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
   });
 
-  it('plays the animation on a loop', () => {
-    render(<Loading />);
+  it('renders the global animal animation when explicitly requested', () => {
+    const { container } = render(<Loading type="global" />);
 
+    expect(container.firstChild).toHaveClass(
+      'fixed',
+      'inset-0',
+      'bg-background/80',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
     expect(screen.getByTestId('lottie-animation')).toHaveAttribute(
       'data-autoplay',
       'true',
@@ -35,6 +62,20 @@ describe('Loading', () => {
     expect(screen.getByTestId('lottie-animation')).toHaveAttribute(
       'data-loop',
       'true',
+    );
+  });
+
+  it('renders a decorative local circular spinner without the animal animation', () => {
+    const { container } = render(<Loading type="local" className="size-8" />);
+
+    expect(container.firstChild).toHaveClass('inline-flex', 'size-8');
+    expect(container.firstChild).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('svg')).toHaveClass('text-primary');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('lottie-animation')).not.toBeInTheDocument();
+    expect(container.querySelector('svg')).toHaveClass(
+      'animate-spin',
+      'size-full',
     );
   });
 });

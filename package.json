@@ -84,7 +84,7 @@
     "lint-staged": "^16.2.7",
     "prettier": "^3.8.3",
     "prettier-plugin-tailwindcss": "^0.8.0",
-    "turbo": "^2.11.10",
+    "turbo": "^2.11.17",
     "typescript": "^5.9.3"
   },
   "packageManager": "pnpm@12.4.1"

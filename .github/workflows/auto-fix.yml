@@ -1,0 +1,50 @@
+name: PR Auto-fix
+run-name: PR Auto-fix · ${{ github.event.pull_request.number }}
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches: [develop, main]
+
+concurrency:
+  group: pr-auto-fix-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-fix:
+    name: ESLint and Prettier Auto-fix
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && !(github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # This workflow checks out and executes PR code. It must remain read-only;
+    # the trusted workflow_run publisher performs the repository write separately.
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the workspace without a shared package cache
+        uses: ./.github/actions/setup-no-cache
+
+      - name: Apply ESLint and Prettier fixes to affected workspace projects
+        id: fix
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node .github/scripts/auto-fix-pr-formatting.cjs
+
+      - name: Upload the generated fix payload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pr-autofix
+          path: autofix-artifact/payload.json
+          if-no-files-found: error
+          retention-days: 1

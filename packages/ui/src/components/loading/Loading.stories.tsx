@@ -11,12 +11,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const LoadingStory: Story = {
-  name: 'Loading',
-  render: () => (
-    <Loading
-      label="Loading rescue data"
-      className="flex min-h-32 items-center justify-center"
-    />
-  ),
+export const GlobalLoading: Story = {
+  name: 'Global',
+  args: {
+    type: 'global',
+  },
+};
+
+export const LocalLoading: Story = {
+  name: 'Local',
+  args: {
+    type: 'local',
+    className: 'size-8',
+  },
 };

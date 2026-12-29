@@ -28,7 +28,8 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@pawhaven/ui', async () => {
-  const actual = await vi.importActual<typeof import('@pawhaven/ui')>('@pawhaven/ui');
+  const actual =
+    await vi.importActual<typeof import('@pawhaven/ui')>('@pawhaven/ui');
   return {
     ...actual,
     Carousel: ({ images }: { images: string[] }) => (
@@ -128,9 +129,7 @@ describe('RescueDetailContent', () => {
 
     expect(screen.getByTestId('timeline-description')).toBeEmptyDOMElement();
     expect(screen.queryByText('PawHaven Street 1')).toBeNull();
-    expect(
-      screen.queryByText('Injured cat found near the park'),
-    ).toBeNull();
+    expect(screen.queryByText('Injured cat found near the park')).toBeNull();
   });
 
   it('shows the reporter username on the reported entry', () => {

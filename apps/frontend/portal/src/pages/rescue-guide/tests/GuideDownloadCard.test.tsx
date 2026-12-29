@@ -9,7 +9,8 @@ import { useDownloadGuidePdf } from '@/shared/widgets/guide/guidePdf.mutations';
 import { useGuidePdfPreview } from '@/shared/widgets/guide/useGuidePdfPreview';
 
 vi.mock('@pawhaven/ui', async () => {
-  const actual = await vi.importActual<typeof import('@pawhaven/ui')>('@pawhaven/ui');
+  const actual =
+    await vi.importActual<typeof import('@pawhaven/ui')>('@pawhaven/ui');
   return {
     ...actual,
     Button: ({ children, ...props }: React.ComponentProps<'button'>) => (
@@ -27,14 +28,24 @@ vi.mock('@pawhaven/ui', async () => {
       <button
         type="button"
         onClick={() => {
-          void fileFetchRequest().catch(onError);
+          return fileFetchRequest().catch(onError);
         }}
       >
         {children}
       </button>
     ),
-    Loading: ({ className }: { className?: string }) => (
-      <span data-testid="card-loading" data-class-name={className} />
+    Loading: ({
+      type,
+      className,
+    }: {
+      type?: 'global' | 'local';
+      className?: string;
+    }) => (
+      <span
+        data-testid="card-loading"
+        data-type={type}
+        data-class-name={className}
+      />
     ),
     showToast: vi.fn(),
   };
@@ -86,11 +97,13 @@ describe('GuideDownloadCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /rescueGuide.view/ }));
     expect(viewGuide).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: /rescueGuide.download/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /rescueGuide.download/ }),
+    );
     expect(mutateAsync).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the card loading indicator instead of the view action while preview is pending', () => {
+  it('shows a local card loading indicator instead of the view action while preview is pending', () => {
     vi.mocked(useGuidePdfPreview).mockReturnValue({
       isPending: true,
       viewGuide,
@@ -99,13 +112,20 @@ describe('GuideDownloadCard', () => {
     const { rerender } = render(<GuideDownloadCard item={item} />);
     rerender(<GuideDownloadCard item={item} />);
 
-    expect(screen.getByTestId('card-loading')).toBeInTheDocument();
+    expect(screen.getByTestId('card-loading')).toHaveAttribute(
+      'data-type',
+      'local',
+    );
     expect(screen.getByTestId('card-loading')).toHaveAttribute(
       'data-class-name',
-      expect.stringContaining('[&>div]:size-8'),
+      'size-8',
     );
-    expect(screen.queryByRole('button', { name: /rescueGuide.view/ })).toBeNull();
-    expect(screen.getByRole('button', { name: /rescueGuide.download/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /rescueGuide.view/ }),
+    ).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /rescueGuide.download/ }),
+    ).toBeInTheDocument();
   });
 
   it('shows an error toast when the direct download fails', async () => {
@@ -114,7 +134,9 @@ describe('GuideDownloadCard', () => {
 
     const { rerender } = render(<GuideDownloadCard item={item} />);
     rerender(<GuideDownloadCard item={item} />);
-    fireEvent.click(screen.getByRole('button', { name: /rescueGuide.download/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /rescueGuide.download/ }),
+    );
 
     await waitFor(() => {
       expect(showToast).toHaveBeenCalledWith({

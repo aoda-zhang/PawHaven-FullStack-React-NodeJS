@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "test:watch": "vitest",
-    "lint": "eslint src --ext .ts,.tsx --cache --cache-location .eslintcache"
+    "lint": "eslint src --ext .ts,.tsx --cache --cache-location .eslintcache",
+    "lint:fix": "eslint src --ext .ts,.tsx --cache --cache-location .eslintcache --fix; lint_status=$?; prettier --write src; exit $lint_status"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

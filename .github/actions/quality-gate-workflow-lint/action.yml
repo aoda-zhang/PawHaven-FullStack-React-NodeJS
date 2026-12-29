@@ -20,6 +20,6 @@ runs:
       shell: bash
       run: '"${RUNNER_TEMP}/actionlint" -color'
 
-    - name: Test Gate Check diagnostic reporting
+    - name: Test Gate Check and auto-fix publisher contracts
       shell: bash
-      run: node --test .github/scripts/publish-gate-summary.test.cjs
+      run: node --test .github/scripts/publish-gate-summary.test.cjs .github/scripts/publish-pr-autofix.test.cjs

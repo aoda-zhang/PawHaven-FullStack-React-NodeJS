@@ -1,6 +1,10 @@
 name: Quality gate - static
-description: Repository-wide invariants plus diff-scoped static analysis.
+description: Repository-wide invariants plus workspace-scoped static analysis.
 inputs:
+  base_sha:
+    description: Base commit for manually dispatched PR revalidation
+    required: false
+    default: ''
   code:
     description: Changed-area flag for code
     required: false
@@ -33,7 +37,7 @@ runs:
       if: ${{ inputs.i18n == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
-        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        BASE: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.before }}
       run: pnpm check:i18n -- --base "${BASE:-HEAD~1}"
 
     - name: Design token audit
@@ -52,37 +56,19 @@ runs:
         restore-keys: |
           eslint-${{ runner.os }}-
 
-    - name: Lint changed source files
+    - name: Lint changed workspace projects
       if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
-        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        FULL_WORKSPACE: ${{ inputs.deps }}
-      run: |
-        set -euo pipefail
-        if [ "${FULL_WORKSPACE}" = "true" ] || [ -z "${BASE}" ] || ! git diff --quiet "${BASE}...HEAD" -- .eslintrc.cjs .eslintignore libs/eslint-config; then
-          pnpm lint
-          exit 0
-        fi
-
-        mapfile -d '' changed_files < <(
-          git diff --name-only --diff-filter=ACMR -z "${BASE}...HEAD" -- \
-            '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs'
-        )
-        if [ "${#changed_files[@]}" -eq 0 ]; then
-          echo "No changed source files need ESLint."
-          exit 0
-        fi
-
-        printf 'Linting %s changed source file(s):\n' "${#changed_files[@]}"
-        printf '  %s\n' "${changed_files[@]}"
-        pnpm exec eslint --cache --cache-location .eslintcache --ignore-path .eslintignore "${changed_files[@]}"
+        BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.before }}
+        DEPS_CHANGED: ${{ inputs.deps }}
+      run: node .github/scripts/run-workspace-lint.cjs check
 
     - name: Typecheck affected workspace packages
       if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
-        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        BASE: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.before }}
         FULL_WORKSPACE: ${{ inputs.deps }}
       run: |
         set -euo pipefail

@@ -30,8 +30,10 @@ const codeChecksRequired = env.CODE === 'true' || env.DEPS === 'true';
 const frontendChecksRequired = env.FRONTEND === 'true';
 const reactDoctorRequired = env.REACT === 'true' || env.DEPS === 'true';
 const catalogueRequired = env.UI === 'true';
-const titleRequired = env.GITHUB_EVENT_NAME === 'pull_request';
-const securityRequired = env.GITHUB_EVENT_NAME === 'pull_request';
+const prValidationRequired =
+  env.PR_VALIDATION === 'true' || env.GITHUB_EVENT_NAME === 'pull_request';
+const titleRequired = prValidationRequired;
+const securityRequired = prValidationRequired;
 
 const checks = [
   ['changes', env.CHANGES, true],
@@ -58,7 +60,11 @@ for (const [name, result, required] of checks) {
 console.log(`osv: ${env.OSV} (advisory; does not block merges)`);
 
 if (process.exitCode) {
-  console.error('Gate Check blocked: one or more applicable checks were skipped or failed.');
+  console.error(
+    'Gate Check blocked: one or more applicable checks were skipped or failed.',
+  );
 } else {
-  console.log('Gate Check passed: all applicable checks succeeded; only non-applicable checks were skipped.');
+  console.log(
+    'Gate Check passed: all applicable checks succeeded; only non-applicable checks were skipped.',
+  );
 }
