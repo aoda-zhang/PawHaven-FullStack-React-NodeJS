@@ -65,8 +65,8 @@ project's data is placeholder.
 </div>
 ```
 
-`Loading` from `@pawhaven/ui` is the shared loading indicator. It renders a compact local spinner
-by default; the full-screen animal animation is opt-in through `type="global"`. The indicator is
+`Loading` from `@pawhaven/ui` is the shared loading indicator. It renders the full-screen animal animation by default; a compact local spinner is opt-in through
+`type="local"` and uses the `text-primary` theme token. The indicator is
 decorative, so loading context is communicated by the surrounding interface. It is reached in two ways:
 
 - **Data suspension.** Pages read their primary data with `useSuspenseQuery`; a pending query
