@@ -84,7 +84,9 @@ describe('CaseCard', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rescue case PAW-123' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Rescue case PAW-123' }),
+    );
 
     expect(onClick).toHaveBeenCalledExactlyOnceWith('PAW-123');
   });

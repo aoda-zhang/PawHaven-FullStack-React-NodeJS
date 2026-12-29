@@ -22,22 +22,20 @@ describe('StatusBadge', () => {
     const { rerender } = render(renderBadges());
     rerender(renderBadges());
 
-    for (const status of AnimalStatusSchema.options) {
-      expect(
-        screen.getByText(
-          {
-            pendingReview: 'rescueStatus.pending_review',
-            needsHelp: 'rescueStatus.needs_help',
-            rejected: 'rescueStatus.rejected',
-            rescueInProgress: 'rescueStatus.rescue_in_progress',
-            underTreatment: 'rescueStatus.under_treatment',
-            recovering: 'rescueStatus.recovering',
-            awaitingAdoption: 'rescueStatus.awaiting_adoption',
-            adopted: 'rescueStatus.adopted',
-            deceased: 'rescueStatus.deceased',
-          }[status],
-        ),
-      ).toBeInTheDocument();
-    }
+    const statusLabelKeys = {
+      pendingReview: 'rescueStatus.pending_review',
+      needsHelp: 'rescueStatus.needs_help',
+      rejected: 'rescueStatus.rejected',
+      rescueInProgress: 'rescueStatus.rescue_in_progress',
+      underTreatment: 'rescueStatus.under_treatment',
+      recovering: 'rescueStatus.recovering',
+      awaitingAdoption: 'rescueStatus.awaiting_adoption',
+      adopted: 'rescueStatus.adopted',
+      deceased: 'rescueStatus.deceased',
+    } as const;
+
+    AnimalStatusSchema.options.forEach((status) => {
+      expect(screen.getByText(statusLabelKeys[status])).toBeInTheDocument();
+    });
   });
 });

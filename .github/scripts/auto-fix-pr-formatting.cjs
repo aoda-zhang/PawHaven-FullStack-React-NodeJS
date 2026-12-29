@@ -8,6 +8,7 @@ function run(command, args, options = {}) {
   const result = spawnSync(command, args, {
     encoding: 'utf8',
     stdio: options.capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
+    cwd: options.cwd,
     env: options.env || process.env,
   });
   if (result.error) throw result.error;
@@ -74,31 +75,100 @@ if (sourceFiles.length > 0) {
       ' changed source file(s).',
   );
 }
-const eslintResult =
-  sourceFiles.length > 0
-    ? run(
-        'pnpm',
-        [
-          'exec',
-          'eslint',
-          '--fix',
-          '--cache',
-          '--cache-location',
-          '.eslintcache',
-          '--ignore-path',
-          '.eslintignore',
-          ...sourceFiles,
-        ],
-        { allowFailure: true },
-      )
-    : { status: 0 };
+const portalRoot = 'apps/frontend/portal';
+const portalSourceFiles = sourceFiles
+  .filter((file) => file.startsWith(portalRoot + '/src/'))
+  .map((file) => file.slice(portalRoot.length + 1));
+const otherSourceFiles = sourceFiles.filter(
+  (file) => !file.startsWith(portalRoot + '/src/'),
+);
+const fullWorkspaceLint = changedFiles.some(
+  (file) =>
+    file === 'package.json' ||
+    file === 'pnpm-lock.yaml' ||
+    file === '.eslintrc.cjs' ||
+    file === '.eslintignore' ||
+    file.startsWith('libs/eslint-config/'),
+);
 
-if (prettierFiles.length > 0) {
-  console.log(
-    'Running Prettier on ' + prettierFiles.length + ' changed file(s).',
+let eslintFailed = false;
+if (fullWorkspaceLint) {
+  console.log('Dependency/config changes require the portal workspace lint scope.');
+  const result = run(
+    'pnpm',
+    [
+      'exec',
+      'eslint',
+      '--fix',
+      '--cache',
+      '--cache-location',
+      '.eslintcache',
+      '--ext',
+      '.ts,.tsx',
+      'src',
+    ],
+    { allowFailure: true, cwd: portalRoot },
   );
-  run('pnpm', ['exec', 'prettier', '--write', ...prettierFiles]);
+  eslintFailed ||= result.status !== 0;
+  run('pnpm', ['exec', 'prettier', '--write', 'src'], { cwd: portalRoot });
+} else if (portalSourceFiles.length > 0) {
+  console.log(
+    'Running portal ESLint auto-fix on ' +
+      portalSourceFiles.length +
+      ' changed source file(s).',
+  );
+  const result = run(
+    'pnpm',
+    [
+      'exec',
+      'eslint',
+      '--fix',
+      '--cache',
+      '--cache-location',
+      '.eslintcache',
+      '--ext',
+      '.ts,.tsx',
+      ...portalSourceFiles,
+    ],
+    { allowFailure: true, cwd: portalRoot },
+  );
+  eslintFailed ||= result.status !== 0;
+  run('pnpm', ['exec', 'prettier', '--write', ...portalSourceFiles], {
+    cwd: portalRoot,
+  });
 }
+
+if (otherSourceFiles.length > 0) {
+  console.log(
+    'Running ESLint auto-fix on ' +
+      otherSourceFiles.length +
+      ' other changed source file(s).',
+  );
+  const result = run(
+    'pnpm',
+    [
+      'exec',
+      'eslint',
+      '--fix',
+      '--cache',
+      '--cache-location',
+      '.eslintcache',
+      '--ignore-path',
+      '.eslintignore',
+      ...otherSourceFiles,
+    ],
+    { allowFailure: true },
+  );
+  eslintFailed ||= result.status !== 0;
+  const otherPrettierFiles = otherSourceFiles.filter(
+    (file) => !/\\.min\\.js$/i.test(file),
+  );
+  if (otherPrettierFiles.length > 0) {
+    run('pnpm', ['exec', 'prettier', '--write', ...otherPrettierFiles]);
+  }
+}
+
+const eslintResult = { status: eslintFailed ? 1 : 0 };
 
 const modified = list(
   git(['diff', '--name-only', '--diff-filter=ACMR', '-z']).stdout,

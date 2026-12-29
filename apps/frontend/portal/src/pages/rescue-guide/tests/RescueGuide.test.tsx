@@ -21,11 +21,17 @@ describe('RescueGuide page', () => {
     rerender(<RescueGuide />);
 
     expect(screen.getByText('rescueGuide.eyebrow')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'rescueGuide.title' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'rescueGuide.title' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('rescueGuide.intro')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'rescueGuide.steps_title' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'rescueGuide.steps_title' }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('rescue-steps')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'rescueGuide.documents_title' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'rescueGuide.documents_title' }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('guide-downloads')).toBeInTheDocument();
   });
 });

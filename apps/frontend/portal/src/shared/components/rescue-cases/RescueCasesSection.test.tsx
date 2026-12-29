@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 
-import { AnimalStatusSchema, type RescueListItem } from '@pawhaven/shared/types';
+import {
+  AnimalStatusSchema,
+  type RescueListItem,
+} from '@pawhaven/shared/types';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -82,13 +85,17 @@ describe('RescueCasesSection', () => {
 
     expect(screen.getByTestId('rescue-cases-skeleton')).toBeInTheDocument();
     expect(screen.queryByText('Test Cat')).toBeNull();
-    expect(screen.queryByText((text) => text.startsWith('rescueCases.status_summary'))).toBeNull();
+    expect(screen.queryByText((text) =>
+      text.startsWith('rescueCases.status_summary'),
+    )).toBeNull();
   });
 
   it('hides the status summary while loading', () => {
     render(<RescueCasesSection cases={[]} onCaseClick={vi.fn()} isLoading />);
 
-    expect(screen.queryByText((text) => text.startsWith('rescueCases.status_summary'))).toBeNull();
+    expect(screen.queryByText((text) =>
+      text.startsWith('rescueCases.status_summary'),
+    )).toBeNull();
   });
 
   it('hides the status summary when explicitly disabled', () => {
@@ -100,7 +107,9 @@ describe('RescueCasesSection', () => {
       />,
     );
 
-    expect(screen.queryByText((text) => text.startsWith('rescueCases.status_summary'))).toBeNull();
+    expect(screen.queryByText((text) =>
+      text.startsWith('rescueCases.status_summary'),
+    )).toBeNull();
   });
 
   it('shows the status summary once loading finishes', () => {
@@ -148,9 +157,9 @@ describe('RescueCasesSection', () => {
 
     render(<RescueCasesSection cases={cases} onCaseClick={vi.fn()} />);
 
-    for (const status of AnimalStatusSchema.options) {
+    AnimalStatusSchema.options.forEach((status) => {
       expect(screen.getByText(statusLabelKeys[status])).toBeInTheDocument();
-    }
+    });
   });
 
   it('calls the see-all handler when the action is selected', async () => {

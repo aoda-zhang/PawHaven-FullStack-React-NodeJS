@@ -67,11 +67,8 @@ describe('RelevantGuides', () => {
   });
 
   it('disables only the guide whose preview is pending and uses local loading', () => {
-    for (const pendingSlug of [
-      'injuryResponse',
-      'kittenCare',
-      'firstAid',
-    ] as const) {
+    (['injuryResponse', 'kittenCare', 'firstAid'] as const).forEach(
+      (pendingSlug) => {
       vi.mocked(useGuidePdfPreview).mockImplementation(
         (slug) =>
           ({
@@ -96,7 +93,8 @@ describe('RelevantGuides', () => {
         'local',
       );
 
-      unmount();
-    }
+        unmount();
+      },
+    );
   });
 });

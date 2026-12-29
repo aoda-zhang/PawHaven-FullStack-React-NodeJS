@@ -28,7 +28,7 @@ vi.mock('@pawhaven/ui', async () => {
       <button
         type="button"
         onClick={() => {
-          void fileFetchRequest().catch(onError);
+          return fileFetchRequest().catch(onError);
         }}
       >
         {children}
