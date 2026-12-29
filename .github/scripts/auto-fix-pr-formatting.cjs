@@ -7,7 +7,11 @@ const expectedHeadSha = process.env.EXPECTED_HEAD_SHA;
 const prHeadRef = process.env.PR_HEAD_REF;
 const prNumber = process.env.PR_NUMBER;
 const gitExecutable = '/usr/bin/git';
-const sourceExtensions = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs']);
+const formatExtensions = new Set([
+  '.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs',
+  '.json', '.jsonc', '.json5', '.md', '.mdx', '.yaml', '.yml',
+  '.css', '.scss', '.html', '.svg',
+]);
 
 function run(executable, args, options = {}) {
   const result = spawnSync(executable, args, {
@@ -89,7 +93,7 @@ const files = modified.map((filePath) => {
     filePath.startsWith('/') ||
     filePath.includes('\\') ||
     filePath.split('/').some((segment) => segment === '..' || segment === '.' || segment === '') ||
-    !sourceExtensions.has(path.posix.extname(filePath).toLowerCase())
+    !formatExtensions.has(path.posix.extname(filePath).toLowerCase())
   ) {
     throw new Error('Auto-fix produced an unsupported file path: ' + filePath);
   }
