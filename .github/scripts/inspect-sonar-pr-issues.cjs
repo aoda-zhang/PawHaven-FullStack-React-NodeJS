@@ -113,3 +113,5 @@ async function fetchIssues() {
   console.error(error);
   process.exitCode = 1;
 });
+
+// Temporary diagnostic helper; removed after the PR's SonarCloud findings are resolved.
