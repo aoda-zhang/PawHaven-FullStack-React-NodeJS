@@ -143,6 +143,8 @@ async function publishAutoFix({ github, context, core, payloadPath }) {
     workflowRun.path !== '.github/workflows/auto-fix.yml' ||
     workflowRun.event !== 'pull_request' ||
     workflowRun.conclusion !== 'success' ||
+    !workflowRun.repository ||
+    workflowRun.repository.full_name !== owner + '/' + repo ||
     !workflowRun.head_repository ||
     workflowRun.head_repository.full_name !== owner + '/' + repo
   ) {
@@ -186,7 +188,8 @@ async function publishAutoFix({ github, context, core, payloadPath }) {
     pullRequest.head.repo.full_name !== owner + '/' + repo ||
     pullRequest.head.ref !== payload.head_ref
   ) {
-    throw new Error('The target pull request is closed or no longer belongs to the expected branch.');
+    core.info('The target PR is closed or its head branch changed; skipping this stale auto-fix artifact.');
+    return;
   }
 
   const changedFiles = await github.paginate(github.rest.pulls.listFiles, {
@@ -252,7 +255,8 @@ async function publishAutoFix({ github, context, core, payloadPath }) {
       commit_sha: pullRequest.head.sha,
     });
     if (!isReusableFixCommit(currentCommit.data, payload.expected_head_sha, newTree.data.sha)) {
-      throw new Error('The PR branch advanced independently; refusing to overwrite newer work.');
+      core.info('The PR branch advanced independently; skipping this stale auto-fix artifact.');
+      return;
     }
     publishedHeadSha = pullRequest.head.sha;
     core.info('Reusing the previously published auto-fix commit ' + publishedHeadSha + '.');
@@ -286,6 +290,10 @@ async function publishAutoFix({ github, context, core, payloadPath }) {
         commit_sha: refreshedPullRequest.data.head.sha,
       });
       if (!isReusableFixCommit(refreshedCommit.data, payload.expected_head_sha, newTree.data.sha)) {
+        if (refreshedPullRequest.data.head.sha !== payload.expected_head_sha) {
+          core.info('The PR advanced during publication; skipping this stale auto-fix artifact.');
+          return;
+        }
         throw error;
       }
       publishedHeadSha = refreshedPullRequest.data.head.sha;
@@ -299,7 +307,8 @@ async function publishAutoFix({ github, context, core, payloadPath }) {
     pull_number: pullRequestNumber,
   });
   if (finalPullRequest.data.head.sha !== publishedHeadSha) {
-    throw new Error('The PR head changed before Gate Check dispatch; refusing to validate a stale commit.');
+    core.info('The PR advanced after publication; skipping Gate Check dispatch for the stale commit.');
+    return;
   }
   await github.rest.actions.createWorkflowDispatch({
     owner,
