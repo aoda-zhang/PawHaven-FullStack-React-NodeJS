@@ -92,8 +92,9 @@ function createPublisherMock(initialHeadSha) {
   const calls = { createCommit: 0, updateRef: 0, dispatch: 0 };
 
   const workflowRun = {
-    name: 'PR Auto-fix',
+    path: '.github/workflows/auto-fix.yml',
     event: 'pull_request',
+    repository: { full_name: owner + '/' + repo },
     conclusion: 'success',
     head_repository: { full_name: owner + '/' + repo },
     head_sha: expectedHeadSha,
