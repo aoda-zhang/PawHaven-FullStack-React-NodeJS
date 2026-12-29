@@ -17,8 +17,21 @@ vi.mock('lottie-react', () => ({
 }));
 
 describe('Loading', () => {
-  it('renders the global animal animation by default', () => {
+  it('renders a local circular spinner by default', () => {
     render(<Loading label="Loading rescue data" />);
+
+    expect(
+      screen.getByRole('status', { name: 'Loading rescue data' }),
+    ).toHaveClass('inline-flex', 'size-5');
+    expect(screen.queryByTestId('lottie-animation')).not.toBeInTheDocument();
+    expect(screen.getByRole('status').querySelector('svg')).toHaveClass(
+      'animate-spin',
+      'size-full',
+    );
+  });
+
+  it('renders the global animal animation when explicitly requested', () => {
+    render(<Loading type="global" label="Loading rescue data" />);
 
     expect(
       screen.getByRole('status', { name: 'Loading rescue data' }),
