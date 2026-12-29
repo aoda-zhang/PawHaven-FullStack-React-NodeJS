@@ -111,11 +111,21 @@ const files = modified.map((filePath) => {
   const fileDescriptor = openSync(filePath, constants.O_RDONLY | constants.O_NOFOLLOW);
   let content;
   try {
-    const stat = fstatSync(fileDescriptor);
-    if (!stat.isFile() || stat.size > 1000000) {
+    const beforeRead = fstatSync(fileDescriptor, { bigint: true });
+    if (!beforeRead.isFile() || beforeRead.size > 1000000n) {
       throw new Error('Auto-fix output must be a regular file no larger than 1 MB: ' + filePath);
     }
     content = readFileSync(fileDescriptor);
+    const afterRead = fstatSync(fileDescriptor, { bigint: true });
+    if (
+      beforeRead.ino !== afterRead.ino ||
+      beforeRead.size !== afterRead.size ||
+      beforeRead.mtimeNs !== afterRead.mtimeNs ||
+      beforeRead.ctimeNs !== afterRead.ctimeNs ||
+      BigInt(content.length) !== afterRead.size
+    ) {
+      throw new Error('Auto-fix output changed while it was being read: ' + filePath);
+    }
   } finally {
     closeSync(fileDescriptor);
   }
