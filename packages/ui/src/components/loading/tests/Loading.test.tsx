@@ -7,11 +7,20 @@ import { describe, expect, it, vi } from 'vitest';
 import { Loading } from '../Loading';
 
 vi.mock('lottie-react', () => ({
-  Lottie: ({ autoplay, loop }: { autoplay?: boolean; loop?: boolean }) => (
+  Lottie: ({
+    autoplay,
+    loop,
+    'aria-hidden': ariaHidden,
+  }: {
+    autoplay?: boolean;
+    loop?: boolean;
+    'aria-hidden'?: boolean | 'true';
+  }) => (
     <div
       data-testid="lottie-animation"
       data-autoplay={String(autoplay)}
       data-loop={String(loop)}
+      aria-hidden={ariaHidden}
     />
   ),
 }));
