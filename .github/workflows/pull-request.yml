@@ -54,16 +54,36 @@ jobs:
 
   title:
     name: PR Title
-    if: ${{ github.event_name == 'pull_request' && !(github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main') }}
+    if: ${{ (github.event_name == 'pull_request' && !(github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main')) || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate PR title
+        if: ${{ github.event_name == 'pull_request' }}
         uses: ./.github/actions/quality-gate-title
+      - name: Validate dispatched PR title
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_HEAD_REF: ${{ github.ref_name }}
+          EXPECTED_HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          pr="$(gh pr view "${PR_NUMBER}" --json title,headRefName,headRefOid)"
+          head_ref="$(jq -r '.headRefName' <<<"${pr}")"
+          head_sha="$(jq -r '.headRefOid' <<<"${pr}")"
+          if [ "${head_ref}" != "${EXPECTED_HEAD_REF}" ] || [ "${head_sha}" != "${EXPECTED_HEAD_SHA}" ]; then
+            echo "::error::The dispatched PR does not match the checked-out branch and commit."
+            exit 1
+          fi
+          title="$(jq -r '.title' <<<"${pr}")"
+          node scripts/check-pr-title.mjs "${title}"
 
   workflow-lint:
     name: Workflow Lint
@@ -82,7 +102,7 @@ jobs:
   security:
     name: Dependency Review
     needs: [changes]
-    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.result == 'success' }}
+    if: ${{ always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '')) && needs.changes.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -91,8 +111,31 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve PR refs for dispatched validation
+        id: pr
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_HEAD_REF: ${{ github.ref_name }}
+          EXPECTED_HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          pr="$(gh pr view "${PR_NUMBER}" --json baseRefName,headRefName,headRefOid)"
+          head_ref="$(jq -r '.headRefName' <<<"${pr}")"
+          head_sha="$(jq -r '.headRefOid' <<<"${pr}")"
+          if [ "${head_ref}" != "${EXPECTED_HEAD_REF}" ] || [ "${head_sha}" != "${EXPECTED_HEAD_SHA}" ]; then
+            echo "::error::The dispatched PR does not match the checked-out branch and commit."
+            exit 1
+          fi
+          echo "base_ref=$(jq -r '.baseRefName' <<<"${pr}")" >>"${GITHUB_OUTPUT}"
+          echo "head_ref=${head_ref}" >>"${GITHUB_OUTPUT}"
+
       - name: Review introduced dependencies
         uses: ./.github/actions/quality-gate-security
+        with:
+          base_ref: ${{ steps.pr.outputs.base_ref || github.event.pull_request.base.ref }}
+          head_ref: ${{ steps.pr.outputs.head_ref || github.event.pull_request.head.ref }}
 
   gate-preflight:
     name: Preflight Gate
@@ -107,6 +150,7 @@ jobs:
         env:
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
           EVENT_NAME: ${{ github.event_name }}
+          PR_VALIDATION: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '') }}
           CHANGES: ${{ needs.changes.result }}
           TITLE: ${{ needs.title.result }}
           WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
@@ -331,6 +375,7 @@ jobs:
           OSV: ${{ needs.osv.result }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
+          PR_VALIDATION: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '') }}
           CODE: ${{ needs.changes.outputs.code }}
           FRONTEND: ${{ needs.changes.outputs.frontend }}
           REACT: ${{ needs.changes.outputs.react }}
@@ -360,6 +405,7 @@ jobs:
           SECURITY: ${{ needs.security.result }}
           OSV: ${{ needs.osv.result }}
           PROMOTION_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'develop' && github.event.pull_request.base.ref == 'main' }}
+          PR_VALIDATION: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '') }}
           CODE: ${{ needs.changes.outputs.code }}
           FRONTEND: ${{ needs.changes.outputs.frontend }}
           REACT: ${{ needs.changes.outputs.react }}
