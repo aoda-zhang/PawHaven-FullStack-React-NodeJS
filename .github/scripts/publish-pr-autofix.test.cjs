@@ -74,3 +74,166 @@ test('reuses only an auto-fix commit with the expected parent and tree', () => {
     false,
   );
 });
+
+const { mkdtempSync, rmSync, writeFileSync } = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { publishAutoFix } = require('./publish-pr-autofix.cjs');
+
+function createPublisherMock(initialHeadSha) {
+  const owner = 'aoda-zhang';
+  const repo = 'PawHaven-FullStack-React-NodeJS';
+  const expectedHeadSha = 'a'.repeat(40);
+  const baseSha = 'b'.repeat(40);
+  const currentBaseSha = 'c'.repeat(40);
+  const fixedHeadSha = 'd'.repeat(40);
+  const filePath = 'packages/ui/src/components/loading/Loading.tsx';
+  let currentHeadSha = initialHeadSha;
+  const calls = { createCommit: 0, updateRef: 0, dispatch: 0 };
+
+  const workflowRun = {
+    name: 'PR Auto-fix',
+    event: 'pull_request',
+    conclusion: 'success',
+    head_repository: { full_name: owner + '/' + repo },
+    head_sha: expectedHeadSha,
+    head_branch: 'feat/loading-global',
+    pull_requests: [{ number: 302 }],
+  };
+
+  const github = {
+    paginate: async () => [{ filename: filePath, status: 'modified' }],
+    rest: {
+      actions: {
+        getWorkflowRun: async () => ({ data: workflowRun }),
+        createWorkflowDispatch: async (args) => {
+          calls.dispatch += 1;
+          calls.dispatchArgs = args;
+        },
+      },
+      pulls: {
+        get: async () => ({
+          data: {
+            state: 'open',
+            head: {
+              sha: currentHeadSha,
+              ref: 'feat/loading-global',
+              repo: { full_name: owner + '/' + repo },
+            },
+            base: { sha: currentBaseSha },
+          },
+        }),
+      },
+      repos: {
+        getContent: async ({ path: requestedPath }) => {
+          if (requestedPath === 'packages/ui/package.json') {
+            return {
+              data: {
+                type: 'file',
+                content: Buffer.from(
+                  JSON.stringify({ name: '@pawhaven/ui', scripts: { lint: 'eslint src' } }),
+                ).toString('base64'),
+              },
+            };
+          }
+          const error = new Error('not found');
+          error.status = 404;
+          throw error;
+        },
+      },
+      git: {
+        getCommit: async ({ commit_sha }) => {
+          if (commit_sha === expectedHeadSha) {
+            return { data: { tree: { sha: 'base-tree-sha' }, parents: [] } };
+          }
+          if (commit_sha === fixedHeadSha) {
+            return {
+              data: {
+                tree: { sha: 'fixed-tree-sha' },
+                parents: [{ sha: expectedHeadSha }],
+              },
+            };
+          }
+          throw new Error('Unexpected commit lookup: ' + commit_sha);
+        },
+        getTree: async () => ({
+          data: {
+            truncated: false,
+            tree: [{ path: filePath, type: 'blob', mode: '100644' }],
+          },
+        }),
+        createBlob: async () => ({ data: { sha: 'fixed-blob-sha' } }),
+        createTree: async () => ({ data: { sha: 'fixed-tree-sha' } }),
+        createCommit: async () => {
+          calls.createCommit += 1;
+          return { data: { sha: fixedHeadSha } };
+        },
+        updateRef: async () => {
+          calls.updateRef += 1;
+          currentHeadSha = fixedHeadSha;
+        },
+      },
+    },
+  };
+
+  return {
+    github,
+    context: {
+      repo: { owner, repo },
+      payload: { workflow_run: { id: 123 } },
+    },
+    calls,
+    expectedHeadSha,
+    baseSha,
+    fixedHeadSha,
+    currentBaseSha,
+    filePath,
+    getCurrentHead: () => currentHeadSha,
+  };
+}
+
+async function runPublisher(t, mock) {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'pawhaven-autofix-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const payloadPath = path.join(directory, 'payload.json');
+  writeFileSync(payloadPath, JSON.stringify({
+    version: 1,
+    changed: true,
+    base_sha: mock.baseSha,
+    expected_head_sha: mock.expectedHeadSha,
+    head_ref: 'feat/loading-global',
+    pr_number: 302,
+    files: [{
+      path: mock.filePath,
+      content_base64: Buffer.from('export const loading = true;').toString('base64'),
+    }],
+  }));
+  await publishAutoFix({
+    github: mock.github,
+    context: mock.context,
+    core: { info: () => {} },
+    payloadPath,
+  });
+}
+
+test('publishes the fix and dispatches Gate Check for the new PR head', async (t) => {
+  const mock = createPublisherMock('a'.repeat(40));
+  await runPublisher(t, mock);
+
+  assert.equal(mock.getCurrentHead(), mock.fixedHeadSha);
+  assert.equal(mock.calls.createCommit, 1);
+  assert.equal(mock.calls.updateRef, 1);
+  assert.equal(mock.calls.dispatch, 1);
+  assert.equal(mock.calls.dispatchArgs.inputs.base_sha, mock.currentBaseSha);
+  assert.equal(mock.calls.dispatchArgs.inputs.pr_number, '302');
+});
+
+test('reuses an already-published matching fix commit on publisher retry', async (t) => {
+  const mock = createPublisherMock('d'.repeat(40));
+  await runPublisher(t, mock);
+
+  assert.equal(mock.getCurrentHead(), mock.fixedHeadSha);
+  assert.equal(mock.calls.createCommit, 0);
+  assert.equal(mock.calls.updateRef, 0);
+  assert.equal(mock.calls.dispatch, 1);
+});
