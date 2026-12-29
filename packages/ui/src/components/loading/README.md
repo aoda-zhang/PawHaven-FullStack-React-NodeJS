@@ -4,8 +4,8 @@ Visual loading indicator with two presentation types.
 
 ## Types
 
-- `local` (default): inline circular spinner for an individual control or content area.
-- `global`: opt-in fixed viewport overlay with a backdrop and the PawHaven animal animation.
+- `global` (default): fixed viewport overlay with a backdrop and the PawHaven animal animation.
+- `local`: inline circular spinner for an individual control or content area, colored with the `text-primary` theme token.
 
 Use `className` to size the indicator within its presentation. The spinner is decorative; loading context should be provided by the surrounding interface.
 
