@@ -77,6 +77,10 @@ export const RootLayoutMenu = ({
               ))}
             </div>
           )}
+          <div className="hidden md:flex">
+            <LanguageSelector align="end" />
+          </div>
+
           <Button
             variant="ghost"
             type="button"
@@ -95,7 +99,6 @@ export const RootLayoutMenu = ({
               <Menu size={34} aria-hidden="true" />
             )}
           </Button>
-          <LanguageSelector align="end" />
         </div>
       </div>
 
