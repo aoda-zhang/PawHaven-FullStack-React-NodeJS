@@ -64,10 +64,3 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-      - name: Publish SonarCloud issues on the pull request
-        if: ${{ github.event_name == 'pull_request' }}
-        run: node scripts/sonar/publish-issues.mjs
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_PROJECT_KEY: aoda-zhang_PawHaven-FullStack-React-NodeJS
-          GITHUB_TOKEN: ${{ github.token }}
