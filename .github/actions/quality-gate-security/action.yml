@@ -1,5 +1,14 @@
 name: Quality gate - security
 description: Encapsulated security checks for the pull-request quality gate.
+inputs:
+  base_ref:
+    description: Base branch ref for PR-aware workflow_dispatch validation
+    required: false
+    default: ''
+  head_ref:
+    description: Head branch ref for PR-aware workflow_dispatch validation
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
@@ -8,3 +17,5 @@ runs:
       uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
       with:
         fail-on-severity: high
+        base-ref: ${{ inputs.base_ref }}
+        head-ref: ${{ inputs.head_ref }}
