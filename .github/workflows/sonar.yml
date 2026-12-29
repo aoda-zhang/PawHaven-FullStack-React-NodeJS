@@ -1,6 +1,6 @@
 # SonarQube Cloud analysis — code smells, duplication, complexity and the maintainability rating.
 #
-# Runs independently from the Quality Gate and publishes new PR findings in a dedicated comment.
+# Runs independently from the Quality Gate; SonarCloud's GitHub App provides native PR feedback.
 name: Sonar
 run-name: Sonar · ${{ github.head_ref || github.ref_name }}
 
@@ -13,8 +13,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
 
 concurrency:
   group: sonar-${{ github.event.pull_request.number || github.ref }}
