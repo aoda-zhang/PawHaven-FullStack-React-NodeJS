@@ -377,10 +377,10 @@ not enough to name two separate inputs.
 
 ### Loading and Skeleton
 
-- `Loading` has `role="status"` and an accessible `label` (default
-  `"Loading"`). Its `type` is `global` by default (viewport overlay with the
-  animal animation) or `local` (inline circular spinner). The visual indicator
-  is `aria-hidden="true"`.
+- `Loading` renders a decorative visual indicator (`aria-hidden="true"`). Its
+  `type` is `local` by default (inline circular spinner) or `global` (viewport
+  overlay with the animal animation). Loading context belongs to the surrounding
+  interface.
 - `Skeleton` has `role="status"` and `aria-label="Loading"`. Both props can
   be overridden through the spread props.
 
@@ -511,7 +511,7 @@ import the package stylesheet instead:
 
 ### Additive changes (no migration needed)
 
-- `Loading` accepts `type` (`global` or `local`), `label` and `className`.
+- `Loading` accepts `type` (`global` or `local`) and `className`.
 - `Skeleton` exposes `role="status"` and `aria-label="Loading"`.
 - `Carousel` accepts `label` for the region name.
 - `Button` exports `ButtonProps` and `ButtonSize`.
