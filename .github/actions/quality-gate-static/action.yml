@@ -1,5 +1,5 @@
 name: Quality gate - static
-description: Repository-wide invariants plus diff-scoped static analysis.
+description: Repository-wide invariants plus workspace-scoped static analysis.
 inputs:
   base_sha:
     description: Base commit for manually dispatched PR revalidation
@@ -56,7 +56,7 @@ runs:
         restore-keys: |
           eslint-${{ runner.os }}-
 
-    - name: Lint changed source files
+    - name: Lint changed workspace projects
       if: ${{ inputs.code == 'true' || inputs.deps == 'true' }}
       shell: bash
       env:
