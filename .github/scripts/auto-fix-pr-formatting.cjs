@@ -94,7 +94,9 @@ const fullWorkspaceLint = changedFiles.some(
 
 let eslintFailed = false;
 if (fullWorkspaceLint) {
-  console.log('Dependency/config changes require the portal workspace lint scope.');
+  console.log(
+    'Dependency/config changes require the portal workspace lint scope.',
+  );
   const result = run(
     'pnpm',
     [

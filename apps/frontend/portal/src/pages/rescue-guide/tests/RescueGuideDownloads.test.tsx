@@ -5,9 +5,8 @@ import { RescueGuideDownloads } from '../components/RescueGuideDownloads';
 import type { RescueGuideDownloadItem } from '../types';
 
 vi.mock('../constants', async () => {
-  const actual = await vi.importActual<typeof import('../constants')>(
-    '../constants',
-  );
+  const actual =
+    await vi.importActual<typeof import('../constants')>('../constants');
   return {
     ...actual,
     rescueGuidePresentations: {
@@ -21,9 +20,8 @@ vi.mock('../constants', async () => {
 });
 
 vi.mock('../components/GuideDownloadCard', async () => {
-  const constants = await vi.importActual<typeof import('../constants')>(
-    '../constants',
-  );
+  const constants =
+    await vi.importActual<typeof import('../constants')>('../constants');
   return {
     GuideDownloadCard: ({ item }: { item: RescueGuideDownloadItem }) => (
       <article

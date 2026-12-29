@@ -69,29 +69,31 @@ describe('RelevantGuides', () => {
   it('disables only the guide whose preview is pending and uses local loading', () => {
     (['injuryResponse', 'kittenCare', 'firstAid'] as const).forEach(
       (pendingSlug) => {
-      vi.mocked(useGuidePdfPreview).mockImplementation(
-        (slug) =>
-          ({
-            isPending: slug === pendingSlug,
-            viewGuide,
-          }) as unknown as ReturnType<typeof useGuidePdfPreview>,
-      );
+        vi.mocked(useGuidePdfPreview).mockImplementation(
+          (slug) =>
+            ({
+              isPending: slug === pendingSlug,
+              viewGuide,
+            }) as unknown as ReturnType<typeof useGuidePdfPreview>,
+        );
 
-      const { unmount } = render(<RelevantGuides />);
-      const buttons = screen.getAllByRole('button');
-      const pendingIndex = ['injuryResponse', 'kittenCare', 'firstAid'].indexOf(
-        pendingSlug,
-      );
+        const { unmount } = render(<RelevantGuides />);
+        const buttons = screen.getAllByRole('button');
+        const pendingIndex = [
+          'injuryResponse',
+          'kittenCare',
+          'firstAid',
+        ].indexOf(pendingSlug);
 
-      expect(buttons).toHaveLength(3);
-      expect(buttons[pendingIndex]).toBeDisabled();
-      expect(
-        buttons.filter((button) => button.hasAttribute('disabled')),
-      ).toHaveLength(1);
-      expect(screen.getByTestId('detail-card-loading')).toHaveAttribute(
-        'data-type',
-        'local',
-      );
+        expect(buttons).toHaveLength(3);
+        expect(buttons[pendingIndex]).toBeDisabled();
+        expect(
+          buttons.filter((button) => button.hasAttribute('disabled')),
+        ).toHaveLength(1);
+        expect(screen.getByTestId('detail-card-loading')).toHaveAttribute(
+          'data-type',
+          'local',
+        );
 
         unmount();
       },
