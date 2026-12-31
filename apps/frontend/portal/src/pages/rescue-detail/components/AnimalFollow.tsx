@@ -32,11 +32,12 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const isAuthUnavailable = authStatus === 'unavailable';
   const isError =
     followMutation.isError || unfollowMutation.isError || isAuthUnavailable;
-  const errorKey = isAuthUnavailable
-    ? 'errorMessage.UNKNOWN_ERROR'
-    : followMutation.isError
-      ? 'rescueDetail.follow_error'
-      : 'rescueDetail.unfollow_error';
+  let errorKey = 'rescueDetail.unfollow_error';
+  if (isAuthUnavailable) {
+    errorKey = 'errorMessage.UNKNOWN_ERROR';
+  } else if (followMutation.isError) {
+    errorKey = 'rescueDetail.follow_error';
+  }
 
   const handleFollow = () => {
     if (authStatus === 'anonymous') {
