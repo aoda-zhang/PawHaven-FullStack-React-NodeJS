@@ -151,6 +151,12 @@ describe('HomeService.getStats', () => {
       'auth service unavailable',
     );
   });
+
+  it('rejects an invalid volunteer-count payload from auth-service', async () => {
+    const { service } = buildService({}, {}, Number.NaN);
+
+    await expect(service.getStats()).rejects.toThrow();
+  });
 });
 
 describe('HomeService.getHomeData', () => {
