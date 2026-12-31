@@ -30,7 +30,7 @@ describe('currentUserQueryOptions', () => {
     });
     vi.mocked(apiClient.get).mockRejectedValueOnce(error);
 
-    await expect(currentUserQueryOptions().queryFn()).rejects.toBe(error);
+    await expect(fetchCurrentUser()).rejects.toBe(error);
   });
 
   it('uses a stable session-scoped query key without a user id', () => {
