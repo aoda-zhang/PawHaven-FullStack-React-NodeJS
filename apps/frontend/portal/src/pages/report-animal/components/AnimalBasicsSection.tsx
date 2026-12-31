@@ -1,4 +1,3 @@
-import type { ReportAnimalFormValues } from '@pawhaven/shared/types';
 import { FormInput, FormRadio } from '@pawhaven/ui/form';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { AnimalCountStepper } from './AnimalCountStepper';
 import { LocationSection } from './LocationSection';
 import { PhotoUpload } from './PhotoUpload';
+import type { ReportAnimalFormValues } from './reportAnimal.form.schema.js';
 import { ANIMAL_TYPES, RescueAgeValues, SIZES } from './types';
 
 import {

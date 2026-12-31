@@ -1,9 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  createReportAnimalFormSchema,
-  type AnimalReportDto,
-  type ReportAnimalFormValues,
-} from '@pawhaven/shared/types';
+import type { AnimalReportDto } from '@pawhaven/shared/types';
 import { Button, NotificationBanner } from '@pawhaven/ui';
 import { CheckCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -13,6 +9,10 @@ import { useNavigate } from 'react-router-dom';
 
 import { AnimalBasicsSection } from './AnimalBasicsSection';
 import { BehaviorContactSection } from './BehaviorContactSection';
+import {
+  createReportAnimalFormSchema,
+  type ReportAnimalFormValues,
+} from './reportAnimal.form.schema.js';
 
 import { routePaths } from '@/app/router/routePaths';
 import { useFileUploads } from '@/shared/hooks/useFileUploads';

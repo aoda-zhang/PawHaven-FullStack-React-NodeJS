@@ -1,11 +1,12 @@
 import { BYTES_PER_MB, MultiImageUpload } from '@pawhaven/frontend-core';
+import { useController } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+
 import {
   IMAGE_UPLOAD_RULES,
   REPORT_PHOTO_LIMITS,
-} from '@pawhaven/shared/types';
-import type { ReportAnimalFormValues } from '@pawhaven/shared/types';
-import { useController } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
+  type ReportAnimalFormValues,
+} from './reportAnimal.form.schema.js';
 
 const PHOTO_COMPRESSION = {
   maxEdge: IMAGE_UPLOAD_RULES.maxEdge,

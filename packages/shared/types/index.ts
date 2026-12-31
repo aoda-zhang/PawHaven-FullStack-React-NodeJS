@@ -29,10 +29,16 @@ export type {
   AnimalFollowStatus,
   AnimalFollowResult,
 } from './AnimalFollow.schema.js';
-export type { UploadedFile, FileUploadResult } from './FileUpload.schema.js';
+export type {
+  UploadedFile,
+  FileUploadResult,
+} from './FileUpload.schema.js';
+export type {
+  AnimalReportDto,
+  CreateReportAnimalResult,
+} from './ReportAnimal.schema.js';
 
 // schemas
-
 export { MenuItemSchema, MenuSchema } from './Menu.schema.js';
 export { BootstrapDataSchema } from './Bootstrap.schema.js';
 export {
@@ -78,11 +84,15 @@ export {
   AnimalFollowResultSchema,
 } from './AnimalFollow.schema.js';
 export {
-  FILE_UPLOAD_LIMITS,
-  IMAGE_UPLOAD_RULES,
   uploadedFileSchema,
   fileUploadResultSchema,
 } from './FileUpload.schema.js';
+export {
+  AnimalReportSchema,
+  REPORT_PHOTO_COUNT_LIMITS,
+  reporterPhotosSchema,
+  CreateReportAnimalResultSchema,
+} from './ReportAnimal.schema.js';
 
 export {
   guideLocales,
@@ -137,21 +147,3 @@ export type {
   PdfMargin,
   PdfPaperFormat,
 } from './pdf/Options.schema.js';
-
-export {
-  AnimalReportSchema,
-  REPORT_PHOTO_LIMITS,
-  reporterPhotosSchema,
-  ANIMAL_TYPES,
-  SIZES,
-  BEHAVIORS,
-  createReportAnimalFormSchema,
-} from './ReportAnimal.schema.js';
-export type {
-  AnimalReportDto,
-  AnimalType,
-  Size,
-  Behavior,
-  ReportAnimalFormMessages,
-  ReportAnimalFormValues,
-} from './ReportAnimal.schema.js';

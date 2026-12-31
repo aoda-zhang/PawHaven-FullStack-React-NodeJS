@@ -2,9 +2,12 @@ export {
   ANIMAL_TYPES,
   SIZES,
   BEHAVIORS,
-  RescueAgeValues,
   type AnimalType,
   type Size,
   type Behavior,
+} from './reportAnimal.form.schema.js';
+
+export {
+  RescueAgeValues,
   type RescueAge,
 } from '@pawhaven/shared/types';
