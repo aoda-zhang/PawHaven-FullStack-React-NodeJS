@@ -7,7 +7,13 @@ import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 const toLogin = (pathname: string, search: string) =>
   `${routePaths.login}?${routeSearchParams.redirect}=${encodeURIComponent(pathname + search)}`;
 
-const AuthCheck = ({ pathname, search }: { pathname: string; search: string }) => {
+const AuthCheck = ({
+  pathname,
+  search,
+}: {
+  pathname: string;
+  search: string;
+}) => {
   const { data: user } = useSuspenseQuery(currentUserQueryOptions());
 
   if (!user) {

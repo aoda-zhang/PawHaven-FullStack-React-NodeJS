@@ -103,7 +103,9 @@ describe('Auth mutations — current-user cache lifecycle', () => {
         bootstrapQueryKeys.data({ userID: '', menuUpdateAt: '' }),
       ),
     ).toBeUndefined();
-    expect(queryClient.getQueryState(sharedQueryKeys.home.all())).toBeUndefined();
+    expect(
+      queryClient.getQueryState(sharedQueryKeys.home.all()),
+    ).toBeUndefined();
     expect(
       queryClient.getQueryState(sharedQueryKeys.rescueCases.all()),
     ).toBeUndefined();

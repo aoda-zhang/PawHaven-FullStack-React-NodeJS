@@ -7,10 +7,7 @@ import { currentUserQueryOptions } from '@/app/init/currentUser';
 import { StorageKeys } from '@/shared/constants/storageKeys';
 
 export type AuthStatus =
-  | 'checking'
-  | 'authenticated'
-  | 'anonymous'
-  | 'unavailable';
+  'checking' | 'authenticated' | 'anonymous' | 'unavailable';
 
 interface GlobalContextType {
   userInfo: AuthUser | null;

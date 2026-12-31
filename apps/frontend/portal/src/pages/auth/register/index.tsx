@@ -6,8 +6,8 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { AuthLayout } from '../AuthLayout';
 import { useRegister } from '../api/auth.mutations';
+import { AuthLayout } from '../AuthLayout';
 
 import { routePaths } from '@/app/router/routePaths';
 
@@ -35,7 +35,9 @@ export const Register = () => {
             onSubmit={formProps.handleSubmit((data) => {
               registerMutation.mutate(
                 { email: data.email, password: data.password },
-                { onSuccess: () => navigate(routePaths.home, { replace: true }) },
+                {
+                  onSuccess: () => navigate(routePaths.home, { replace: true }),
+                },
               );
             })}
           >
