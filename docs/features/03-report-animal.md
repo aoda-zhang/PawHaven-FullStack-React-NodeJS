@@ -237,22 +237,24 @@ a friendly one.
 | `route.tsx`                                 | `reportAnimalRoute`; public route with optional authentication                                                                                                      |
 | `index.tsx`                                 | Page container; exports `ReportAnimal`                                                                                                                              |
 | `components/ReportAnimalForm.tsx`           | RHF form; uploads photos, maps form values to the DTO, and owns the success card                                                                                    |
+| `components/reportAnimal.form.schema.ts`    | Portal-only form values and browser `File` validation; not exported by `@pawhaven/shared`                                                                          |
 | `components/AnimalBasicsSection.tsx`        | §1.1                                                                                                                                                                |
 | `components/LocationSection.tsx`            | Address + coordinates                                                                                                                                               |
 | `components/PhotoUpload.tsx`                | `photos` field via `MultiImageUpload`; browser compression options, count/size/type validation, processing state, and the upload error for rendering above the grid |
 | `components/AnimalCountStepper.tsx`         | Count −/+                                                                                                                                                           |
 | `components/BehaviorContactSection.tsx`     | §1.2                                                                                                                                                                |
 | `components/StrayCTA.tsx`                   | §1.4 — duplicated from `home`                                                                                                                                       |
-| `components/types.ts`                       | Re-exports `ANIMAL_TYPES`, `SIZES`, `BEHAVIORS`, `RescueAgeValues` and their types from `@pawhaven/shared/types`                                                    |
+| `components/types.ts`                       | Re-exports portal-only animal/size/behaviour options and shared rescue-age values                                                                                  |
 | `utils/reportSubmitError.ts`                | Maps submit failures to the inline message key; returns `null` for errors already shown by the shared toast                                                         |
 | `api/reportAnimal.api.ts` / `.mutations.ts` | The call; the mutation invalidates the rescue-feed and home keys                                                                                                    |
 | `../../shared/utils/apiClient.ts`           | `uploadFiles(files, folder?)` — generic Blob upload helper (shared, not feature-local)                                                                              |
 | `tests/`                                    | Component, validation, DTO-mapping and API tests, plus `ReportAnimal.submit` (400/429/500, unreadable photos, real `id`)                                            |
 
 Validation is schema-first on both sides, and the two schemas are deliberately different shapes:
-`createReportAnimalFormSchema(messages)` builds a client Zod schema with translated messages,
-while the server independently parses `AnimalReportSchema`. They are not shared, because `File`
-cannot cross the wire and data URLs cannot exist in a form value.
+`components/reportAnimal.form.schema.ts` builds the portal-only Zod form schema with translated
+messages and browser `File` validation, while `@pawhaven/shared` owns the API request schema
+`AnimalReportSchema` used by the server. The form schema is not exported from the shared package:
+`File` cannot cross the wire and data URLs cannot exist in an API DTO.
 
 ## 8. What Does Not Exist
 

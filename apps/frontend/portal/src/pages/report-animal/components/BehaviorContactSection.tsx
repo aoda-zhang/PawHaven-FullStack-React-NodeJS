@@ -1,4 +1,3 @@
-import type { ReportAnimalFormValues } from '@pawhaven/shared/types';
 import {
   FormCheckbox,
   FormInput,
@@ -10,6 +9,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { BEHAVIORS } from './types';
+import type { ReportAnimalFormValues } from './reportAnimal.form.schema.js';
 
 import { BEHAVIOR_LABEL_KEYS } from '@/shared/constants/animalLabelKeys';
 
