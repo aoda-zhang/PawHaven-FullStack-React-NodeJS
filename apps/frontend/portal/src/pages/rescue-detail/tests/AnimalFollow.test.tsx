@@ -210,9 +210,9 @@ describe('AnimalFollow', () => {
       name: /rescueDetail\.follow$/,
     });
     expect(button).toBeDisabled();
-    expect(
-      screen.getByRole('alert'),
-    ).toHaveTextContent('errorMessage.UNKNOWN_ERROR');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'errorMessage.UNKNOWN_ERROR',
+    );
     fireEvent.click(button);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(mocks.followMutate).not.toHaveBeenCalled();

@@ -31,9 +31,7 @@ export const RootLayout = () => {
   };
   const { data: bootstrapData } = useBootstrapQuery(scope, {
     enabled:
-      !isAuthPage &&
-      authStatus !== 'checking' &&
-      authStatus !== 'unavailable',
+      !isAuthPage && authStatus !== 'checking' && authStatus !== 'unavailable',
   });
   const menus = bootstrapData?.menus ?? [];
   const navigate = useNavigate();
