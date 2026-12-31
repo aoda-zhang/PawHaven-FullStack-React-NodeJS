@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { currentUserQueryOptions } from './currentUser';
+import { currentUserQueryOptions, fetchCurrentUser } from './currentUser';
 
 import { apiClient } from '@/shared/utils/apiClient';
 
@@ -20,7 +20,7 @@ describe('currentUserQueryOptions', () => {
       Object.assign(new Error('Unauthorized'), { status: 401 }),
     );
 
-    await expect(currentUserQueryOptions().queryFn()).resolves.toBeNull();
+    await expect(fetchCurrentUser()).resolves.toBeNull();
     expect(apiClient.get).toHaveBeenCalledWith('/auth/me');
   });
 
