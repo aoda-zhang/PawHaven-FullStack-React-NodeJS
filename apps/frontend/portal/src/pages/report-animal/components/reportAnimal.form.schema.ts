@@ -20,10 +20,6 @@ export const REPORT_PHOTO_LIMITS = {
   accept: 'image/jpeg,image/png,.jpg,.jpeg,.png',
 } as const;
 
-export const IMAGE_UPLOAD_RULES = {
-  maxEdge: 2000,
-} as const;
-
 const ANIMAL_TYPE_VALUES = ['cat', 'dog', 'other'] as const;
 const SIZE_VALUES = ['small', 'medium', 'large'] as const;
 const BEHAVIOR_VALUES = ['friendly', 'wary', 'aggressive', 'unknown'] as const;
