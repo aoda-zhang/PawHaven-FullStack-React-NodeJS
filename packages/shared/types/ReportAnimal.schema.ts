@@ -46,22 +46,22 @@ const contactInfoSchema = z.object({
  */
 export const AnimalReportSchema = z
   .object({
-  animalType: AnimalTypeSchema,
-  otherAnimalType: z.string().trim().min(1).optional(),
-  age: RescueAgeSchema,
-  size: AnimalSizeSchema,
-  animalCount: z.number().int().min(1, 'Animal count is required'),
-  appearance: AnimalAppearanceSchema,
-  location: RescueLocationSchema,
-  behavior: BehaviorSchema,
-  urgent: z.boolean(),
-  description: z
-    .string()
-    .trim()
-    .min(1, 'Description is required')
-    .max(200, 'Description too long (max 200 characters)'),
-  reporterPhotos: reporterPhotosSchema,
-  contactInfo: contactInfoSchema,
+    animalType: AnimalTypeSchema,
+    otherAnimalType: z.string().trim().min(1).optional(),
+    age: RescueAgeSchema,
+    size: AnimalSizeSchema,
+    animalCount: z.number().int().min(1, 'Animal count is required'),
+    appearance: AnimalAppearanceSchema,
+    location: RescueLocationSchema,
+    behavior: BehaviorSchema,
+    urgent: z.boolean(),
+    description: z
+      .string()
+      .trim()
+      .min(1, 'Description is required')
+      .max(200, 'Description too long (max 200 characters)'),
+    reporterPhotos: reporterPhotosSchema,
+    contactInfo: contactInfoSchema,
   })
   .superRefine((data, ctx) => {
     if (data.animalType === 'other' && !data.otherAnimalType) {

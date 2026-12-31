@@ -24,6 +24,24 @@ describe('AnimalReportSchema API contract', () => {
     expect(AnimalReportSchema.safeParse(validReport).success).toBe(true);
   });
 
+  it('rejects animal categories outside the shared vocabulary', () => {
+    expect(
+      AnimalReportSchema.safeParse({ ...validReport, animalType: 'horse' }).success,
+    ).toBe(false);
+  });
+
+  it('rejects age values outside the shared vocabulary', () => {
+    expect(
+      AnimalReportSchema.safeParse({ ...validReport, age: 'senior' }).success,
+    ).toBe(false);
+  });
+
+  it('rejects size values outside the shared vocabulary', () => {
+    expect(
+      AnimalReportSchema.safeParse({ ...validReport, size: 'extra-large' }).success,
+    ).toBe(false);
+  });
+
   it('accepts a custom animal value when the category is other', () => {
     expect(
       AnimalReportSchema.safeParse({
