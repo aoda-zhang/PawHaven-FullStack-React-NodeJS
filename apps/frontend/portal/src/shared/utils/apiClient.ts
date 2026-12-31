@@ -35,11 +35,9 @@ export const uploadFiles = async (
     formData.append('folder', folder);
   }
 
-  const response = await apiClient.post<unknown, FormData>(
-    endpoint,
-    formData,
-    { timeout: FILE_UPLOAD_TIMEOUT_MS },
-  );
+  const response = await apiClient.post<unknown, FormData>(endpoint, formData, {
+    timeout: FILE_UPLOAD_TIMEOUT_MS,
+  });
 
   return fileUploadResultSchema.parse(response);
 };

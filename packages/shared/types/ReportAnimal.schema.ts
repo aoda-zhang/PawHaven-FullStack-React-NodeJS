@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   AnimalAppearanceSchema,
+  AnimalSizeSchema,
   RescueAgeSchema,
   RescueLocationSchema,
 } from './Rescue.schema.js';
@@ -44,7 +45,7 @@ const contactInfoSchema = z.object({
 export const AnimalReportSchema = z.object({
   animalType: z.string().min(1, 'Animal type is required'),
   age: RescueAgeSchema,
-  size: z.string().min(1, 'Size is required'),
+  size: AnimalSizeSchema,
   animalCount: z.number().int().min(1, 'Animal count is required'),
   appearance: AnimalAppearanceSchema,
   location: RescueLocationSchema,

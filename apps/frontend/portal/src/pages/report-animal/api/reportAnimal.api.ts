@@ -9,10 +9,7 @@ import { apiClient } from '@/shared/utils/apiClient';
 export const createReportAnimal = async (
   data: AnimalReportDto,
 ): Promise<CreateReportAnimalResult> => {
-  const response = await apiClient.post<unknown>(
-    '/core/report-animal',
-    data,
-  );
+  const response = await apiClient.post<unknown>('/core/report-animal', data);
 
   return CreateReportAnimalResultSchema.parse(response);
 };

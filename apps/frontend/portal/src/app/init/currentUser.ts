@@ -1,7 +1,4 @@
-import {
-  AuthUserSchema,
-  type AuthUser,
-} from '@pawhaven/shared/types';
+import { AuthUserSchema, type AuthUser } from '@pawhaven/shared/types';
 
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 import { apiClient } from '@/shared/utils/apiClient';

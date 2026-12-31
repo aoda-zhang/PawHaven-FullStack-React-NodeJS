@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AnimalStatusSchema, AnimalStatus } from './AnimalStatus.js';
 import {
   RescueAgeSchema,
+  AnimalSizeSchema,
   AnimalAppearanceSchema,
   RescueLocationSchema,
   RescueReporterSchema,
@@ -26,7 +27,7 @@ export const RescueDetailSchema = z.object({
   status: AnimalStatusSchema.default(AnimalStatus.PENDING_REVIEW),
   statusDescription: z.string().nullish(),
   description: z.string(),
-  size: z.string(),
+  size: AnimalSizeSchema,
   animalCount: z.number().int(),
   appearance: AnimalAppearanceSchema,
   location: RescueLocationSchema,
