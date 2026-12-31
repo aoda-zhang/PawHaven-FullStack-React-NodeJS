@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 
-import type { ReportAnimalFormValues } from '@pawhaven/shared/types';
+import type { ReportAnimalFormValues } from '../components/reportAnimal.form.schema.js';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

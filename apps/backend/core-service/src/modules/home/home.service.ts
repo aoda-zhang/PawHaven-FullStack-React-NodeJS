@@ -74,7 +74,9 @@ export class HomeService {
   }
 
   private async getVolunteerCount(): Promise<number> {
-    const { data } = await this.authClient.get<unknown>('/volunteer-count');
+    const { data } = await this.authClient.get<{ data: unknown }>(
+      '/volunteer-count',
+    );
     return VolunteerCountSchema.parse(data).count;
   }
 }

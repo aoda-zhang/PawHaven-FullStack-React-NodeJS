@@ -3,19 +3,22 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { InternalJwtKind } from '@pawhaven/backend-core/types';
 
+import type { AnimalReportDto } from '@pawhaven/shared/types';
+
 import { ReportAnimalService } from './reportAnimal.service.js';
 
 const RECORD_ID = 'RPT-0001';
 const PHOTO = 'report-animal/photo-123.png';
 
-const dto = {
+const dto: AnimalReportDto = {
   animalType: 'cat',
   age: 'baby' as const,
   size: 'small',
   animalCount: 1,
   appearance: { color: 'black' },
   location: { address: 'Central Park' },
-  status: 'friendly' as const,
+  behavior: 'friendly',
+  urgent: false,
   description: 'Found a stray kitten',
   reporterPhotos: [PHOTO, PHOTO],
   contactInfo: { email: 'reporter@example.com' },
@@ -28,6 +31,7 @@ const buildService = () => {
     }: {
       select: { id: true };
       data: {
+        [key: string]: unknown;
         reporter: { reporterID: string; reporterName: string | null } | null;
         reporterEmail: string | null;
         animalStatus: string;
@@ -58,6 +62,32 @@ describe('ReportAnimalService.create', () => {
       reporter: { reporterID: 'user-1', reporterName: 'reporter-one' },
       reporterEmail: 'reporter@example.com',
       animalType: 'cat',
+    });
+  });
+
+  it('persists the custom animal type separately from its category', async () => {
+    const { service, create } = buildService();
+
+    await service.create(
+      {
+        ...dto,
+        animalType: 'other',
+        otherAnimalType: 'rabbit',
+        behavior: 'wary',
+        urgent: true,
+      },
+      {
+        kind: 'authenticated',
+        sub: 'user-1',
+      } as never,
+    );
+
+    expect(create.mock.calls[0][0].data).toMatchObject({
+      animalType: 'rabbit',
+      animalTypeCategory: 'other',
+      otherAnimalType: 'rabbit',
+      behavior: 'wary',
+      urgent: true,
     });
   });
 

@@ -3,9 +3,9 @@ import {
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { IMAGE_UPLOAD_RULES } from '@pawhaven/shared/types';
+import { IMAGE_NORMALIZATION_MAX_EDGE } from './uploadPolicy.js';
 
-const MAX_OUTPUT_EDGE = IMAGE_UPLOAD_RULES.maxEdge;
+const MAX_OUTPUT_EDGE = IMAGE_NORMALIZATION_MAX_EDGE;
 const OUTPUT_QUALITY = 82;
 const MAX_INPUT_PIXELS = 16_000_000;
 const WHITE_BACKGROUND = '#ffffff';

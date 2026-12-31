@@ -7,7 +7,13 @@ export type {
   User,
 } from './Auth.schema.js';
 export type { UserStatus } from './UserStatus.js';
-export type { RescueAge, AnimalSize, CreateRescueDto } from './Rescue.schema.js';
+export type {
+  RescueAge,
+  AnimalSize,
+  AnimalType,
+  Behavior,
+  CreateRescueDto,
+} from './Rescue.schema.js';
 export type { RescueListItem } from './RescueList.schema.js';
 export type { RescueListQuery } from './RescueListQuery.schema.js';
 export type {
@@ -61,6 +67,10 @@ export {
   RescueAgeValues,
   AnimalSizeSchema,
   AnimalSizeValues,
+  AnimalTypeValues,
+  AnimalTypeSchema,
+  BehaviorValues,
+  BehaviorSchema,
   AnimalAppearanceSchema,
   CreateRescueDtoSchema,
 } from './Rescue.schema.js';

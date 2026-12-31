@@ -23,7 +23,8 @@ const validReport = () => ({
   animalCount: 1,
   appearance: { color: 'black' },
   location: { address: 'Central Park' },
-  status: 'friendly',
+  behavior: 'friendly',
+  urgent: false,
   description: 'Found a stray kitten',
   reporterPhotos: [PHOTO, PHOTO],
   contactInfo: {},
@@ -85,6 +86,16 @@ describe('ReportAnimalController validation', () => {
     expect(booted.create).toHaveBeenCalledWith(validReport(), CLAIMS);
   });
 
+  it('requires a custom value for the other animal category', async () => {
+    const booted = await boot();
+    app = booted.app;
+
+    const response = await booted.post({ ...validReport(), animalType: 'other' });
+
+    expect(response.status).toBe(HTTP_STATUS_BAD_REQUEST);
+    expect(booted.create).not.toHaveBeenCalled();
+  });
+
   it('rejects an invalid report with every issue the caller has to fix', async () => {
     const booted = await boot();
     app = booted.app;
@@ -92,7 +103,7 @@ describe('ReportAnimalController validation', () => {
     const response = await booted.post({
       ...validReport(),
       animalCount: 0,
-      status: 'nope',
+      behavior: 'nope',
       contactInfo: {},
     });
     const body = (await response.json()) as ErrorBody;
@@ -101,7 +112,7 @@ describe('ReportAnimalController validation', () => {
     expect(body.message).toEqual(
       expect.arrayContaining([
         expect.stringContaining('animalCount'),
-        expect.stringContaining('status'),
+        expect.stringContaining('behavior'),
       ]),
     );
     expect(booted.create).not.toHaveBeenCalled();

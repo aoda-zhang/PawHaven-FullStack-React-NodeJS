@@ -25,12 +25,18 @@ export class ReportAnimalService {
       return await this.prisma.animalReports.create({
         select: { id: true },
         data: {
-          animalType: dto.animalType,
+          animalType:
+            dto.animalType === 'other'
+              ? dto.otherAnimalType!
+              : dto.animalType,
+          animalTypeCategory: dto.animalType,
+          otherAnimalType: dto.otherAnimalType,
           age: dto.age,
           appearance: dto.appearance,
           locationObj: dto.location,
           animalStatus: AnimalStatus.PENDING_REVIEW,
-          statusDescription: dto.statusDescription,
+          behavior: dto.behavior,
+          urgent: dto.urgent,
           description: dto.description,
           size: dto.size,
           animalCount: dto.animalCount,

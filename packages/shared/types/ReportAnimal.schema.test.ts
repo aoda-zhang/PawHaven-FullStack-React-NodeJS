@@ -12,7 +12,8 @@ const validReport = {
   animalCount: 1,
   appearance: { color: 'black' },
   location: { address: 'Central Park' },
-  status: 'other',
+  behavior: 'friendly',
+  urgent: false,
   description: 'A stray cat needs help.',
   reporterPhotos: ['report-animal/photo-1.jpg', 'report-animal/photo-2.webp'],
   contactInfo: {},
@@ -21,6 +22,37 @@ const validReport = {
 describe('AnimalReportSchema API contract', () => {
   it('accepts a valid report containing uploaded storage keys', () => {
     expect(AnimalReportSchema.safeParse(validReport).success).toBe(true);
+  });
+
+  it('accepts a custom animal value when the category is other', () => {
+    expect(
+      AnimalReportSchema.safeParse({
+        ...validReport,
+        animalType: 'other',
+        otherAnimalType: 'rabbit',
+      }).success,
+    ).toBe(true);
+  });
+
+  it('requires a custom value when animalType is other', () => {
+    expect(
+      AnimalReportSchema.safeParse({ ...validReport, animalType: 'other' }).success,
+    ).toBe(false);
+  });
+
+  it('rejects a custom animal value for a standard category', () => {
+    expect(
+      AnimalReportSchema.safeParse({
+        ...validReport,
+        otherAnimalType: 'rabbit',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects behavior values outside the shared vocabulary', () => {
+    expect(
+      AnimalReportSchema.safeParse({ ...validReport, behavior: 'calm' }).success,
+    ).toBe(false);
   });
 
   it('rejects public URLs where storage keys are required', () => {

@@ -9,6 +9,8 @@ export const FILE_UPLOAD_LIMITS = {
   allowedContentTypes: ['image/jpeg', 'image/png', 'image/webp'],
 } as const;
 
+export const IMAGE_NORMALIZATION_MAX_EDGE = 2000;
+
 const DEFAULT_FOLDER = 'uploads';
 
 const toShortUuid = (): string =>

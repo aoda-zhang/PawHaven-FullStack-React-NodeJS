@@ -92,7 +92,7 @@ export const ReportAnimalForm = ({
 
     setPhotoErrorKey(null);
 
-    if (!values.age || !values.size) {
+    if (!values.age || !values.size || !values.behavior) {
       return;
     }
 

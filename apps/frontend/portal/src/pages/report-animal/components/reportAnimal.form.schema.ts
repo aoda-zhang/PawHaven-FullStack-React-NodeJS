@@ -1,6 +1,10 @@
 import {
   AnimalSizeSchema,
   AnimalSizeValues,
+  AnimalTypeSchema,
+  AnimalTypeValues,
+  BehaviorSchema,
+  BehaviorValues,
   REPORT_PHOTO_COUNT_LIMITS,
   RescueAgeSchema,
 } from '@pawhaven/shared/types';
@@ -21,16 +25,13 @@ export const REPORT_PHOTO_LIMITS = {
   accept: 'image/jpeg,image/png,.jpg,.jpeg,.png',
 } as const;
 
-const ANIMAL_TYPE_VALUES = ['cat', 'dog', 'other'] as const;
-const BEHAVIOR_VALUES = ['friendly', 'wary', 'aggressive', 'unknown'] as const;
-
-export const ANIMAL_TYPES = ANIMAL_TYPE_VALUES.map((value) => ({ value }));
+export const ANIMAL_TYPES = AnimalTypeValues.map((value) => ({ value }));
 export const SIZES = AnimalSizeValues.map((value) => ({ value }));
-export const BEHAVIORS = BEHAVIOR_VALUES.map((value) => ({ value }));
+export const BEHAVIORS = BehaviorValues.map((value) => ({ value }));
 
-export type AnimalType = (typeof ANIMAL_TYPE_VALUES)[number];
+export type AnimalType = (typeof AnimalTypeValues)[number];
 export type Size = (typeof AnimalSizeValues)[number];
-export type Behavior = (typeof BEHAVIOR_VALUES)[number];
+export type Behavior = (typeof BehaviorValues)[number];
 
 export interface ReportAnimalFormMessages {
   colorRequired: string;
@@ -52,9 +53,9 @@ export interface ReportAnimalFormMessages {
 const isBrowserFile = (value: unknown): value is File =>
   typeof File !== 'undefined' && value instanceof File;
 
-const animalTypeSchema = z.enum(ANIMAL_TYPE_VALUES);
+const animalTypeSchema = AnimalTypeSchema;
 const sizeSchema = AnimalSizeSchema;
-const behaviorSchema = z.enum(BEHAVIOR_VALUES);
+const behaviorSchema = BehaviorSchema;
 
 export const createReportAnimalFormSchema = (
   messages: ReportAnimalFormMessages,

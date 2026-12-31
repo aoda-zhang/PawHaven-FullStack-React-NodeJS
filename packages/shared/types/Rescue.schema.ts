@@ -12,6 +12,14 @@ export const AnimalSizeSchema = z.enum(AnimalSizeValues);
 
 export type AnimalSize = z.infer<typeof AnimalSizeSchema>;
 
+export const AnimalTypeValues = ['cat', 'dog', 'other'] as const;
+export const AnimalTypeSchema = z.enum(AnimalTypeValues);
+export type AnimalType = z.infer<typeof AnimalTypeSchema>;
+
+export const BehaviorValues = ['friendly', 'wary', 'aggressive', 'unknown'] as const;
+export const BehaviorSchema = z.enum(BehaviorValues);
+export type Behavior = z.infer<typeof BehaviorSchema>;
+
 const MaxColorLength = 50;
 
 export const AnimalAppearanceSchema = z.object({

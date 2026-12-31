@@ -3,6 +3,8 @@ import { z } from 'zod';
 import {
   AnimalAppearanceSchema,
   AnimalSizeSchema,
+  AnimalTypeSchema,
+  BehaviorSchema,
   RescueAgeSchema,
   RescueLocationSchema,
 } from './Rescue.schema.js';
@@ -42,15 +44,17 @@ const contactInfoSchema = z.object({
  * API request contract for submitting an animal report.
  * Browser File objects and form-only values intentionally live in the portal.
  */
-export const AnimalReportSchema = z.object({
-  animalType: z.string().min(1, 'Animal type is required'),
+export const AnimalReportSchema = z
+  .object({
+  animalType: AnimalTypeSchema,
+  otherAnimalType: z.string().trim().min(1).optional(),
   age: RescueAgeSchema,
   size: AnimalSizeSchema,
   animalCount: z.number().int().min(1, 'Animal count is required'),
   appearance: AnimalAppearanceSchema,
   location: RescueLocationSchema,
-  status: z.enum(['dangerous', 'friendly', 'scared', 'other']),
-  statusDescription: z.string().optional(),
+  behavior: BehaviorSchema,
+  urgent: z.boolean(),
   description: z
     .string()
     .trim()
@@ -58,7 +62,23 @@ export const AnimalReportSchema = z.object({
     .max(200, 'Description too long (max 200 characters)'),
   reporterPhotos: reporterPhotosSchema,
   contactInfo: contactInfoSchema,
-});
+  })
+  .superRefine((data, ctx) => {
+    if (data.animalType === 'other' && !data.otherAnimalType) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Specify the animal type',
+        path: ['otherAnimalType'],
+      });
+    }
+    if (data.animalType !== 'other' && data.otherAnimalType !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Custom animal type is only valid when animalType is other',
+        path: ['otherAnimalType'],
+      });
+    }
+  });
 
 export type AnimalReportDto = z.infer<typeof AnimalReportSchema>;
 

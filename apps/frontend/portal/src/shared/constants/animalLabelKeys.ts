@@ -1,8 +1,8 @@
 import type {
+  AnimalSize,
   AnimalType,
   Behavior,
   RescueAge,
-  Size,
 } from '@pawhaven/shared/types';
 
 /**
@@ -16,7 +16,7 @@ export const ANIMAL_TYPE_LABEL_KEYS: Record<AnimalType, string> = {
   other: 'reportAnimal.other',
 };
 
-export const SIZE_LABEL_KEYS: Record<Size, string> = {
+export const SIZE_LABEL_KEYS: Record<AnimalSize, string> = {
   small: 'reportAnimal.size_small',
   medium: 'reportAnimal.size_medium',
   large: 'reportAnimal.size_large',

@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import { MultiImageUpload } from '@pawhaven/frontend-core';
-import type { ReportAnimalFormValues } from '@pawhaven/shared/types';
+import type { ReportAnimalFormValues } from '../components/reportAnimal.form.schema.js';
 import {
   act,
   fireEvent,
