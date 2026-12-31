@@ -5,6 +5,11 @@ import { httpRequestErrors } from '../../api/types';
 
 import { getRequestQueryOptions } from './reactQuery';
 
+vi.mock('@pawhaven/ui', () => ({
+  notificationType: { info: 'info' },
+  showToast: vi.fn(),
+}));
+
 const getRetry = (maxRetry = 2) =>
   getRequestQueryOptions({ maxRetry }).defaultOptions.queries.retry;
 
