@@ -245,10 +245,8 @@ messages and browser `File` validation, while `@pawhaven/shared` owns the API re
   path at all.
 - **No duplicate detection.** No radius/species dedupe, no `guestToken`.
 - **Guest submission is supported.** Guests can submit reports and photos without an account. Their reporter identity is null; an optional email is stored privately. There is no guest report-management or edit/delete endpoint.
-- **No urgency tiers.** `low/medium/high/critical` does not exist. The one `urgent` boolean is
-  folded into a temperament enum the user never sees and the service then discards — see
-  [§6.2](#62-status--and-a-name-collision). Nothing downstream can tell an urgent report from a
-  calm one.
+- **No urgency tiers.** `low/medium/high/critical` does not exist. The `urgent` boolean is
+  persisted independently, but there is no severity scale or priority-based ranking.
 - **No behavior-based public filtering.** New reports persist a typed `behavior` value and an
   independent `urgent` flag, but the public rescue list does not currently filter or rank by them.
 - **Private contact retention.** An optional `reporterEmail` is stored for follow-up and excluded from public rescue DTOs — see [§6.1](#61-contactinfo).
