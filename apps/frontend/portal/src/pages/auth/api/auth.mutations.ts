@@ -9,7 +9,6 @@ export const useLogin = () => {
   return useMutation({
     mutationKey: ['auth', 'login'],
     mutationFn: postLogin,
-    meta: { skipAuthErrorHandling: true },
     onSuccess: async (session) => {
       const currentUserKey = sharedQueryKeys.auth.currentUser();
       await queryClient.cancelQueries({ queryKey: currentUserKey });
@@ -23,7 +22,6 @@ export const useRegister = () => {
   return useMutation({
     mutationKey: ['auth', 'register'],
     mutationFn: postRegister,
-    meta: { skipAuthErrorHandling: true },
     onSuccess: async (session) => {
       const currentUserKey = sharedQueryKeys.auth.currentUser();
       await queryClient.cancelQueries({ queryKey: currentUserKey });
