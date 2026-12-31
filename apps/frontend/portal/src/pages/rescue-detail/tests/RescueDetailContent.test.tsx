@@ -132,6 +132,26 @@ describe('RescueDetailContent', () => {
     expect(screen.queryByText('Injured cat found near the park')).toBeNull();
   });
 
+  it('renders the typed behavior label for a newly submitted rescue', () => {
+    renderAnimal({
+      ...buildAnimal('PawRescuer'),
+      behavior: 'friendly',
+      urgent: true,
+    });
+
+    expect(screen.getByText('reportAnimal.behavior_friendly')).toBeInTheDocument();
+    expect(screen.queryByText('friendly')).not.toBeInTheDocument();
+  });
+
+  it('keeps the legacy status description visible when no behavior enum exists', () => {
+    renderAnimal({
+      ...buildAnimal('PawRescuer'),
+      statusDescription: 'Legacy behavior note',
+    });
+
+    expect(screen.getByText('Legacy behavior note')).toBeInTheDocument();
+  });
+
   it('shows the reporter username on the reported entry', () => {
     renderContent('PawRescuer');
 
