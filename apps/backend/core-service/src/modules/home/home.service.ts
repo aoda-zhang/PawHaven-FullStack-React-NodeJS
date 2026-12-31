@@ -7,9 +7,9 @@ import {
 } from '@pawhaven/backend-core/constants';
 import {
   AnimalStatus,
-  ApiResponseEnvelope,
-  HeroStats,
   HomeData,
+  HeroStats,
+  VolunteerCountSchema,
 } from '@pawhaven/shared/types';
 import { PrismaClient } from '@prismaClient/index.js';
 
@@ -74,14 +74,7 @@ export class HomeService {
   }
 
   private async getVolunteerCount(): Promise<number> {
-    const { data } =
-      await this.authClient.get<ApiResponseEnvelope>('/volunteer-count');
-    const { count } = data as { count: number };
-
-    if (typeof count !== 'number') {
-      throw new Error('Volunteer count response is invalid');
-    }
-
-    return count;
+    const { data } = await this.authClient.get<unknown>('/volunteer-count');
+    return VolunteerCountSchema.parse(data).count;
   }
 }

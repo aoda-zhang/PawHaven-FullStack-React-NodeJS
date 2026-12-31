@@ -37,6 +37,7 @@ export type {
   AnimalReportDto,
   CreateReportAnimalResult,
 } from './ReportAnimal.schema.js';
+export type { VolunteerCount } from './VolunteerCount.schema.js';
 
 // schemas
 export { MenuItemSchema, MenuSchema } from './Menu.schema.js';
@@ -93,6 +94,7 @@ export {
   reporterPhotosSchema,
   CreateReportAnimalResultSchema,
 } from './ReportAnimal.schema.js';
+export { VolunteerCountSchema } from './VolunteerCount.schema.js';
 
 export {
   guideLocales,

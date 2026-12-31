@@ -1,13 +1,18 @@
-import type { AnimalReportDto } from '@pawhaven/shared/types';
+import {
+  CreateReportAnimalResultSchema,
+  type AnimalReportDto,
+  type CreateReportAnimalResult,
+} from '@pawhaven/shared/types';
 
 import { apiClient } from '@/shared/utils/apiClient';
-
-export interface CreateReportAnimalResult {
-  id: string;
-}
 
 export const createReportAnimal = async (
   data: AnimalReportDto,
 ): Promise<CreateReportAnimalResult> => {
-  return apiClient.post<CreateReportAnimalResult>('/core/report-animal', data);
+  const response = await apiClient.post<unknown>(
+    '/core/report-animal',
+    data,
+  );
+
+  return CreateReportAnimalResultSchema.parse(response);
 };
