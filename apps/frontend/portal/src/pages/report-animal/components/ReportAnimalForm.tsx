@@ -110,10 +110,10 @@ export const ReportAnimalForm = ({
     }
 
     const dto: AnimalReportDto = {
-      animalType:
-        values.animalType === 'other'
-          ? values.otherAnimalType
-          : values.animalType,
+      animalType: values.animalType,
+      ...(values.animalType === 'other'
+        ? { otherAnimalType: values.otherAnimalType.trim() }
+        : {}),
       age: values.age,
       size: values.size,
       animalCount: values.animalCount,
@@ -126,8 +126,8 @@ export const ReportAnimalForm = ({
           ? { latitude: values.latitude, longitude: values.longitude }
           : {}),
       },
-      status: isUrgent ? 'dangerous' : 'other',
-      statusDescription: values.behavior ?? '',
+      behavior: values.behavior,
+      urgent: isUrgent,
       reporterPhotos,
       description,
       contactInfo: {
