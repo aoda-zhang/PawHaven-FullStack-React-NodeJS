@@ -3,7 +3,6 @@ import { QueryClient } from '@tanstack/react-query';
 
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 import { loadConfig } from '@/config';
-import { clearStoredSession } from '@/shared/utils/sessionHint';
 
 const FIVE_MINUTES_MS = 300_000;
 const THIRTY_MINUTES_MS = 1_800_000;
@@ -24,15 +23,20 @@ export const getQueryClient = (): QueryClient => {
       staleTime: queryConfig?.staleTime ?? FIVE_MINUTES_MS,
       gcTime: queryConfig?.gcTime ?? THIRTY_MINUTES_MS,
       onAuthError: () => {
-        clearStoredSession();
         const { pathname, search } = window.location;
         const isAuthPage =
           pathname === routePaths.login || pathname === routePaths.register;
-        if (!isAuthPage) {
-          window.location.replace(
-            `${routePaths.login}?${routeSearchParams.redirect}=${encodeURIComponent(`${pathname}${search}`)}`,
-          );
+
+        // Invalid credentials on an auth page do not invalidate an existing
+        // browser session. /auth/me handles anonymous 401 responses locally.
+        if (isAuthPage) {
+          return;
         }
+
+        client?.setQueryData(['auth', 'current'], null);
+        window.location.replace(
+          `${routePaths.login}?${routeSearchParams.redirect}=${encodeURIComponent(`${pathname}${search}`)}`,
+        );
       },
     }),
   );

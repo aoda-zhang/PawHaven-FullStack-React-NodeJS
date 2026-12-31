@@ -1,111 +1,50 @@
-import type { CredentialsDto } from '@pawhaven/shared/types';
-import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { storageTool } from '@pawhaven/frontend-core';
+import type { AuthUser } from '@pawhaven/shared/types';
+import { useQuery } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 
-import {
-  useLogin,
-  useLogout,
-  useRegister,
-} from '@/pages/auth/api/auth.mutations';
-import {
-  clearStoredSession,
-  readStoredSession,
-  storeSession,
-  type StoredSession,
-} from '@/shared/utils/sessionHint';
-import { bootstrapQueryOptions } from '@/shared/widgets/bootstrap/bootstrap.queries';
+import { currentUserQueryOptions } from '@/app/init/currentUser';
+import { StorageKeys } from '@/shared/constants/storageKeys';
 
-interface GlobalCallbacks {
-  onSuccess?: () => void;
-  onError?: () => void;
-}
+export type AuthStatus =
+  'checking' | 'authenticated' | 'anonymous' | 'unavailable';
 
 interface GlobalContextType {
-  userInfo: StoredSession | null;
+  userInfo: AuthUser | null;
+  authStatus: AuthStatus;
   isAuthenticated: boolean;
-  isPending: boolean;
-  login: (credentials: CredentialsDto, callbacks?: GlobalCallbacks) => void;
-  register: (credentials: CredentialsDto, callbacks?: GlobalCallbacks) => void;
-  logout: (callbacks?: GlobalCallbacks) => void;
 }
 
 const GlobalContext = createContext<GlobalContextType | undefined>(undefined);
 
 export const GlobalProvider = ({ children }: { children: ReactNode }) => {
-  const [userInfo, setUserInfo] = useState<StoredSession | null>(
-    readStoredSession,
-  );
-  const [isBootstrapping, setIsBootstrapping] = useState(false);
+  const {
+    data: userInfo = null,
+    isPending,
+    isError,
+  } = useQuery(currentUserQueryOptions());
 
-  const loginMutation = useLogin();
-  const registerMutation = useRegister();
-  const logoutMutation = useLogout();
-  const queryClient = useQueryClient();
+  // Remove the legacy localStorage identity snapshot. It is no longer read or
+  // trusted; the HttpOnly backend session is the only authentication source.
+  useEffect(() => {
+    storageTool.remove(StorageKeys.userInfo);
+  }, []);
 
-  const completeAuthentication = (
-    userId: string,
-    callbacks?: GlobalCallbacks,
-  ) => {
-    setUserInfo(storeSession(userId));
-    setIsBootstrapping(true);
-
-    queryClient
-      .fetchQuery({
-        ...bootstrapQueryOptions({ userID: userId, menuUpdateAt: '' }),
-        staleTime: 0,
-      })
-      .then(() => {
-        setIsBootstrapping(false);
-        callbacks?.onSuccess?.();
-      })
-      .catch(() => setIsBootstrapping(false));
-  };
-
-  const login = (credentials: CredentialsDto, callbacks?: GlobalCallbacks) => {
-    loginMutation.mutate(credentials, {
-      onSuccess: (session) => {
-        completeAuthentication(session.user.userId, callbacks);
-      },
-      onError: callbacks?.onError,
-    });
-  };
-
-  const register = (
-    credentials: CredentialsDto,
-    callbacks?: GlobalCallbacks,
-  ) => {
-    registerMutation.mutate(credentials, {
-      onSuccess: (session) => {
-        completeAuthentication(session.user.userId, callbacks);
-      },
-      onError: callbacks?.onError,
-    });
-  };
-
-  const logout = (callbacks?: GlobalCallbacks) => {
-    logoutMutation.mutate(undefined, {
-      onSuccess: () => {
-        clearStoredSession();
-        setUserInfo(null);
-        callbacks?.onSuccess?.();
-      },
-      onError: callbacks?.onError,
-    });
-  };
+  let authStatus: AuthStatus = 'anonymous';
+  if (isPending) {
+    authStatus = 'checking';
+  } else if (isError) {
+    authStatus = 'unavailable';
+  } else if (userInfo) {
+    authStatus = 'authenticated';
+  }
 
   return (
     <GlobalContext.Provider
       value={{
         userInfo,
-        isAuthenticated: !!userInfo,
-        isPending:
-          loginMutation.isPending ||
-          registerMutation.isPending ||
-          logoutMutation.isPending ||
-          isBootstrapping,
-        login,
-        register,
-        logout,
+        authStatus,
+        isAuthenticated: authStatus === 'authenticated',
       }}
     >
       {children}
