@@ -30,13 +30,14 @@ export const GlobalProvider = ({ children }: { children: ReactNode }) => {
     storageTool.remove(StorageKeys.userInfo);
   }, []);
 
-  const authStatus: AuthStatus = isPending
-    ? 'checking'
-    : isError
-      ? 'unavailable'
-      : userInfo
-        ? 'authenticated'
-        : 'anonymous';
+  let authStatus: AuthStatus = 'anonymous';
+  if (isPending) {
+    authStatus = 'checking';
+  } else if (isError) {
+    authStatus = 'unavailable';
+  } else if (userInfo) {
+    authStatus = 'authenticated';
+  }
 
   return (
     <GlobalContext.Provider
