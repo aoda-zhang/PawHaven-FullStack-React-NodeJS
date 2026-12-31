@@ -1,78 +1,146 @@
 # State in React
 
-> This document defines where state lives and which layer owns each transition.
+> This document covers **where each piece of state lives** and **which API touches it**. It is not a
+> Redux tutorial or a TanStack Query tutorial — those live in their own docs. This is the decision
+> map: when you add state, which bucket does it go in?
 
-## State ownership
+## The four buckets
 
-| Bucket | Owner | Examples | Persistence |
-| --- | --- | --- | --- |
-| App-wide client state | `GlobalProvider` + `useGlobalContext()` | Current user and derived authentication status | Reconstructed from the backend session |
-| UI language | `I18nProvider` / i18next | Active locale | Managed by i18next |
-| Global UI state | Redux Toolkit + `redux-persist` | `isSysMaintain` | localStorage |
-| Server state | TanStack Query | Current user, bootstrap, rescue cases, reports | Only queries opting in with `meta.persist` |
-| Feature operations | Feature mutation hooks | Login, register, logout, follow/unfollow | Not persisted |
-| Component state | `useState` + `react-hook-form` | Form values, toggles, local loading | No |
+| Bucket              | Tool                                              | Owns                                                                      | Survives refresh?                              |
+| ------------------- | ------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- |
+| **App context**     | `GlobalProvider` + `useGlobalContext()` (Context) | `userInfo`, `isAuthenticated`, `isPending`, `login`, `register`, `logout` | Yes (`localStorage`)                           |
+| **Global UI state** | Redux Toolkit + `redux-persist`                   | `isSysMaintain`                                                           | Yes (`localStorage`)                           |
+| **Server state**    | TanStack Query (`useQuery`, `useMutation`)        | API data, bootstrap, rescue cases, reports                                | Only queries marked `meta.persist` (bootstrap) |
+| **Component state** | `useState` + `react-hook-form`                    | Form values, toggles, local loading                                       | No                                             |
 
-## App context: `GlobalProvider`
+## App context: `GlobalProvider` / `useGlobalContext()`
 
-`GlobalProvider` is mounted inside `QueryProvider` and exposes the globally relevant user state:
+The session facts — **who is signed in** and how the session is changed — live in one context:
+`apps/frontend/portal/src/app/providers/GlobalProvider.tsx`, exposed as
+`useGlobalContext()`. The UI language is not here: it is read from `useTranslation()` (see
+`docs/how-i-build/i18n.md`):
 
-- `userInfo` — current `AuthUser` returned by `GET /auth/me`, or `null` for an anonymous session.
-- `authStatus` — `checking`, `authenticated`, `anonymous`, or `unavailable`.
-- `isAuthenticated` — derived from the validated current-user query.
-
-The context does not own a second copy of the user record. TanStack Query is the only frontend cache for this server-owned data; the context is a convenient read interface for components.
-
-The browser does not restore identity from localStorage. On startup, `GET /auth/me` asks the backend to validate its HttpOnly session cookie. The legacy `userInfo` localStorage entry is removed during migration and is never used to authorize UI or API access.
-
-A 401 from `/auth/me` is a normal anonymous result. A network or server failure is `unavailable`, not `anonymous`. Protected routes wait for the same current-user query and redirect only when it resolves to `null`.
-
-## Authentication operations
-
-Login, register, and logout are feature operations, not global context state:
-
-- `useLogin` is called by the Login page.
-- `useRegister` is called by the Register page.
-- `useLogout` is called by the menu action.
-
-These hooks live in `pages/auth/api/auth.mutations.ts`. On successful login or registration, the returned user is written to the shared current-user query. On logout, the current-user cache is set to `null` and user-scoped caches are cleared.
-
-Do not add these mutations to `GlobalContext`. Components that perform an operation should use its feature hook and own its pending/error UI.
-
-## Current-user query
-
-`apps/frontend/portal/src/app/init/currentUser.ts` owns the `GET /auth/me` query.
-
-Its key is stable and session-scoped:
-
-```ts
-['auth', 'current']
+```tsx
+const { userInfo, isAuthenticated, isPending, login, register, logout } =
+  useGlobalContext();
 ```
 
-Do not include a browser-provided `userId` in this key. The browser cookie and backend validation determine identity. The query is not persisted; it is revalidated after a page reload.
+### What it owns
 
-## Global UI state: Redux Toolkit + redux-persist
+- the UI language is i18n's own state, read with `useTranslation()` and switched with
+  `i18n.changeLanguage`; the provider does not mirror it
+- `userInfo` — the identity hint `{ userId }`, seeded from `localStorage` when the provider mounts.
+  It is not a credential and not the authority: it only says which id to paint the shell with until
+  `/auth/me` answers. It is validated and discarded on read by
+  `apps/frontend/portal/src/shared/utils/sessionHint.ts`
+- `isAuthenticated` — derived: `!!userInfo`
+- `isPending` — true while a login, register or logout call is in flight, or while bootstrapping
+- `login(credentials, callbacks?)` — `POST /auth/login`, writes the hint, seeds `currentUser` in the
+  query cache, and fetches `bootstrap` through `queryClient.fetchQuery`
+- `logout(callbacks?)` — `POST /auth/logout`, clears the hint, removes the `bootstrap`,
+  `rescueCases` and `home` query caches
 
-`apps/frontend/portal/src/app/store/` currently holds the system-maintenance flag:
+The hint is also cleared by `QueryProvider`'s `onAuthError`, so a `401` from any request drops it
+instead of leaving a signed-in shell behind. Only the id is stored — no email, no status, no token.
 
-- `global.isSysMaintain` — read by `RootLayout`.
+`register(credentials, callbacks?)` runs the same `completeAuthentication` path after `POST
+/auth/register`: it writes the session hint and fetches `bootstrap`, so registering signs the user in.
 
-Persistence uses a whitelist and does not persist the entire Redux tree.
+### Why Context, not Redux
 
-## UI language
+These facts are **broadly shared** (header, footer, every page), **low-frequency** (the user changes
+once per session), and **read consistently** by unrelated components. Context reads are direct and
+re-render only the components that call `useGlobalContext()`. Writing them into Redux added a
+dispatch, a selector and a persisted serialisation layer for values that were read once and written
+once.
 
-The portal mounts `I18nProvider` once in `AppProvider`. Components read the active locale through `useTranslation()`; language switching is handled by i18next. Do not mirror the locale into another context or Redux slice.
+### Where it is mounted
+
+`GlobalProvider` sits in `apps/frontend/portal/src/app/providers/AppProvider.tsx`, inside
+`I18nProvider` and inside `QueryProvider` (login and logout are mutations):
+
+```tsx
+export const AppProvider = ({ children }) => (
+  <ErrorBoundary FallbackComponent={SystemErrorFallback}>
+    <I18nProvider loadingFallback={<Loading />}>
+      <StoreProvider>
+        <QueryProvider>
+          <GlobalProvider>
+            ← session
+            <QueryErrorBoundary>{children}</QueryErrorBoundary>
+          </GlobalProvider>
+        </QueryProvider>
+      </StoreProvider>
+    </I18nProvider>
+  </ErrorBoundary>
+);
+```
+
+## Global UI state: Redux Toolkit + `redux-persist`
+
+`apps/frontend/portal/src/app/store/` now holds a single flag:
+
+- `global.isSysMaintain` — system-maintenance flag, read by `RootLayout`
+
+The UI language and the signed-in user are **not** here. The language is i18n's own state (see
+`docs/how-i-build/i18n.md`) and the session lives in the app context above. Redux remains
+because the flag is read by the shell rather than by a page, and a second cross-cutting flag should
+not need a new state tool.
+
+Persistence is via `redux-persist` with a **whitelist**: only `global` is persisted, never the whole
+tree:
+
+```js
+export const persistConfig = {
+  key: reducerNames.root,
+  storage, // localStorage
+  whitelist: ['global'], // isSysMaintain only
+};
+```
+
+### How to read / write
+
+```tsx
+// read
+const { isSysMaintain } = useGlobalState();
+```
+
+### What does NOT go here
+
+Server data, form values, page filters, and component toggles never touch Redux. If a piece of state
+is read by fewer than three unrelated components, or changes more than once per session, it does not
+belong in the global store.
 
 ## Server state: TanStack Query
 
-TanStack Query owns API data and mutations. Only queries explicitly marked `meta.persist === true` are persisted by `PersistQueryClientProvider`; current-user identity is intentionally excluded.
+`useQuery`, `useMutation`, `queryClient` — owned by `QueryProvider`
+(`apps/frontend/portal/src/app/providers/QueryProvider.tsx`).
 
-The shared QueryClient error handler handles unexpected API errors. The current-user query handles 401 locally as an anonymous result so an unauthenticated visitor is not redirected merely for opening a public page.
+- **Queries**: current user, bootstrap data, rescue cases, home data, PDF guides
+- **Mutations**: login, logout, register, create report, follow/unfollow animal
+- **Error handling**: `MutationCache.onError` → `handleError` → `showErrorToast` with
+  `errorMessage.<CODE>` i18n keys; `401` triggers `onAuthError` → redirect to login
 
-## Component state
+Server state is persisted only for queries that opt in with `meta.persist === true` — today that is
+`bootstrap`, stored through `PersistQueryClientProvider` (localStorage, 24 h max age). Every other
+query is re-fetched on refresh; the app context (`userInfo`) and the Redux-held
+`isSysMaintain` flag also survive.
 
-- Form values: `react-hook-form` with Zod resolvers.
-- Toggles, modals, and local loading: `useState` in the component that needs them.
-- Page-specific filters: URL search params.
+## Component state: `useState` + `react-hook-form`
 
-Do not introduce another state library unless a concrete requirement cannot be served by these ownership boundaries.
+- **Form values**: `react-hook-form` with Zod resolvers, owned by the form component
+- **Toggles / modals / local loading**: `useState` inside the component that needs it
+- **Page-specific filters**: URL search params (`useSearchParams`), not state
+
+## What does not belong anywhere new
+
+If you are tempted to add a fifth state tool (Zustand, Jotai, another Redux slice), stop. The four
+buckets above cover every state need in this codebase. Adding a fifth tool means two ways to read the
+same thing, and the next contributor will not know which one to use.
+
+## Related documents
+
+- `docs/context/frontend-development-patterns.md` — component rules, form patterns, mutation hooks
+- `docs/how-i-build/eslint-config.md` — the lint rules that keep state-related code consistent
+- `docs/how-i-build/i18n.md` — how the UI language is switched and persisted
+- `libs/eslint-config/web.js` — the React + TanStack Query ESLint rules
