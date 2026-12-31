@@ -139,7 +139,9 @@ describe('RescueDetailContent', () => {
       urgent: true,
     });
 
-    expect(screen.getByText('reportAnimal.behavior_friendly')).toBeInTheDocument();
+    expect(
+      screen.getByText('reportAnimal.behavior_friendly'),
+    ).toBeInTheDocument();
     expect(screen.queryByText('friendly')).not.toBeInTheDocument();
   });
 
