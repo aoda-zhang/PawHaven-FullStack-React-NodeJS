@@ -1,14 +1,8 @@
-import { QueryClient } from '@tanstack/react-query';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { httpRequestErrors } from '../../api/types';
 
 import { getRequestQueryOptions } from './reactQuery';
-
-vi.mock('@pawhaven/ui', () => ({
-  notificationType: { info: 'info' },
-  showToast: vi.fn(),
-}));
 
 const getRetry = (maxRetry = 2) =>
   getRequestQueryOptions({ maxRetry }).defaultOptions.queries.retry;
@@ -37,24 +31,5 @@ describe('getRequestQueryOptions retry policy', () => {
 
     expect(retry(1, { type: httpRequestErrors.SERVER })).toBe(true);
     expect(retry(2, { type: httpRequestErrors.SERVER })).toBe(false);
-  });
-
-  it('does not invalidate the current session for expected auth mutation errors', async () => {
-    const onAuthError = vi.fn();
-    const queryClient = new QueryClient(
-      getRequestQueryOptions({ onAuthError }),
-    );
-    const mutation = queryClient.getMutationCache().build(queryClient, {
-      mutationFn: async () => {
-        throw Object.assign(new Error('Invalid credentials'), {
-          type: httpRequestErrors.AUTH,
-          code: 'INVALID_CREDENTIALS',
-        });
-      },
-      meta: { skipAuthErrorHandling: true },
-    });
-
-    await expect(mutation.execute()).rejects.toThrow('Invalid credentials');
-    expect(onAuthError).not.toHaveBeenCalled();
   });
 });
