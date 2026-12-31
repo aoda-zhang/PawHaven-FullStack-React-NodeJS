@@ -1,45 +1,60 @@
 import { describe, expect, it } from 'vitest';
 
-import { createReportAnimalFormSchema } from './ReportAnimal.schema.js';
+import {
+  AnimalReportSchema,
+  CreateReportAnimalResultSchema,
+} from './ReportAnimal.schema.js';
 
-const messages = {
-  colorRequired: 'color',
-  addressRequired: 'address',
-  photosInvalid: 'invalid',
-  photosFormat: 'format',
-  photosSize: 'size',
-  photosRequired: 'required',
-  photosMax: 'max',
-  otherRequired: 'other',
-  sizeRequired: 'size',
-  ageRequired: 'age',
-  behaviorRequired: 'behavior',
-  emailInvalid: 'email',
-  descriptionRequired: 'description',
-  descriptionMax: 'descriptionMax',
+const validReport = {
+  animalType: 'cat',
+  age: 'adult',
+  size: 'small',
+  animalCount: 1,
+  appearance: { color: 'black' },
+  location: { address: 'Central Park' },
+  status: 'other',
+  description: 'A stray cat needs help.',
+  reporterPhotos: ['report-animal/photo-1.jpg', 'report-animal/photo-2.webp'],
+  contactInfo: {},
 };
 
-const photosSchema = createReportAnimalFormSchema(messages).shape.photos;
-
-const photo = (name: string, type: string, bytes = 1_000) =>
-  new File([new Uint8Array(bytes)], name, { type });
-
-describe('report animal photos schema', () => {
-  it('accepts the WebP a compressed PNG becomes', () => {
-    const result = photosSchema.safeParse([
-      photo('transparent.webp', 'image/webp'),
-      photo('other.webp', 'image/webp'),
-    ]);
-
-    expect(result.success).toBe(true);
+describe('AnimalReportSchema API contract', () => {
+  it('accepts a valid report containing uploaded storage keys', () => {
+    expect(AnimalReportSchema.safeParse(validReport).success).toBe(true);
   });
 
-  it('still rejects a type the pipeline never produces', () => {
-    const result = photosSchema.safeParse([
-      photo('a.gif', 'image/gif'),
-      photo('b.gif', 'image/gif'),
-    ]);
+  it('rejects public URLs where storage keys are required', () => {
+    const result = AnimalReportSchema.safeParse({
+      ...validReport,
+      reporterPhotos: [
+        'https://example.com/photo-1.jpg',
+        'report-animal/photo-2.webp',
+      ],
+    });
 
     expect(result.success).toBe(false);
+  });
+
+  it('rejects a report with fewer than the required photos', () => {
+    const result = AnimalReportSchema.safeParse({
+      ...validReport,
+      reporterPhotos: ['report-animal/photo-1.jpg'],
+    });
+
+    expect(result.success).toBe(false);
+  });
+});
+
+describe('CreateReportAnimalResultSchema', () => {
+  it('accepts a non-empty created report id', () => {
+    expect(
+      CreateReportAnimalResultSchema.parse({ id: 'RPT-123' }),
+    ).toEqual({ id: 'RPT-123' });
+  });
+
+  it('rejects an empty created report id', () => {
+    expect(
+      CreateReportAnimalResultSchema.safeParse({ id: '' }).success,
+    ).toBe(false);
   });
 });
