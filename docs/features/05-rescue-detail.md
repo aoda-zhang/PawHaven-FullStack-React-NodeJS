@@ -34,7 +34,8 @@ all** — the one piece of state a rescuer most needs is invisible.
 
 A card holding the free-text `description` (only when non-empty) and `AnimalBasicInfo`, which
 renders a grid of `InfoTile`s. `InfoTile` is a local presentational atom — an icon, a label, and a
-value — and it exists only here.
+value — and it exists only here. The behavior tile renders the shared `Behavior` enum label for new
+reports and falls back to legacy `statusDescription` text for older records.
 
 ### 1.3 Timeline
 
