@@ -15,7 +15,7 @@ const isUnauthorized = (error: unknown): boolean =>
   'status' in error &&
   error.status === 401;
 
-const fetchCurrentUser = async (): Promise<AuthUser | null> => {
+export const fetchCurrentUser = async (): Promise<AuthUser | null> => {
   try {
     return await apiClient.get<AuthUser>('/auth/me');
   } catch (error) {
