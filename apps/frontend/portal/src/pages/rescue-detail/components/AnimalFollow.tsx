@@ -18,29 +18,44 @@ import { routePaths } from '@/app/router/routePaths';
 export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { isAuthenticated } = useGlobalContext();
+  const { authStatus } = useGlobalContext();
   const { data: status, isLoading } = useFollowStatus(animalId);
   const followMutation = useFollowAnimal();
   const unfollowMutation = useUnfollowAnimal();
   const [isPromptOpen, setIsPromptOpen] = useState(false);
 
+  const isAuthenticated = authStatus === 'authenticated';
+  const isAuthResolved =
+    authStatus === 'authenticated' || authStatus === 'anonymous';
   const isFollowing = isAuthenticated && (status?.isFollowing ?? false);
   const isPending = followMutation.isPending || unfollowMutation.isPending;
-  const isError = followMutation.isError || unfollowMutation.isError;
-  const errorKey = followMutation.isError
-    ? 'rescueDetail.follow_error'
-    : 'rescueDetail.unfollow_error';
+  const isAuthUnavailable = authStatus === 'unavailable';
+  const isError =
+    followMutation.isError || unfollowMutation.isError || isAuthUnavailable;
+  const errorKey = isAuthUnavailable
+    ? 'errorMessage.UNKNOWN_ERROR'
+    : followMutation.isError
+      ? 'rescueDetail.follow_error'
+      : 'rescueDetail.unfollow_error';
 
   const handleFollow = () => {
-    if (!isAuthenticated) {
+    if (authStatus === 'anonymous') {
       setIsPromptOpen(true);
+      return;
+    }
+
+    if (!isAuthenticated) {
       return;
     }
 
     followMutation.mutate(animalId);
   };
 
-  const handleUnfollow = () => unfollowMutation.mutate(animalId);
+  const handleUnfollow = () => {
+    if (isAuthenticated) {
+      unfollowMutation.mutate(animalId);
+    }
+  };
 
   const handleSignUp = () => {
     setIsPromptOpen(false);
@@ -55,6 +70,7 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
           isFollowing={isFollowing}
           isLoading={isLoading}
           isPending={isPending}
+          isDisabled={!isAuthResolved}
           isError={isError}
           errorKey={errorKey}
           onFollow={handleFollow}
