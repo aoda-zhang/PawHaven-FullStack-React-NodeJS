@@ -159,11 +159,10 @@ cannot outlive the token it carries.
 
 ## 6. Frontend Files
 
-| File                               | Role                                                             |
-| ---------------------------------- | ---------------------------------------------------------------- |
 | File | Role |
 | --- | --- |
-| `app/router/guards/AuthenticatedLayout.tsx` | `loginRoute`, `registerRoute`, `AuthenticatedLayout` |
+| `pages/auth/route.config.tsx` | `loginRoute`, `registerRoute` |
+| `app/router/guards/AuthenticatedLayout.tsx` | Authenticated route guard |
 | `pages/auth/login/index.tsx` | Login page and form composition |
 | `pages/auth/register/index.tsx` | Register page and form composition |
 | `pages/auth/AuthLayout.tsx` | Shared auth-page shell |
