@@ -10,7 +10,7 @@ export const FILE_UPLOAD_TIMEOUT_MS = 60_000;
  * Ensures all API requests share the same configuration.
  *
  * Authentication is backend-driven.
- * When gateway/backend returns 401, frontend-core global handlers redirect to login.
+ * frontend-core normalizes request errors; the App-level QueryClient callback handles 401 redirects.
  */
 export const apiClient = createApiClient({
   timeout: loadConfig()?.api?.timeout,
