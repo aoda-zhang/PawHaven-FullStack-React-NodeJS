@@ -36,9 +36,10 @@ describe('Report Animal mutation cache contract', () => {
       defaultOptions: { queries: { retry: false } },
     });
     queryClient.setQueryData(sharedQueryKeys.home.all(), { heroStats: {} });
+    queryClient.setQueryData(['rescueCases'], { items: [] });
   });
 
-  it('invalidates public Home and Rescue Cases data after a successful report', async () => {
+  it('invalidates the affected Home aggregate and preserves the public Rescue Cases list', async () => {
     const Wrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
@@ -55,5 +56,9 @@ describe('Report Animal mutation cache contract', () => {
     expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({
       heroStats: {},
     });
+    expect(queryClient.getQueryState(['rescueCases'])?.isInvalidated).toBe(
+      false,
+    );
+    expect(queryClient.getQueryData(['rescueCases'])).toEqual({ items: [] });
   });
 });
