@@ -18,7 +18,11 @@ import { useUser } from '@/shared/features/auth/api';
 export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { data: user, isLoading: isUserLoading, isError: isUserError } = useUser();
+  const {
+    data: user,
+    isLoading: isUserLoading,
+    isError: isUserError,
+  } = useUser();
   const { data: status, isLoading: isFollowStatusLoading } =
     useFollowStatus(animalId);
   const followMutation = useFollowAnimal();
@@ -67,7 +71,10 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
           onFollow={handleFollow}
           onUnfollow={handleUnfollow}
         />
-        <FollowerCount count={status?.followerCount} isLoading={isFollowStatusLoading} />
+        <FollowerCount
+          count={status?.followerCount}
+          isLoading={isFollowStatusLoading}
+        />
       </section>
       <Dialog
         open={isPromptOpen}
