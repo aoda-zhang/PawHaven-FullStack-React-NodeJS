@@ -82,9 +82,11 @@ describe('query invalidation policies', () => {
     await resetSessionAfterUnauthorized(queryClient);
 
     expect(queryClient.getQueryData(authQueryKeys.currentUser)).toBeNull();
-    expect(queryClient.getQueryCache().find({
-      queryKey: bootstrapQueryKeys.all(),
-    })).toBeUndefined();
+    expect(
+      queryClient.getQueryCache().find({
+        queryKey: bootstrapQueryKeys.all(),
+      }),
+    ).toBeUndefined();
     expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
     expect(
       queryClient.getQueryState(rescueCasesQueryKeys.list()),
