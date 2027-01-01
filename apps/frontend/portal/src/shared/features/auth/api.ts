@@ -79,6 +79,7 @@ export const useLogin = () => {
 
   return useMutation<AuthUser, Error, CredentialsDto>({
     mutationFn: login,
+    meta: { skipAuthError: true },
     onSuccess: async (user) => {
       await queryClient.cancelQueries({
         queryKey: authQueryKeys.currentUser,
@@ -109,6 +110,7 @@ export const useLogout = () => {
 
   return useMutation<void, Error, void>({
     mutationFn: logout,
+    meta: { isShowClientError: true },
     onSuccess: async () => {
       await queryClient.cancelQueries({
         queryKey: authQueryKeys.currentUser,
