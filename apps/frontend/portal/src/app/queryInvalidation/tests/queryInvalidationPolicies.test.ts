@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   invalidateReportAnimalCreatedQueries,
-  removeUserScopedPageQueries,
+  removeSessionDependentPageQueries,
 } from '../queryInvalidationPolicies';
 
 import { homeQueryKeys } from '@/pages/home/api/home.queryKeys';
@@ -36,7 +36,7 @@ describe('query invalidation policies', () => {
     queryClient.setQueryData(homeQueryKeys.content(), { title: 'Home' });
     queryClient.setQueryData(rescueCasesQueryKeys.list(), []);
 
-    removeUserScopedPageQueries(queryClient);
+    removeSessionDependentPageQueries(queryClient);
 
     expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
     expect(
