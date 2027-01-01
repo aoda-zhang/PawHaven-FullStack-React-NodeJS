@@ -225,6 +225,25 @@ function importStatements(source) {
       typeOnly: isTypeOnlyClause(match[2]),
     });
   }
+
+  const sideEffectPattern = /\bimport\s*(['"])([^'"]+)\1/g;
+  for (const match of source.matchAll(sideEffectPattern)) {
+    statements.push({
+      clause: '',
+      specifier: match[2],
+      typeOnly: false,
+    });
+  }
+
+  const dynamicPattern = /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g;
+  for (const match of source.matchAll(dynamicPattern)) {
+    statements.push({
+      clause: '',
+      specifier: match[2],
+      typeOnly: false,
+    });
+  }
+
   return statements;
 }
 
