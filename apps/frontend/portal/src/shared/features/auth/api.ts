@@ -92,6 +92,7 @@ export const useRegister = () => {
     onSuccess: async (user) => {
       await queryClient.cancelQueries({
         queryKey: authQueryKeys.currentUser,
+        exact: true,
       });
       queryClient.setQueryData(authQueryKeys.currentUser, user);
     },
@@ -106,6 +107,7 @@ export const useLogout = () => {
     onSuccess: async () => {
       await queryClient.cancelQueries({
         queryKey: authQueryKeys.currentUser,
+        exact: true,
       });
       queryClient.setQueryData(authQueryKeys.currentUser, null);
     },
