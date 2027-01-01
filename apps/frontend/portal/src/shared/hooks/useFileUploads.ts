@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { uploadFiles } from '@/shared/utils/apiClient';
+import { uploadFiles } from '@/shared/lib/api-client/apiClient';
 
 interface UseFileUploadsOptions {
   endpoint: string;
