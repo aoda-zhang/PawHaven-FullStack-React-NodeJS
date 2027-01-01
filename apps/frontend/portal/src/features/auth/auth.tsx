@@ -1,11 +1,6 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
-import type { ReactNode } from 'react';
-
 import type { AuthUser, CredentialsDto } from '@pawhaven/shared/types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 
 import { getCurrentUser, login, logout, register } from './auth.api';
 import { authQueryKeys } from './auth.queryKeys';

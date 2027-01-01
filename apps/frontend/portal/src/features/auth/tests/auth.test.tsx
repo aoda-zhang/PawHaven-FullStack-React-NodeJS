@@ -68,9 +68,9 @@ describe('Auth hooks using TanStack Query', () => {
       await result.current.mutateAsync(credentials);
     });
 
-    expect(
-      queryClient.getQueryData(authQueryKeys.currentUser()),
-    ).toMatchObject({ userId: 'login-user' });
+    expect(queryClient.getQueryData(authQueryKeys.currentUser())).toMatchObject(
+      { userId: 'login-user' },
+    );
   });
 
   it('registration stores the registered user in the current-user query cache', async () => {
@@ -82,9 +82,9 @@ describe('Auth hooks using TanStack Query', () => {
       await result.current.mutateAsync(credentials);
     });
 
-    expect(
-      queryClient.getQueryData(authQueryKeys.currentUser()),
-    ).toMatchObject({ userId: 'register-user' });
+    expect(queryClient.getQueryData(authQueryKeys.currentUser())).toMatchObject(
+      { userId: 'register-user' },
+    );
   });
 
   it('logout clears the current-user cache after the API succeeds', async () => {
