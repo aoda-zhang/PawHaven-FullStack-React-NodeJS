@@ -46,14 +46,16 @@ export const removeSessionDependentQueries = (queryClient: QueryClient) => {
 /**
  * Resets the current-user state after an authenticated API request is rejected.
  */
-export const resetSessionAfterUnauthorized = (queryClient: QueryClient) => {
-  void queryClient.cancelQueries(
-    {
-      queryKey: authQueryKeys.currentUser,
-      exact: true,
-    },
-    { revert: false },
-  );
-  queryClient.setQueryData(authQueryKeys.currentUser, null);
-  removeSessionDependentQueries(queryClient);
-};
+export const resetSessionAfterUnauthorized = (queryClient: QueryClient) =>
+  queryClient
+    .cancelQueries(
+      {
+        queryKey: authQueryKeys.currentUser,
+        exact: true,
+      },
+      { revert: false },
+    )
+    .then(() => {
+      queryClient.setQueryData(authQueryKeys.currentUser, null);
+      removeSessionDependentQueries(queryClient);
+    });
