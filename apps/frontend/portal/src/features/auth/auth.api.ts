@@ -40,6 +40,6 @@ export const postRegister = async (
   return SessionSchema.parse(data);
 };
 
-export const postLogout = async (): Promise<{ message: string }> => {
-  return apiClient.post<{ message: string }>('/auth/logout');
+export const postLogout = async (): Promise<void> => {
+  await apiClient.post<unknown>('/auth/logout');
 };
