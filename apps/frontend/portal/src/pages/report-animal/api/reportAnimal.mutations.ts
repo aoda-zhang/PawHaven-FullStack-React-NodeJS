@@ -11,9 +11,6 @@ export const useCreateReportAnimal = () => {
     mutationFn: createReportAnimal,
     meta: { isShowClientError: true },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: sharedQueryKeys.rescueCases.all(),
-      });
       queryClient.invalidateQueries({ queryKey: sharedQueryKeys.home.all() });
     },
   });

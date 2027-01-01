@@ -8,9 +8,9 @@ import {
   unfollowAnimal,
 } from '../api/rescueDetail.api';
 
-import { apiClient } from '@/shared/utils/apiClient';
+import { apiClient } from '@/shared/lib/api-client/apiClient';
 
-vi.mock('@/shared/utils/apiClient', () => ({
+vi.mock('@/shared/lib/api-client/apiClient', () => ({
   apiClient: {
     get: vi.fn(),
     post: vi.fn(),

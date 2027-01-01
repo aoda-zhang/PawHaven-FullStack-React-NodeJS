@@ -46,6 +46,16 @@ describe('uploadFiles', () => {
     expect(result).toEqual(blobResult);
   });
 
+  it('rejects an invalid upload response at the transport boundary', async () => {
+    postMock.mockResolvedValue({ files: [{ key: 123 }] });
+
+    await expect(
+      uploadFiles([new File(['a'], 'a.jpg', { type: 'image/jpeg' })], {
+        endpoint: '/files',
+      }),
+    ).rejects.toMatchObject({ name: 'ZodError' });
+  });
+
   it('omits the folder field when not provided', async () => {
     postMock.mockResolvedValue({ files: [] });
 

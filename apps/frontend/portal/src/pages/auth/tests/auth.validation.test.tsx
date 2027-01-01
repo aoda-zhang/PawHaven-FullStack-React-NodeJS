@@ -1,6 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Login } from '../login';
@@ -32,17 +34,23 @@ vi.mock('react-router-dom', () => ({
   ScrollRestoration: () => null,
 }));
 
-vi.mock('@/app/providers/GlobalProvider', () => ({
-  useGlobalContext: () => ({
-    login: vi.fn(),
-    register: vi.fn(),
-    isPending: false,
-  }),
-}));
+const renderWithQueryClient = (ui: ReactNode) => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  const Wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+
+  return render(ui, { wrapper: Wrapper });
+};
 
 describe('Auth validation messages', () => {
   it('shows localized messages when empty login credentials are submitted', async () => {
-    render(<Login />);
+    renderWithQueryClient(<Login />);
 
     fireEvent.click(screen.getByTestId('auth-submit-button'));
 
@@ -57,7 +65,7 @@ describe('Auth validation messages', () => {
   });
 
   it('shows one complete password message when registering with a weak password', async () => {
-    render(<Register />);
+    renderWithQueryClient(<Register />);
 
     fireEvent.change(screen.getByTestId('form-input-password'), {
       target: { value: 'weak' },

@@ -8,43 +8,36 @@
 
 | Bucket              | Tool                                              | Owns                                                                      | Survives refresh?                              |
 | ------------------- | ------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- |
-| **App context**     | `GlobalProvider` + `useGlobalContext()` (Context) | `userInfo`, `isAuthenticated`, `isPending`, `login`, `register`, `logout` | Yes (`localStorage`)                           |
+| **App context**     | `GlobalProvider` + `useGlobalContext()` (Context) | `userInfo`, `authStatus`, `isAuthenticated`, active `language` | No (session from `/auth/me`; language owned by i18next) |
 | **Global UI state** | Redux Toolkit + `redux-persist`                   | `isSysMaintain`                                                           | Yes (`localStorage`)                           |
 | **Server state**    | TanStack Query (`useQuery`, `useMutation`)        | API data, bootstrap, rescue cases, reports                                | Only queries marked `meta.persist` (bootstrap) |
 | **Component state** | `useState` + `react-hook-form`                    | Form values, toggles, local loading                                       | No                                             |
 
 ## App context: `GlobalProvider` / `useGlobalContext()`
 
-The session facts — **who is signed in** and how the session is changed — live in one context:
-`apps/frontend/portal/src/app/providers/GlobalProvider.tsx`, exposed as
-`useGlobalContext()`. The UI language is not here: it is read from `useTranslation()` (see
-`docs/how-i-build/i18n.md`):
+The app-wide read model lives in `apps/frontend/portal/src/app/providers/GlobalProvider.tsx`, exposed
+through `useGlobalContext()`. It provides the current user, resolved authentication status, and a
+read-through language facade over i18next:
 
 ```tsx
-const { userInfo, isAuthenticated, isPending, login, register, logout } =
+const { userInfo, authStatus, isAuthenticated, language, changeLanguage } =
   useGlobalContext();
 ```
 
 ### What it owns
 
-- the UI language is i18n's own state, read with `useTranslation()` and switched with
-  `i18n.changeLanguage`; the provider does not mirror it
-- `userInfo` — the identity hint `{ userId }`, seeded from `localStorage` when the provider mounts.
-  It is not a credential and not the authority: it only says which id to paint the shell with until
-  `/auth/me` answers. It is validated and discarded on read by
-  `apps/frontend/portal/src/shared/utils/sessionHint.ts`
-- `isAuthenticated` — derived: `!!userInfo`
-- `isPending` — true while a login, register or logout call is in flight, or while bootstrapping
-- `login(credentials, callbacks?)` — `POST /auth/login`, writes the hint, seeds `currentUser` in the
-  query cache, and fetches `bootstrap` through `queryClient.fetchQuery`
-- `logout(callbacks?)` — `POST /auth/logout`, clears the hint, removes the `bootstrap`,
-  `rescueCases` and `home` query caches
+- `userInfo` — the backend-validated `AuthUser` returned by `GET /auth/me`; no user identity is
+  read from localStorage.
+- `authStatus` — `checking`, `authenticated`, `anonymous`, or `unavailable`. A 401 from `/auth/me`
+  is a valid anonymous result; network and server failures remain `unavailable`.
+- `isAuthenticated` — derived from `authStatus`, never from a client-side identity hint.
+- `language` and `changeLanguage` — a read-through facade over i18next. The provider owns no duplicate
+  locale state; i18next remains the source of truth.
+- Login, registration and logout are not context actions. They remain feature mutation hooks under
+  `pages/auth/api/auth.mutations.ts`.
 
-The hint is also cleared by `QueryProvider`'s `onAuthError`, so a `401` from any request drops it
-instead of leaving a signed-in shell behind. Only the id is stored — no email, no status, no token.
-
-`register(credentials, callbacks?)` runs the same `completeAuthentication` path after `POST
-/auth/register`: it writes the session hint and fetches `bootstrap`, so registering signs the user in.
+The current-user query retries transient network, 408, 429 and 5xx failures a bounded number of times,
+and refetches on reconnect or window focus.
 
 ### Why Context, not Redux
 
@@ -57,7 +50,7 @@ once.
 ### Where it is mounted
 
 `GlobalProvider` sits in `apps/frontend/portal/src/app/providers/AppProvider.tsx`, inside
-`I18nProvider` and inside `QueryProvider` (login and logout are mutations):
+`I18nProvider` and inside `QueryProvider` (auth mutations remain in the auth page slice):
 
 ```tsx
 export const AppProvider = ({ children }) => (
@@ -66,7 +59,7 @@ export const AppProvider = ({ children }) => (
       <StoreProvider>
         <QueryProvider>
           <GlobalProvider>
-            ← session
+            ← global read model
             <QueryErrorBoundary>{children}</QueryErrorBoundary>
           </GlobalProvider>
         </QueryProvider>
@@ -82,8 +75,8 @@ export const AppProvider = ({ children }) => (
 
 - `global.isSysMaintain` — system-maintenance flag, read by `RootLayout`
 
-The UI language and the signed-in user are **not** here. The language is i18n's own state (see
-`docs/how-i-build/i18n.md`) and the session lives in the app context above. Redux remains
+The signed-in user and active language are not here. The session is reconstructed from the backend
+query; i18next remains the language source of truth. Redux remains
 because the flag is read by the shell rather than by a page, and a second cross-cutting flag should
 not need a new state tool.
 
@@ -122,9 +115,8 @@ belong in the global store.
   `errorMessage.<CODE>` i18n keys; `401` triggers `onAuthError` → redirect to login
 
 Server state is persisted only for queries that opt in with `meta.persist === true` — today that is
-`bootstrap`, stored through `PersistQueryClientProvider` (localStorage, 24 h max age). Every other
-query is re-fetched on refresh; the app context (`userInfo`) and the Redux-held
-`isSysMaintain` flag also survive.
+`bootstrap`, stored through `PersistQueryClientProvider` (localStorage, 24 h max age). Every other query is re-fetched on refresh; only the Redux-held `isSysMaintain` flag survives from
+client state.
 
 ## Component state: `useState` + `react-hook-form`
 

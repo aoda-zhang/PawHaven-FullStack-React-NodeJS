@@ -1,113 +1,63 @@
-import type { CredentialsDto } from '@pawhaven/shared/types';
-import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useState, type ReactNode } from 'react';
-
+import type { AuthUser } from '@pawhaven/shared/types';
+import { useQuery } from '@tanstack/react-query';
 import {
-  useLogin,
-  useLogout,
-  useRegister,
-} from '@/pages/auth/api/auth.mutations';
-import {
-  clearStoredSession,
-  readStoredSession,
-  storeSession,
-  type StoredSession,
-} from '@/shared/utils/sessionHint';
-import { bootstrapQueryOptions } from '@/shared/widgets/bootstrap/bootstrap.queries';
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  type ReactNode,
+} from 'react';
+import { useTranslation } from 'react-i18next';
 
-interface GlobalCallbacks {
-  onSuccess?: () => void;
-  onError?: () => void;
-}
+import { currentUserQueryOptions } from '@/features/auth/auth.queries';
+
+export type AuthStatus =
+  'checking' | 'authenticated' | 'anonymous' | 'unavailable';
 
 interface GlobalContextType {
-  userInfo: StoredSession | null;
+  userInfo: AuthUser | null;
+  authStatus: AuthStatus;
   isAuthenticated: boolean;
-  isPending: boolean;
-  login: (credentials: CredentialsDto, callbacks?: GlobalCallbacks) => void;
-  register: (credentials: CredentialsDto, callbacks?: GlobalCallbacks) => void;
-  logout: (callbacks?: GlobalCallbacks) => void;
+  language: string;
+  changeLanguage: (language: string) => Promise<void>;
 }
 
 const GlobalContext = createContext<GlobalContextType | undefined>(undefined);
 
 export const GlobalProvider = ({ children }: { children: ReactNode }) => {
-  const [userInfo, setUserInfo] = useState<StoredSession | null>(
-    readStoredSession,
+  const { data, isPending, isError } = useQuery(currentUserQueryOptions());
+  const { i18n } = useTranslation();
+  const userInfo = isError ? null : (data ?? null);
+
+  let authStatus: AuthStatus = 'anonymous';
+  if (isPending) {
+    authStatus = 'checking';
+  } else if (isError) {
+    authStatus = 'unavailable';
+  } else if (userInfo) {
+    authStatus = 'authenticated';
+  }
+
+  const changeLanguage = useCallback(
+    async (language: string): Promise<void> => {
+      await i18n.changeLanguage(language);
+    },
+    [i18n],
   );
-  const [isBootstrapping, setIsBootstrapping] = useState(false);
-
-  const loginMutation = useLogin();
-  const registerMutation = useRegister();
-  const logoutMutation = useLogout();
-  const queryClient = useQueryClient();
-
-  const completeAuthentication = (
-    userId: string,
-    callbacks?: GlobalCallbacks,
-  ) => {
-    setUserInfo(storeSession(userId));
-    setIsBootstrapping(true);
-
-    queryClient
-      .fetchQuery({
-        ...bootstrapQueryOptions({ userID: userId, menuUpdateAt: '' }),
-        staleTime: 0,
-      })
-      .then(() => {
-        setIsBootstrapping(false);
-        callbacks?.onSuccess?.();
-      })
-      .catch(() => setIsBootstrapping(false));
-  };
-
-  const login = (credentials: CredentialsDto, callbacks?: GlobalCallbacks) => {
-    loginMutation.mutate(credentials, {
-      onSuccess: (session) => {
-        completeAuthentication(session.user.userId, callbacks);
-      },
-      onError: callbacks?.onError,
-    });
-  };
-
-  const register = (
-    credentials: CredentialsDto,
-    callbacks?: GlobalCallbacks,
-  ) => {
-    registerMutation.mutate(credentials, {
-      onSuccess: (session) => {
-        completeAuthentication(session.user.userId, callbacks);
-      },
-      onError: callbacks?.onError,
-    });
-  };
-
-  const logout = (callbacks?: GlobalCallbacks) => {
-    logoutMutation.mutate(undefined, {
-      onSuccess: () => {
-        clearStoredSession();
-        setUserInfo(null);
-        callbacks?.onSuccess?.();
-      },
-      onError: callbacks?.onError,
-    });
-  };
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const contextValue = useMemo(
+    () => ({
+      userInfo,
+      authStatus,
+      isAuthenticated: authStatus === 'authenticated',
+      language,
+      changeLanguage,
+    }),
+    [userInfo, authStatus, language, changeLanguage],
+  );
 
   return (
-    <GlobalContext.Provider
-      value={{
-        userInfo,
-        isAuthenticated: !!userInfo,
-        isPending:
-          loginMutation.isPending ||
-          registerMutation.isPending ||
-          logoutMutation.isPending ||
-          isBootstrapping,
-        login,
-        register,
-        logout,
-      }}
-    >
+    <GlobalContext.Provider value={contextValue}>
       {children}
     </GlobalContext.Provider>
   );

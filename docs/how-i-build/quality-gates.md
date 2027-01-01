@@ -39,7 +39,7 @@ These jobs start only after Preflight succeeds. Static Analysis always runs for 
 | Unit Tests | Executes package test tasks through Turborepo | Changed packages and workspace dependents; all packages for dependency changes |
 | Workspace Build | Verifies affected packages compile and bundle | Changed packages and workspace dependents; all packages for dependency changes |
 
-Static Analysis calls `pnpm quality-check` once. That script owns the repository-wide scan and delegates `architecture-check`, `check:links`, and `agent-workflow-check`; the workflow must not invoke Architecture Check separately as well. This prevents duplicate execution of the same invariant.
+Static Analysis calls `pnpm quality-check` once. That script owns the repository-wide scan and delegates `architecture-check`, `check:links`, and `agent-workflow-check`; the workflow must not invoke Architecture Check separately as well. The same action then runs `pnpm test:scripts` for isolated regression coverage of the architecture checker. This keeps invariant execution and rule regression tests distinct.
 
 ### 3. Specialized validation
 
@@ -91,6 +91,7 @@ A manual workflow dispatch treats every bucket as changed. Root and workspace pa
 | Command | Responsibility |
 | --- | --- |
 | `pnpm quality-check` | Repository quality, architecture, documentation links and agent-workflow invariants |
+| `pnpm test:scripts` | Script-level regression tests, including Page/Feature/Shared boundaries |
 | `pnpm check:i18n` | Translation catalogue validation |
 | `pnpm token-check` | Design-token audit |
 | `pnpm lint` | Workspace lint |

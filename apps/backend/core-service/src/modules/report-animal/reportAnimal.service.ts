@@ -5,7 +5,11 @@ import {
   InternalJwtKind,
   type InternalJwt,
 } from '@pawhaven/backend-core/types';
-import { AnimalStatus, type AnimalReportDto } from '@pawhaven/shared/types';
+import {
+  AnimalStatus,
+  type AnimalReportDto,
+  type CreateReportAnimalResult,
+} from '@pawhaven/shared/types';
 import { PrismaClient } from '@prismaClient/index.js';
 
 @Injectable()
@@ -20,7 +24,7 @@ export class ReportAnimalService {
   async create(
     dto: AnimalReportDto,
     claims: InternalJwt,
-  ): Promise<{ id: string }> {
+  ): Promise<CreateReportAnimalResult> {
     try {
       return await this.prisma.animalReports.create({
         select: { id: true },

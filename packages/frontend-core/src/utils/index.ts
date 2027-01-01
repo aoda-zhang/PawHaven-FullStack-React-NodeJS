@@ -13,4 +13,10 @@ export {
 } from './image/compressImage';
 export type { CompressImageOptions } from './image/compressImage';
 export { getRequestQueryOptions } from './react-query/reactQuery';
+export type {
+  RequestErrorCallback,
+  RequestErrorContext,
+  RequestErrorSource,
+  RequestQueryOptions,
+} from './react-query/reactQuery';
 export { storageTool } from './storage-tool/storageTool';

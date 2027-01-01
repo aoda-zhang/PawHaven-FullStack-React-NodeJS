@@ -3,7 +3,7 @@ import {
   type RescueListItem,
 } from '@pawhaven/shared/types';
 
-import { apiClient } from '@/shared/utils/apiClient';
+import { apiClient } from '@/shared/lib/api-client/apiClient';
 
 export const fetchRescueCases = async (
   limit?: number,

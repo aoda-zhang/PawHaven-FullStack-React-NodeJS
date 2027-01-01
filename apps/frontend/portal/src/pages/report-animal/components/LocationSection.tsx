@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { reverseGeocode } from '@/shared/utils/reverseGeocode';
+import { reverseGeocode } from '../api/reverseGeocode.api';
 
 const COORD_PRECISION = 6;
 type GeoState = 'idle' | 'loading' | 'error';

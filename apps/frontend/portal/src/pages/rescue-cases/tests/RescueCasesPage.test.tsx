@@ -9,7 +9,7 @@ import { rescueCasesQueryKeys } from '../api/rescueCases.queryKeys';
 import { RescueCasesPage } from '../index';
 
 // Mock the apiClient to avoid config loading
-vi.mock('@/shared/utils/apiClient', () => ({
+vi.mock('@/shared/lib/api-client/apiClient', () => ({
   apiClient: {
     get: vi.fn(),
     post: vi.fn(),

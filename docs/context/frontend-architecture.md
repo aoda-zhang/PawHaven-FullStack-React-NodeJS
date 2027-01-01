@@ -1,95 +1,137 @@
 # Frontend Architecture
 
-> **Scope.** What each unit owns, and which direction the dependencies run. Every path is a locator;
-> the code at that path is the authority. When they disagree, the code is right and this document is
-> stale.
-> For what a change must look like, read [Frontend Development Patterns](frontend-development-patterns.md).
+> **Scope.** What each Portal unit owns and which direction dependencies may flow. The code is the
+> authority; update this document whenever the architecture changes.
+> For implementation recipes, read [Frontend Development Patterns](frontend-development-patterns.md).
 
 ## 1. Summary
 
-Two apps (one of them planned), five packages.
+The Portal uses a **Page-oriented + Feature-based Architecture**:
 
-| Unit                      | Path                     | What it is for                                                                                                                                                      |
-| ------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@pawhaven/portal`        | `apps/frontend/portal`   | The public site. Every user-facing feature — animal reports, guides, rescue cases — lives here.                                                                     |
-| `@pawhaven/admin`         | `apps/frontend/admin`    | The backoffice for this site. **Not started yet.**                                                                                                                  |
-| `@pawhaven/shared`        | `packages/shared`        | Cross-side kernel — Zod schemas, constants, pure utilities. Rules: [System Architecture §6](system-architecture-overview.md#6-shared-kernel-rules).                 |
-| `@pawhaven/design-system` | `packages/design-system` | The visual source of truth. It holds no components — only the tokens, theme and utility classes every component and page builds its styling from.                   |
-| `@pawhaven/i18n`          | `packages/i18n`          | Where every string is maintained — on every component and page. Nothing renders a hardcoded string.                                                                 |
-| `@pawhaven/ui`            | `packages/ui`            | Generic, business-agnostic UI primitives with no business logic, reusable across front-end places.                                                               |
-| `@pawhaven/frontend-core` | `packages/frontend-core` | The shared front-end layer: whatever more than one front-end place needs — the API client, error handling, storage, and the components that carry business meaning. |
+- **Pages are the page-composition boundary.** A page slice owns a route and behavior that belongs
+  exclusively to that page.
+- **Features are the business-capability boundary.** A Feature owns a cross-page workflow or domain
+  capability, including its API, server-state queries, mutations, hooks and business UI.
+- **Shared is the reusable foundation.** It contains business-agnostic Portal presentation and
+  utilities, not cross-page business workflows.
+- **App is the composition root.** It wires providers, routing, layouts, route guards and app-level
+  orchestration.
 
-## 2. Dependencies
+This adopts Bulletproof React's capability isolation and dependency-boundary ideas without copying
+its feature-first route layout. PawHaven keeps `pages/` as the primary page organization.
 
-```
-  packages/shared                packages/design-system
-          │                                 │
-          ▼                                 ▼
-   packages/i18n          packages/ui
-          │                        │
-          └──────────┬─────────────┘
-                     ▼
-          packages/frontend-core
-                     │
-          ┌──────────┴──────────┐
-          ▼                     ▼
-  apps/frontend/portal  apps/frontend/admin
-```
-
-`admin` is drawn at the same level as `portal` because it is the same kind of thing: an app that
-consumes the packages below it and imports no other app.
-
-`frontend-core` draws on all four packages above it; the apps draw on all five.
-
-- `design-system` provides the styling for the whole system. Every front-end place draws on it —
-  `portal`, `admin`, the shared components in `frontend-core`, and `ui`.
-- `shared` is the only layer both front and back end read, so it carries neither. It depends on nothing
-  in the workspace, and nothing may depend on it except `i18n`, `frontend-core` and the apps.
-- `i18n` is read by `portal`, and by `frontend-core` where it turns error codes into messages.
-- `ui` holds the pure components. `portal` picks from it, and `frontend-core` builds its own shared
-  components on it.
-- `frontend-core` is the shared front-end layer. `portal` reads it everywhere — the API client, the
-  store setup, the router, the shell — and no package below it does.
-- `portal` and `admin` are the only apps, and neither imports the other.
-
-## 3. Portal source layout
-
-The Portal has no outer `modules/` directory. Its source is organised by ownership:
+## 2. Portal source layout
 
 ```text
-src/
+apps/frontend/portal/src/
 ├── app/                         # application composition and runtime
 ├── pages/
-│   └── <page-slice>/             # page-owned route, container, API, views and tests
+│   └── <page-slice>/             # route, page container, page-only API/UI/tests
+├── features/
+│   └── <capability>/             # cross-page business capability and workflow
+│       ├── *.api.ts              # capability-owned requests
+│       ├── *.queries.ts          # capability-owned server-state reads
+│       ├── *.queryKeys.ts        # capability-owned cache identity
+│       ├── *.mutations.ts        # capability-owned writes
+│       ├── components/           # only when business UI needs grouping
+│       ├── hooks/                # only when hooks need grouping
+│       └── tests/                # capability behavior tests
 ├── shared/
-│   ├── components/
-│   │   └── <domain>/              # Portal-specific presentation reused across pages
-│   │       └── <component>.tsx   # shared presentation
-│   ├── widgets/
-│   │   └── <capability>/         # cross-page or app-wide capability
-│   │       ├── <capability>.*    # capability files and tests, kept flat by default
-│   │       └── <capability>.*    # capability files and tests
+│   ├── components/               # reusable Portal presentation, no business workflow
 │   ├── hooks/
 │   ├── utils/
 │   └── constants/
 └── config/
 ```
 
-- A capability owned by one page stays inside `pages/<page-slice>/`.
+Do not create empty folders just to match this example. A Feature may remain flat until its size
+justifies subdirectories. Do not add `src/modules/`.
+
+### Ownership rules
+
+- A capability used by one page stays in `pages/<page-slice>/`.
+- A cross-page business capability with its own workflow, API or domain model belongs in
+  `features/<capability>/`.
+- A reusable, presentation-only Portal component belongs in `shared/components/<domain>/`.
+  It receives data and callbacks through props; it does not own page data fetching, mutations,
+  navigation or filtering.
 - Generic, business-agnostic UI primitives belong in `@pawhaven/ui`.
-- Portal-specific presentation reused by multiple pages belongs in `shared/components/<domain>/`.
-  Keep it presentation-only; consumers import the intended component from its owning file. Pages own
-  data fetching, mutations, navigation and filtering.
-- A cross-page or app-wide capability that owns its own workflow belongs in
-  `shared/widgets/<capability>/`. Keep its files flat by default and import each responsibility from
-  its owning file; avoid re-export-only barrel files. Add a subdirectory only when the widget's size or
-  responsibilities genuinely require grouping. Application bootstrap data is one such capability;
-  `app/init/` remains responsible for the current-user query.
-- Shared components and widgets may depend on Portal shared utilities and workspace packages, but
-  never on `app/` or `pages/`. Pages import their public symbols from the files that own them.
-- `src/modules/` is forbidden. Do not recreate a second feature/module layer outside `pages/` and `shared/`.
+- Cross-frontend infrastructure belongs in `@pawhaven/frontend-core` when its package ownership
+  rules require it.
+- Cross-app contracts, schemas and pure utilities belong in `@pawhaven/shared`.
 
-## 4. Related
+## 3. Dependency rules
 
-- [Frontend Development Patterns](frontend-development-patterns.md) — what a change must look like.
-- [Backend Architecture](backend-architecture.md) — the other half of the contract.
+```text
+                         app
+                   (composition root)
+                    /           \
+                   v             v
+                 pages         features
+                   \             /
+                    v           v
+                       shared
+                          |
+                          v
+                  workspace packages
+```
+
+Allowed dependencies:
+
+| Source | May depend on | Must not depend on |
+| --- | --- | --- |
+| `app/` | Pages, Features, Shared, workspace packages | another app |
+| `pages/<slice>/` | Features, Shared, workspace packages, App's public runtime contracts | another Page slice |
+| `features/<capability>/` | Shared, workspace packages, itself | App, Pages, another Feature at runtime |
+| `shared/` | itself, `config/`, workspace packages | App, Pages, Features |
+| workspace packages | only their declared lower-level package dependencies | any app source |
+
+Additional rules:
+
+1. Pages compose Features. Features never import Pages.
+2. Feature-to-Feature value imports are forbidden. If two capabilities must work together, compose them
+   in a Page or App. Type-only references may be used for stable contracts where they do not introduce
+   runtime coupling.
+3. A Page must not import another Page. Extract genuinely reusable behavior into a Feature or
+   presentation into Shared.
+4. Shared is the bottom Portal source layer. It must not reach upward through aliases or relative paths.
+5. Feature internals should be consumed through an intentional public API when that provides a real
+   boundary. Do not add re-export-only barrel files.
+
+The existing `scripts/check-architecture.mjs` A1–A5 fitness functions enforce package, feature,
+page, service and Shared boundaries. Extend those checks when coverage is missing; do not duplicate
+the same rules in ESLint.
+
+## 4. State ownership
+
+| State | Owner | Rule |
+| --- | --- | --- |
+| Server state | TanStack Query | API response data and cache stay in Query; do not mirror them in Redux or Context |
+| Global read-only user/auth state | GlobalContext | Expose `userInfo`, `authStatus`, `isAuthenticated`; auth operations remain in the Auth Feature |
+| Language | i18next, exposed through GlobalContext | i18next is the source of truth; do not duplicate language in Redux |
+| Existing global system/UI state | Redux Toolkit | Keep existing app UI/system state such as maintenance status; do not duplicate server state |
+| Form state | React Hook Form | Keep form values and validation lifecycle with the form |
+| URL state | React Router | Keep navigable/filterable state in the URL where appropriate |
+| Local UI state | `useState` / `useReducer` | Keep transient component state local |
+
+No new state library is introduced by this architecture change. The current Portal runtime has no
+theme provider/state; do not invent a theme layer as part of this refactor.
+
+## 5. Workspace package direction
+
+| Unit | Responsibility |
+| --- | --- |
+| `@pawhaven/shared` | Cross-side schemas, constants and pure utilities |
+| `@pawhaven/design-system` | Design tokens, themes and generated utility classes |
+| `@pawhaven/i18n` | Translation resources and locale configuration |
+| `@pawhaven/ui` | Generic business-agnostic UI primitives |
+| `@pawhaven/frontend-core` | Shared frontend infrastructure such as API client, error handling, storage and reusable shell primitives |
+
+Apps consume workspace packages; packages do not import app source. Portal and any future frontend app
+must not import one another.
+
+## 6. Related
+
+- [Frontend Development Patterns](frontend-development-patterns.md) — how to implement a Page, Feature or Shared capability.
+- [System Architecture](system-architecture-overview.md) — cross-application and backend architecture.
+- [Backend Architecture](backend-architecture.md) — backend service and module boundaries.

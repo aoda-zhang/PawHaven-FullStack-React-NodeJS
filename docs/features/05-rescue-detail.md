@@ -4,7 +4,7 @@
 > **Feature docs**: [README](README.md) · **Sources**: [Product Blueprint §3, §4–8](../product/product-strategy.md) · [Design tokens](../../packages/design-system/src/tokens)
 
 `/rescue/detail/:animalID`, the single-animal page. It is the most composite page in the portal: it
-renders five distinct regions, and it is the **only** place the `animal-follow` feature's UI appears.
+renders five distinct regions, and it is the **only** place the backend `animal-follow` capability is surfaced in the Portal. The UI remains page-owned because no other Page consumes it.
 
 ## 1. Sections
 

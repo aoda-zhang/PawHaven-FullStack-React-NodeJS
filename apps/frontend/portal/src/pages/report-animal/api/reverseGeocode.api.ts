@@ -1,6 +1,6 @@
 import { ReverseGeocodeResultSchema } from '@pawhaven/shared/types';
 
-import { apiClient } from '@/shared/utils/apiClient';
+import { apiClient } from '@/shared/lib/api-client/apiClient';
 
 /**
  * Resolves coordinates through core-service. The browser no longer talks to

@@ -29,7 +29,7 @@
 3. Register the module in `app.module.ts`.
 4. Controller paths are kebab-case resource names (`rescues`, `animal-follow`); the non-plural names
    (`home`, `guide`, `bootstrap`) are page names, not a pattern to copy.
-5. Pair it with a portal feature directory.
+5. Pair it with a Portal Page or Feature: page-owned when only one page consumes it, Feature-owned when it is a cross-page business capability.
 6. A new deployable service needs an explicit justification. A new module does not.
 
 ### 2.2 New endpoint

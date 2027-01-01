@@ -1,6 +1,6 @@
-# Feature: Rescue Guide (`portal/src/features/rescue-guide`)
+# Page: Rescue Guide (`portal/src/pages/rescue-guide`)
 
-> **Status**: Implemented · **Verified against**: `core-service/modules/guide`, `document-service/modules/pdf`, `portal/features/rescue-guide`
+> **Status**: Implemented · **Verified against**: `core-service/modules/guide`, `document-service/modules/pdf`, `portal/pages/rescue-guide`, `portal/features/guide`
 > **Feature docs**: [README](README.md) · **Sources**: [System Architecture §10](../context/system-architecture-overview.md#10-design-decisions) · [Design tokens](../../packages/design-system/src/tokens)
 
 `/rescue/guides`, four printable rescue guides rendered to PDF on demand. The catalogue is four
@@ -67,7 +67,7 @@ flowchart TD
     O --> P[Browser blob download]
 ```
 
-The request body carries **only the template**. Locale travels in the `X-locale` **header**, not
+The page delegates the PDF request to the cross-page Guide Feature (`features/guide/guidePdf.api.ts`); that Feature owns the single canonical `POST /core/guide/pdf` request. The request body carries **only the template**. Locale travels in the `X-locale` **header**, not
 the body: `apiClient` attaches it, the controller reads it with `firstLocale()` (the first entry of
 a comma-separated list), and `GuideService` forwards it explicitly to document-service — because
 `PdfService` resolves the rendering locale from that header. Sending it in the body as well would
@@ -150,8 +150,10 @@ first-aid and injury-response guidance came from.
 | `components/RescueSteps.tsx`          | §1.2                                                                                          |
 | `constants.ts`                        | `rescueGuideCatalog`, `rescueStepIcons`, `rescueGuidePresentations`, `rescueGuideDefaultIcon` |
 | `types.ts`                            | Section-local types                                                                           |
-| `api/pdf.api.ts`                      | The POST and its blob handling                                                                |
-| `api/pdf.api.test.ts`                 | The feature's only test                                                                       |
+| `features/guide/guidePdf.api.ts`       | Canonical PDF POST and blob response                                                          |
+| `features/guide/guidePdf.api.test.ts`  | Feature API contract test                                                                     |
+| `features/guide/guidePdf.mutations.ts` | Download mutation                                                                             |
+| `features/guide/useGuidePdfPreview.ts` | Preview workflow                                                                              |
 
 `rescueGuideRoute` is `lazy:` — a dynamic `import()` of its Component. It is one of **four** routes
 that do this (`report-animal`, `rescue-cases`, `rescue-detail`, `rescue-guide`); `home` and the two
@@ -169,14 +171,13 @@ from the first — belt and braces for data that is already validated by `GuideS
   compiled into the page, not fetched.
 - **No per-guide content in the database.** The PDFs are Chromium templates in document-service.
 - **No provenance record** — see [§5](#5-what-the-shared-schema-defines-and-nothing-uses).
-- **No on-page reader.** Every guide is a download; there is no inline preview despite
-  `POST /pdf/preview` existing.
+- **No embedded PDF reader.** The Guide Feature opens the generated PDF in a separate browser tab for preview; the Portal does not embed a PDF viewer.
 - **No email delivery of a guide**, despite document-service having a working email module with two
   endpoints.
 - **No print-optimised page.** The guides are PDFs, not a styled print stylesheet.
 - **No guide detail route, no deep link to a single guide.** The download is a direct POST from the
   card, so a guide cannot be linked, bookmarked, or shared.
-- **No download progress or error state** beyond the browser's own handling of the blob.
+- The download action uses `FileDownloadButton` and reports request failures through a localized toast; preview failures use the same error message.
 
 ## 8. Related Docs
 

@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { RescueGuideDownloadItem } from '../types';
 
-import { useDownloadGuidePdf } from '@/shared/widgets/guide/guidePdf.mutations';
-import { useGuidePdfPreview } from '@/shared/widgets/guide/useGuidePdfPreview';
+import { useDownloadGuidePdf } from '@/features/guide/guidePdf.mutations';
+import { useGuidePdfPreview } from '@/features/guide/useGuidePdfPreview';
 
 interface GuideDownloadCardProps {
   item: RescueGuideDownloadItem;

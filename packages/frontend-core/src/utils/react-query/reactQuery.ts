@@ -14,19 +14,31 @@ interface RequestMeta {
   toastOptions?: { type?: ToastType; duration?: number };
 }
 
-interface QueryOptionsType {
+export type RequestErrorSource = 'query' | 'mutation';
+
+export interface RequestErrorContext {
+  source: RequestErrorSource;
+}
+
+export type RequestErrorCallback = (
+  errorInfo: ApiErrorInfo,
+  context: RequestErrorContext,
+) => void;
+
+export interface RequestQueryOptions {
   refetchOnReconnect?: boolean;
   refetchOnWindowFocus?: boolean;
   staleTime?: number;
   gcTime?: number;
   maxRetry?: number;
-  onAuthError?: () => void;
-  onPermissionError?: () => void;
-  onSysError?: () => void;
+  onAuthError?: RequestErrorCallback;
+  onPermissionError?: RequestErrorCallback;
+  onSysError?: RequestErrorCallback;
 }
 
 interface ErrorHandleType {
-  queryOptions: QueryOptionsType;
+  queryOptions: RequestQueryOptions;
+  source: RequestErrorSource;
   errorInfo: ApiErrorInfo;
   meta: RequestMeta;
 }
@@ -56,7 +68,12 @@ const showErrorToast = (
  * @param params.errorInfo - The API error information
  * @param params.meta - Request metadata for error handling behavior
  */
-const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
+const handleError = ({
+  queryOptions,
+  errorInfo,
+  meta,
+  source,
+}: ErrorHandleType) => {
   let errorMessage = t('errorMessage.UNKNOWN_ERROR');
   if (errorInfo?.code && i18n.exists(`errorMessage.${errorInfo.code}`)) {
     errorMessage = t(`errorMessage.${errorInfo.code}`);
@@ -68,7 +85,7 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
   };
   switch (errorInfo.type) {
     case httpRequestErrors.AUTH:
-      queryOptions?.onAuthError?.();
+      queryOptions?.onAuthError?.(errorInfo, { source });
       showErrorToast(errorMessage, {
         ...(metaData?.toastOptions ?? {}),
         type: metaData?.toastOptions?.type ?? notificationType.info,
@@ -77,7 +94,7 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
       });
       break;
     case httpRequestErrors.PERMISSION:
-      queryOptions?.onPermissionError?.();
+      queryOptions?.onPermissionError?.(errorInfo, { source });
       showErrorToast(errorMessage, {
         ...(metaData?.toastOptions ?? {}),
         type: metaData?.toastOptions?.type ?? notificationType.info,
@@ -91,7 +108,7 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
     case httpRequestErrors.MAINTENANCE:
     case httpRequestErrors.UNKNOWN:
       if (meta?.isCriticalRequest && queryOptions?.onSysError) {
-        queryOptions?.onSysError?.();
+        queryOptions?.onSysError?.(errorInfo, { source });
         return;
       }
       showErrorToast(errorMessage, {
@@ -144,7 +161,9 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
  * @returns React Query configuration object with defaultOptions, queryCache, and mutationCache
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const getRequestQueryOptions = (queryOptions: QueryOptionsType) => {
+export const getRequestQueryOptions = (
+  queryOptions: RequestQueryOptions = {},
+) => {
   const {
     refetchOnReconnect = true,
     refetchOnWindowFocus = false,
@@ -186,6 +205,7 @@ export const getRequestQueryOptions = (queryOptions: QueryOptionsType) => {
           queryOptions,
           errorInfo: errorInfo as unknown as ApiErrorInfo,
           meta: query?.meta ?? {},
+          source: 'query',
         });
       },
     }),
@@ -197,6 +217,7 @@ export const getRequestQueryOptions = (queryOptions: QueryOptionsType) => {
           queryOptions,
           errorInfo: errorInfo as unknown as ApiErrorInfo,
           meta,
+          source: 'mutation',
         });
       },
     }),

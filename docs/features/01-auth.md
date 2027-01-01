@@ -1,4 +1,4 @@
-# Feature: Auth (`portal/src/pages/auth`)
+# Feature: Auth (`portal/src/features/auth + portal/src/pages/auth`)
 
 > **Status**: Implemented · **Verified against**: `auth-service`, `gateway/identity`, `portal/pages/auth`
 > **Feature docs**: [README](README.md) · **Sources**: [Trust Boundary](../context/backend-architecture.md#4-the-trust-boundary) · [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page) · [Product Blueprint §2](../product/product-strategy.md)
@@ -52,20 +52,19 @@ accessible name.
 
 ### 1.4 Route guard
 
-`route.tsx` exports `AuthenticatedLayout`, the portal's route guard for authenticated-only pages. It reads
-`userInfo` from the global context — the snapshot `GlobalProvider` loads from `localStorage` — and
-redirects to `/auth/login` immediately when there is no user, preserving `pathname + search` in the
-`redirect` param.
+`app/router/guards/AuthenticatedLayout.tsx` exports `AuthenticatedLayout`, which validates access through the shared
+`currentUserQueryOptions()` query owned by `features/auth/`. The query calls `GET /auth/me`;
+the backend validates the HttpOnly session cookie and returns the current user. The query key is the
+stable session key `['auth', 'current']`; it never accepts a user id from local storage or the URL.
 
-When a local user exists the layout also validates it with
-`useSuspenseQuery(currentUserQueryOptions(userInfo.userId))` and redirects on an empty answer, so a
-stale device snapshot cannot open a protected page. That validation runs once per user, not at boot:
-an anonymous visitor issues no `/auth/me` request at all.
+A 401 from `/auth/me` resolves to `null` (anonymous). Network and server failures remain errors and
+must not be interpreted as anonymous sessions. Transient failures are retried a bounded number of
+times, with additional recovery on reconnect and window focus. The guard redirects anonymous users
+to `/auth/login`, preserving `pathname + search` in the `redirect` parameter.
 
-`AuthenticatedLayout` remains available for pages that require an account, but it is not currently mounted in `app/router/router.tsx`. `/report-animal` is a public route and supports optional authentication; the remaining portal routes are public as well.
-
-`currentUserQueryOptions` sets `staleTime` to 5 minutes and `retry: false`. The `userId` it keys on
-comes from the context, never from the URL.
+`AuthenticatedLayout` remains available for pages that require an account, but it is not currently
+mounted in `app/router/router.tsx`. `/report-animal` is a public route and supports optional
+authentication; the remaining portal routes are public as well.
 
 ## 2. Session Lifecycle
 
@@ -160,26 +159,27 @@ cannot outlive the token it carries.
 
 ## 6. Frontend Files
 
-| File                               | Role                                                             |
-| ---------------------------------- | ---------------------------------------------------------------- |
-| `route.tsx`                        | `loginRoute`, `registerRoute`, `AuthenticatedLayout`             |
-| `login/index.tsx`                  | §1.1                                                             |
-| `register/index.tsx`               | §1.2                                                             |
-| `AuthLayout.tsx`                   | §1.3                                                             |
-| `api/auth.api.ts`                  | The calls                                                        |
-| `api/auth.mutations.ts`            | `login` / `register` / `logout` mutations                        |
-| `app/init/currentUser.ts`          | `currentUserQueryOptions` — the `me` query the guard suspends on |
-| `app/providers/GlobalProvider.tsx` | `locale` + `userInfo` context, `login` / `logout`                |
-| `tests/auth.mutations.test.tsx`    | Mutation cache handoff                                           |
-| `tests/auth.validation.test.tsx`   | Localized validation messages                                    |
+| File | Role |
+| --- | --- |
+| `pages/auth/route.config.ts` | `loginRoute`, `registerRoute` |
+| `app/router/guards/AuthenticatedLayout.tsx` | Authenticated route guard |
+| `pages/auth/login/index.tsx` | Login page and form composition |
+| `pages/auth/register/index.tsx` | Register page and form composition |
+| `pages/auth/AuthLayout.tsx` | Shared auth-page shell |
+| `features/auth/auth.api.ts` | `GET /auth/me`, login, register and logout requests |
+| `features/auth/auth.queries.ts` / `auth.queryKeys.ts` | Current-user query options and cache identity |
+| `features/auth/auth.mutations.ts` | Login, register and logout mutations |
+| `features/auth/tests/auth.mutations.test.tsx` | Session cache handoff and in-flight logout race |
+| `pages/auth/tests/auth.validation.test.tsx` | Localized validation messages |
+| `app/providers/GlobalProvider.tsx` | Read-only user, auth status and i18next language facade |
 
 Validation copy comes from the shared `CredentialsSchema` as `validation.*` i18n keys, translated by
 `useZodResolver` from `@pawhaven/frontend-core`.
 
-Session state lives in the global context (`app/providers/GlobalProvider.tsx`) and is mirrored to
-`localStorage` under `userInfo` as `{ userId, expiresAt }` — a display hint, not a credential. It is
-dropped when it expires, when any request answers `401`, and on logout; `/auth/me` remains the
-authority. There is no profile feature, so nothing else consumes the user record.
+The HttpOnly backend session is the sole authentication authority. `GlobalProvider` reads the
+shared current-user query and exposes `userInfo`, `authStatus` and `isAuthenticated`; it does not
+store an identity hint. Login, register and logout remain Auth Feature mutation hooks. The UI language
+is exposed through GlobalContext as a read-through facade over i18next.
 
 ## 7. What Does Not Exist
 

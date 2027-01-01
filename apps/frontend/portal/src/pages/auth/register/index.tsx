@@ -8,15 +8,15 @@ import { useNavigate } from 'react-router-dom';
 
 import { AuthLayout } from '../AuthLayout';
 
-import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { routePaths } from '@/app/router/routePaths';
+import { useRegister } from '@/features/auth/auth.mutations';
 
 export const Register = () => {
   const resolver = useZodResolver(CredentialsSchema);
   const formProps = useForm<CredentialsDto>({ resolver });
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { register, isPending } = useGlobalContext();
+  const registerMutation = useRegister();
 
   return (
     <AuthLayout>
@@ -33,11 +33,8 @@ export const Register = () => {
             className="mt-5 space-y-3"
             noValidate
             onSubmit={formProps.handleSubmit((data) => {
-              register(
-                {
-                  email: data.email,
-                  password: data.password,
-                },
+              registerMutation.mutate(
+                { email: data.email, password: data.password },
                 {
                   onSuccess: () => navigate(routePaths.home, { replace: true }),
                 },
@@ -63,8 +60,8 @@ export const Register = () => {
               autoComplete="new-password"
             />
             <Button
-              loading={isPending}
-              disabled={isPending}
+              loading={registerMutation.isPending}
+              disabled={registerMutation.isPending}
               type="submit"
               className="mt-4 w-full font-semibold"
               data-testid="auth-submit-button"
@@ -80,9 +77,7 @@ export const Register = () => {
             type="button"
             variant="link"
             className="font-semibold"
-            onClick={() => {
-              navigate(routePaths.login);
-            }}
+            onClick={() => navigate(routePaths.login)}
           >
             {t('auth.login_now')}
           </Button>

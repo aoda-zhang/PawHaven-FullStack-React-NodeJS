@@ -1,4 +1,5 @@
 import { Loading, NotificationBanner, Toast } from '@pawhaven/ui';
+import { useQuery } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
@@ -16,23 +17,28 @@ import { RootLayoutMenu } from './RootLayoutMenu';
 
 import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { useGlobalState } from '@/app/store/globalReducer';
+import { bootstrapQueryOptions } from '@/features/bootstrap/bootstrap.queries';
+import type { BootstrapScope } from '@/features/bootstrap/bootstrap.queryKeys';
 import { ContentFallback } from '@/shared/components/ContentFallback';
-import { useBootstrapQuery } from '@/shared/widgets/bootstrap/bootstrap.queries';
-import type { BootstrapScope } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 export const RootLayout = () => {
   const { isSysMaintain } = useGlobalState();
-  const { userInfo } = useGlobalContext();
+  const { userInfo, authStatus } = useGlobalContext();
   const { isMenuAvailable, isFooterAvailable, isAuthPage } =
     useMenuVisibility();
   const scope: BootstrapScope = {
     userID: userInfo?.userId ?? '',
     menuUpdateAt: '',
   };
-  const { data: bootstrapData } = useBootstrapQuery(scope, {
-    enabled: !isAuthPage,
+  const { data: bootstrapData } = useQuery({
+    ...bootstrapQueryOptions(scope),
+    enabled:
+      !isAuthPage && authStatus !== 'checking' && authStatus !== 'unavailable',
   });
-  const menus = bootstrapData?.menus ?? [];
+  const menus =
+    authStatus === 'checking' || authStatus === 'unavailable'
+      ? []
+      : (bootstrapData?.menus ?? []);
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { pathname } = useLocation();

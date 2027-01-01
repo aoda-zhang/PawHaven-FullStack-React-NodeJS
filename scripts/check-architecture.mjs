@@ -6,19 +6,19 @@
 // Rule sources (cited per rule):
 // - A1: PawHaven-Frontend-Architecture.md §3.3 (Package Dependency Rules) and
 //   service-boundaries.md §1 (The four services) + §9 (Frontend axis).
-// - A2: PawHaven-Frontend-Architecture.md §2.3 (Feature Isolation Rules, P2
-//   "Features are isolated" and "Feature A → Feature B (any import)").
+// - A2: docs/context/frontend-architecture.md §3 (Feature and Page isolation).
 // - A3: service-boundaries.md §5 (core-service: "Cross-module imports exist
 //   in exactly one place").
 // - A4: frontend-portal.md ("There is no `apps/frontend/admin`") and
 //   service-boundaries.md §9 ("apps/frontend/portal is the only frontend app").
-// - A5: frontend-architecture.md §2 (Dependencies — a layer reads only the
-//   layers below it; `src/shared/` is the bottom one in the portal).
+// - A5: docs/context/frontend-architecture.md §3 (Shared is the bottom Portal layer).
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const repoRoot = process.env.PAWHAVEN_REPO_ROOT
+  ? resolve(process.env.PAWHAVEN_REPO_ROOT)
+  : resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const failures = [];
 
 // ---------------------------------------------------------------------------
@@ -114,7 +114,7 @@ for (const file of collectSource(UI_SRC, TS_EXTS)) {
   const rel = relative(repoRoot, file);
   const body = readFileSync(file, 'utf8');
   for (const match of body.matchAll(
-    /from\s+['"](@pawhaven\/frontend-core[^'"]*|@\/pages\/[^'"]*|apps\/[^'"]*)['"]/g,
+    /from\s+['"](@pawhaven\/frontend-core[^'"]*|@\/(?:app|features|pages)\/[^'"]*|apps\/[^'"]*)['"]/g,
   )) {
     failures.push(
       `A1: ${rel}: @pawhaven/ui imports "${match[1]}" — ui must reach only design-system and i18n (frontend-architecture §3.3, §4.2)`,
@@ -126,7 +126,7 @@ for (const file of collectSource(CORE_SRC, TS_EXTS)) {
   const rel = relative(repoRoot, file);
   const body = readFileSync(file, 'utf8');
   for (const match of body.matchAll(
-    /from\s+['"](@\/pages\/[^'"]*|apps\/[^'"]*)['"]/g,
+    /from\s+['"](@\/(?:app|features|pages)\/[^'"]*|apps\/[^'"]*)['"]/g,
   )) {
     failures.push(
       `A1: ${rel}: @pawhaven/frontend-core imports "${match[1]}" — frontend-core must not reach features or apps (frontend-architecture §4.2)`,
@@ -175,49 +175,157 @@ for (const svc of BACKEND_SERVICES) {
 }
 
 // ---------------------------------------------------------------------------
-// A2. Frontend cross-feature value imports.
+// A2. Portal page and feature isolation.
 //
-// Source: frontend-architecture §2.3 (P2 "Features are isolated", "Feature A
-// → Feature B (any import)"). A value import whose destination sits outside the
-// importing page slice is the violation — whether written as `@/pages/X/…` or as
-// a relative specifier (`../X/…`), since both resolve to the same place.
-// `import type` is allowed — a type is a contract reference, not a runtime
-// coupling.
+// - A Feature must not depend on App or Pages.
+// - A Feature must not value-import another Feature; type-only contracts are
+//   allowed to avoid runtime coupling.
+// - A Page must not import another Page. Pages may compose Features and Shared.
 // ---------------------------------------------------------------------------
 
-// No cross-page value-import exceptions. Shared dependencies belong in src/shared/.
+const FEATURES_DIR = join(PORTAL_SRC, 'features');
+const PAGES_DIR = join(PORTAL_SRC, 'pages');
 
-const FEATURES_DIR = join(repoRoot, 'apps/frontend/portal/src/pages');
+function portalImportTarget(file, specifier) {
+  let resolved;
+  if (specifier.startsWith('@/')) {
+    resolved = resolve(PORTAL_SRC, specifier.slice(2));
+  } else if (specifier.startsWith('.')) {
+    resolved = resolve(dirname(file), specifier);
+  } else {
+    return null;
+  }
 
-// The page slice an import line reaches into, or null when it does not reach
-// into any slice. Handles both `@/pages/<slice>/…` and relative specifiers.
-function crossPageTarget(file, text) {
-  const alias = text.match(/from\s+['"]@\/pages\/([^/'"]+)/);
-  if (alias) return alias[1];
-  const relSpec = text.match(/from\s+['"](\.[^'"]+)['"]/);
-  if (!relSpec) return null;
-  const resolved = relative(FEATURES_DIR, resolve(dirname(file), relSpec[1]));
-  if (resolved.startsWith('..') || resolved === '') return null;
-  return resolved.split('/')[0];
+  const portalRelative = relative(PORTAL_SRC, resolved);
+  const repoRelative = relative(repoRoot, resolved);
+  return {
+    absolutePath: resolved,
+    parts: portalRelative.split(/[\\/]/),
+    repoParts: repoRelative.split(/[\\/]/),
+    outsidePortal:
+      portalRelative === '..' ||
+      portalRelative.startsWith('../') ||
+      portalRelative.startsWith('..\\'),
+  };
 }
 
-if (existsSync(FEATURES_DIR)) {
-  for (const feature of readdirSync(FEATURES_DIR, { withFileTypes: true })) {
-    if (!feature.isDirectory()) continue;
-    const featureName = feature.name;
-    const featureDir = join(FEATURES_DIR, featureName);
-    for (const file of collectSource(featureDir, TS_EXTS)) {
-      const rel = relative(repoRoot, file);
-      const lines = readFileSync(file, 'utf8').split('\n');
-      lines.forEach((text, index) => {
-        if (/^\s*import\s+type\b/.test(text)) return;
-        const target = crossPageTarget(file, text);
-        if (!target || target === featureName) return;
-        failures.push(
-          `A2: ${rel}:${index + 1}: feature "${featureName}" value-imports from feature "${target}" — cross-feature imports are forbidden (frontend-architecture §2.3); \`import type\` is allowed`,
-        );
-      });
+function isTypeOnlyClause(clause) {
+  const normalized = clause.trim();
+  // "import type from 'x'" binds a default export named "type"; it is not
+  // the TypeScript type-only modifier. The modifier always has a binding after it.
+  if (/^type\s+\S/.test(normalized)) return true;
+
+  const openBrace = normalized.indexOf('{');
+  const closeBrace = normalized.lastIndexOf('}');
+  if (openBrace < 0 || closeBrace < openBrace) return false;
+  if (normalized.slice(0, openBrace).trim()) return false;
+
+  const specifiers = normalized
+    .slice(openBrace + 1, closeBrace)
+    .split(',')
+    .map((specifier) => specifier.trim())
+    .filter(Boolean);
+  return (
+    specifiers.length > 0 &&
+    specifiers.every((specifier) => /^type\s+/.test(specifier))
+  );
+}
+
+function importStatements(source) {
+  const statements = [];
+  // A semicolon bounds each import/export declaration. This prevents an
+  // unrelated earlier export from consuming a later type-only re-export.
+  const declarationPattern =
+    /\b(import|export)\s+([^;]*?)\s+from\s+(['"])([^'"]+)\3\s*;?/g;
+  for (const match of source.matchAll(declarationPattern)) {
+    statements.push({
+      clause: match[2],
+      specifier: match[4],
+      typeOnly: isTypeOnlyClause(match[2]),
+    });
+  }
+
+  const sideEffectPattern = /\bimport\s*(['"])([^'"]+)\1/g;
+  for (const match of source.matchAll(sideEffectPattern)) {
+    statements.push({ clause: '', specifier: match[2], typeOnly: false });
+  }
+
+  const typeImportRanges = [...source.matchAll(
+    /\btype\s+[\w$]+\s*=\s*import\s*\(\s*(['"])([^'"]+)\1\s*\)(?:\s*\.\s*[\w$]+)?/g,
+  )].map((match) => ({
+    start: match.index ?? 0,
+    end: (match.index ?? 0) + match[0].length,
+  }));
+
+  const dynamicPattern = /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g;
+  for (const match of source.matchAll(dynamicPattern)) {
+    const start = match.index ?? 0;
+    statements.push({
+      clause: '',
+      specifier: match[2],
+      typeOnly: typeImportRanges.some(
+        (range) => start >= range.start && start < range.end,
+      ),
+    });
+  }
+
+  return statements;
+}
+
+// Portal source may use workspace packages, but it must never reach into a
+// sibling application through a relative path. Keep this separate from Portal
+// layer checks so relative imports into packages/ remain valid.
+for (const file of collectSource(PORTAL_SRC, TS_EXTS)) {
+  const rel = relative(repoRoot, file);
+  const body = readFileSync(file, 'utf8');
+  for (const statement of importStatements(body)) {
+    const target = portalImportTarget(file, statement.specifier);
+    if (!target?.outsidePortal || target.repoParts[0] !== 'apps') continue;
+    failures.push(
+      'A1: ' + rel + ': cross-app import "' + statement.specifier + '" — Portal source must not import another app source',
+    );
+  }
+}
+
+for (const file of collectSource(FEATURES_DIR, TS_EXTS)) {
+  const rel = relative(repoRoot, file);
+  const body = readFileSync(file, 'utf8');
+  for (const statement of importStatements(body)) {
+    const target = portalImportTarget(file, statement.specifier);
+    if (!target) continue;
+    const layer = target.parts[0];
+    const targetName = target.parts[1];
+    if (layer === 'app' || layer === 'pages') {
+      failures.push(
+        `A2: ${rel}: feature imports "${statement.specifier}" — Features must not depend on App or Pages`,
+      );
+      continue;
     }
+    if (
+      layer === 'features' &&
+      targetName &&
+      targetName !== relative(FEATURES_DIR, file).split(/[\\/]/)[0] &&
+      !statement.typeOnly
+    ) {
+      const sourceFeature = relative(FEATURES_DIR, file).split(/[\\/]/)[0];
+      failures.push(
+        `A2: ${rel}: feature "${sourceFeature}" value-imports feature "${targetName}" via "${statement.specifier}" — cross-feature value imports are forbidden; compose in App or Page`,
+      );
+    }
+  }
+}
+
+for (const file of collectSource(PAGES_DIR, TS_EXTS)) {
+  const rel = relative(repoRoot, file);
+  const sourcePage = relative(PAGES_DIR, file).split(/[\\/]/)[0];
+  const body = readFileSync(file, 'utf8');
+  for (const statement of importStatements(body)) {
+    const target = portalImportTarget(file, statement.specifier);
+    if (!target || target.parts[0] !== 'pages' || !target.parts[1]) continue;
+    if (target.parts[1] === sourcePage) continue;
+    failures.push(
+      `A2: ${rel}: page "${sourcePage}" imports page "${target.parts[1]}" via "${statement.specifier}" — page-to-page imports are forbidden; extract a Feature or Shared capability`,
+    );
   }
 }
 
@@ -328,34 +436,23 @@ for (const file of a4Files) {
 }
 
 // ---------------------------------------------------------------------------
-// A5. Portal shared layer must not depend on the app or page layers.
+// A5. Portal Shared is the bottom application layer.
 //
-// Source: frontend-architecture §2 (Dependencies — a layer reads only the layers
-// below it). `src/shared/` is the bottom layer of the portal, so it may reach the
-// packages, `src/config`, and itself — never `@/app/**` or `@/pages/**`, whether
-// written as an alias or as a relative specifier that climbs out of the slice.
-// Shared code that reaches upward is not shared: it is app code wearing a shared
-// path, and every layer above it then inherits the coupling.
+// Shared may depend on workspace packages and its own files only. It must not
+// import App, Pages or Features, through aliases or relative paths.
 // ---------------------------------------------------------------------------
 
-const SHARED_SRC = join(repoRoot, 'apps/frontend/portal/src/shared');
+const SHARED_SRC = join(PORTAL_SRC, 'shared');
 
 if (existsSync(SHARED_SRC)) {
   for (const file of collectSource(SHARED_SRC, TS_EXTS)) {
     const rel = relative(repoRoot, file);
     const body = readFileSync(file, 'utf8');
-    for (const match of body.matchAll(
-      /from\s+['"](@\/(?:app|pages)\/[^'"]*)['"]/g,
-    )) {
+    for (const statement of importStatements(body)) {
+      const target = portalImportTarget(file, statement.specifier);
+      if (!target || !['app', 'pages', 'features'].includes(target.parts[0])) continue;
       failures.push(
-        `A5: ${rel}: shared imports "${match[1]}" — shared is the bottom layer; it must not depend on app or pages (frontend-architecture §2)`,
-      );
-    }
-    for (const match of body.matchAll(/from\s+['"](\.[^'"]*)['"]/g)) {
-      const resolved = relative(SHARED_SRC, resolve(dirname(file), match[1]));
-      if (!resolved.startsWith('..')) continue;
-      failures.push(
-        `A5: ${rel}: shared imports "${match[1]}" — resolves outside src/shared; shared is the bottom layer (frontend-architecture §2)`,
+        `A5: ${rel}: shared imports "${statement.specifier}" — Shared must not depend on App, Pages or Features`,
       );
     }
   }

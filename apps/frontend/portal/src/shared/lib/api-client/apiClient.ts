@@ -1,5 +1,8 @@
 import { createApiClient } from '@pawhaven/frontend-core';
-import type { FileUploadResult } from '@pawhaven/shared/types';
+import {
+  fileUploadResultSchema,
+  type FileUploadResult,
+} from '@pawhaven/shared/types';
 
 import { loadConfig } from '@/config';
 
@@ -10,7 +13,7 @@ export const FILE_UPLOAD_TIMEOUT_MS = 60_000;
  * Ensures all API requests share the same configuration.
  *
  * Authentication is backend-driven.
- * When gateway/backend returns 401, frontend-core global handlers redirect to login.
+ * frontend-core normalizes request errors; the App-level QueryClient callback handles 401 redirects.
  */
 export const apiClient = createApiClient({
   timeout: loadConfig()?.api?.timeout,
@@ -31,7 +34,9 @@ export const uploadFiles = (
   if (folder) {
     formData.append('folder', folder);
   }
-  return apiClient.post<FileUploadResult, FormData>(endpoint, formData, {
-    timeout: FILE_UPLOAD_TIMEOUT_MS,
-  });
+  return apiClient
+    .post<unknown, FormData>(endpoint, formData, {
+      timeout: FILE_UPLOAD_TIMEOUT_MS,
+    })
+    .then((result) => fileUploadResultSchema.parse(result));
 };

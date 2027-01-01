@@ -33,6 +33,10 @@ runs:
       shell: bash
       run: pnpm quality-check
 
+    - name: Architecture boundary regression tests
+      shell: bash
+      run: pnpm test:scripts
+
     - name: Translation keys and duplicate values
       if: ${{ inputs.i18n == 'true' || inputs.deps == 'true' }}
       shell: bash

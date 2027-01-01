@@ -22,7 +22,7 @@ const postMock = vi.hoisted(() => vi.fn());
 const uploadPhotosMock = vi.hoisted(() => vi.fn());
 const compressMock = vi.hoisted(() => vi.fn());
 
-vi.mock('@/shared/utils/apiClient', () => ({
+vi.mock('@/shared/lib/api-client/apiClient', () => ({
   apiClient: { post: postMock },
   uploadFiles: uploadPhotosMock,
 }));
