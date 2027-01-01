@@ -5,7 +5,7 @@
 
 **This is not a portal feature folder.** `app/layout/` renders the shell every page sits inside and
 holds no data access. The app-wide bootstrap API and query workflow live in
-`shared/widgets/bootstrap/`; `app/init/` retains the current-user query. One backend module feeds
+`features/bootstrap/`; `app/init/` retains the current-user query. One backend module feeds
 the bootstrap widget. It is documented here because it is real, working code with its own collection
 and endpoint, not because it is a page.
 
@@ -210,7 +210,7 @@ links in §1.3.
 ## 6. Frontend Files
 
 The shell lives in `app/layout/` and holds no data access. Bootstrap data lives in
-`shared/widgets/bootstrap/`; `app/init/` contains the current-user query.
+`features/bootstrap/`; `app/init/` contains the current-user query.
 
 | File                                                      | Role                                                                     |
 | --------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -221,11 +221,11 @@ The shell lives in `app/layout/` and holds no data access. Bootstrap data lives 
 | `app/layout/hooks/useMenuNavigation.ts`                   | Active-state highlighting                                                |
 | `app/layout/menuClasses.ts`                               | Class-name mapping for menu rendering                                    |
 | `app/layout/types.ts`                                     | `RouterInfoType`, `RouterHandle`                                         |
-| `shared/widgets/bootstrap/api/bootstrap.api.ts`          | `GET /core/bootstrap`                                                    |
-| `shared/widgets/bootstrap/model/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
-| `shared/widgets/bootstrap/model/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userID, menuUpdateAt }` |
-| `shared/widgets/bootstrap/index.ts`                      | Public bootstrap query API                                               |
-| `app/init/currentUser.ts`                                 | `GET /auth/me` + the current-user query behind the guard                 |
+| `features/bootstrap/api/bootstrap.api.ts`          | `GET /core/bootstrap`                                                    |
+| `features/bootstrap/model/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
+| `features/bootstrap/model/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userID, menuUpdateAt }` |
+| `features/bootstrap/index.ts`                      | Public bootstrap query API                                               |
+| `features/auth/auth.queries.ts`                                 | `GET /auth/me` + the current-user query behind the guard                 |
 | `app/layout/hooks/tests/useMenuNavigation.test.tsx`       | Menu navigation test                                                     |
 | `app/layout/tests/RouteLoadingSuspense.test.tsx`          | Layout fallback with and without router transitions                      |
 
