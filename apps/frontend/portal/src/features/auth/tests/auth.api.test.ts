@@ -47,6 +47,12 @@ describe('Auth API', () => {
     );
   });
 
+  it('preserves current-user schema validation errors', async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ userId: 'invalid-user' });
+
+    await expect(getCurrentUser()).rejects.toThrow();
+  });
+
   it.each([403, 500])(
     'does not treat HTTP %i as an anonymous session',
     async (status) => {
