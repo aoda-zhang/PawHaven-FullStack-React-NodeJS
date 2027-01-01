@@ -1,4 +1,4 @@
-import { apiClient } from '@/shared/utils/apiClient';
+import { apiClient } from '@/shared/lib/api-client/apiClient';
 
 interface PdfRenderRequest {
   template: string;
