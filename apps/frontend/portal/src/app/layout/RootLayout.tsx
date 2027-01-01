@@ -1,6 +1,6 @@
 import { Loading, NotificationBanner, Toast } from '@pawhaven/ui';
-import { Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
 import {
