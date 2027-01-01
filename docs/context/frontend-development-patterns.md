@@ -24,9 +24,10 @@
 The app layer is `src/app/` in five segments. `init/` coordinates application startup; current-session
 state and authentication operations belong in `shared/features/auth/`. App/router consumers use that
 capability for route decisions and redirects. Application bootstrap data is an app-wide capability in
-`shared/widgets/bootstrap/`; `layout/`
-renders what it is given and fetches nothing: no `apiClient`, no query, no mutation. `providers/`
-composes the runtime, `router/` holds the URL table and composes the routes, and `store/` holds Redux.
+`shared/widgets/bootstrap/`. `layout/` composes the shell and may consume shared Auth and Bootstrap
+queries needed to render shell-level state such as the current-user menu; it must not fetch
+page-specific business data or call `apiClient` directly. `providers/` composes the runtime,
+`router/` holds the URL table and composes the routes, and `store/` holds Redux.
 
 A page slice is `pages/<slice>/`: `route.tsx` exports the routes, `index.tsx` is the page container,
 and `api/`, `components/` and `tests/` sit beside them. A slice adds `types.ts`, `constants.ts` or
@@ -79,7 +80,7 @@ only when its size or responsibilities make a real boundary necessary.
   what unauthenticated navigation should do; the Auth feature does not import or control the router.
 - `download`/`postBlob` responses bypass the envelope; nothing to unwrap.
 - Query Keys stay with the Page or shared capability that owns the corresponding query. Cross-Page
-  invalidation is coordinated by an application-level policy under `app/queryInvalidation/`; that
+  invalidation is coordinated by an application-level policy under `app/query-invalidation/`; that
   policy imports the owning Page's Query Key factories. Do not duplicate Page Query Keys in a global
   `sharedQueryKeys` registry, and do not make one Page import another Page's Query Keys.
 - Server state never enters Redux.
