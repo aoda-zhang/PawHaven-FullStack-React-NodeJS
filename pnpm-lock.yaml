@@ -950,9 +950,6 @@ importers:
       react-i18next:
         specifier: ^16.0.0
         version: 16.6.6(i18next@26.7.2(typescript@5.9.3))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@5.9.3)
-      react-query-auth:
-        specifier: ^2.4.3
-        version: 2.4.3(@tanstack/react-query@5.108.4(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)
       react-redux:
         specifier: ^9.2.0
         version: 9.3.1(@types/react@19.2.18)(react@19.2.8)(redux@5.0.1)
@@ -7825,13 +7822,6 @@ packages:
 
   react-promise-suspense@0.3.4:
     resolution: {integrity: sha512-I42jl7L3Ze6kZaq+7zXWSunBa3b1on5yfvUW6Eo/3fFOj6dZ5Bqmcd264nJbTK/gn1HjjILAjSwnZbV4RpSaNQ==}
-
-  react-query-auth@2.4.3:
-    resolution: {integrity: sha512-sSDX4OZSyBTvTOItiWEH/SsTfKg7AEAc7qOL1qsxx+vIx5s82VeUyj4W1vNlHY9nFeU1accm1hRW1FVF2TzaiA==}
-    engines: {node: '>=20.0.0'}
-    peerDependencies:
-      '@tanstack/react-query': '>=4.24.6'
-      react: '>=16.8.0'
 
   react-redux@9.3.1:
     resolution: {integrity: sha512-vxMLT0lalUjbZPkoTepWyKAZbjIIFssNx/CEL9lTfwQBU6XpkGSmCNdcCIrkOBUgB68uftZMnbXVb6DwGnhRKQ==}
@@ -15102,11 +15092,6 @@ snapshots:
   react-promise-suspense@0.3.4:
     dependencies:
       fast-deep-equal: 2.0.1
-
-  react-query-auth@2.4.3(@tanstack/react-query@5.108.4(@types/react@19.2.18)(react@19.2.8))(react@19.2.8):
-    dependencies:
-      '@tanstack/react-query': 5.108.4(@types/react@19.2.18)(react@19.2.8)
-      react: 19.2.8
 
   react-redux@9.3.1(@types/react@19.2.18)(react@19.2.8)(redux@5.0.1):
     dependencies:
