@@ -28,8 +28,7 @@ const isRetryableSessionError = (error: unknown): boolean => {
     typeof status === 'number' &&
     (status === REQUEST_TIMEOUT_STATUS ||
       status === RATE_LIMIT_STATUS ||
-      status >= SERVER_ERROR_MIN_STATUS &&
-      status <= SERVER_ERROR_MAX_STATUS)
+      (status >= SERVER_ERROR_MIN_STATUS && status <= SERVER_ERROR_MAX_STATUS))
   );
 };
 

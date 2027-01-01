@@ -16,9 +16,9 @@ import { RootLayoutMenu } from './RootLayoutMenu';
 
 import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { useGlobalState } from '@/app/store/globalReducer';
-import { ContentFallback } from '@/shared/components/ContentFallback';
 import { useBootstrapQuery } from '@/features/bootstrap/bootstrap.queries';
 import type { BootstrapScope } from '@/features/bootstrap/bootstrap.queryKeys';
+import { ContentFallback } from '@/shared/components/ContentFallback';
 
 export const RootLayout = () => {
   const { isSysMaintain } = useGlobalState();

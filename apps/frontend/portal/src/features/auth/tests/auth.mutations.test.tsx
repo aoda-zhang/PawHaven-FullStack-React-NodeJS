@@ -6,10 +6,10 @@ import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { useLogin, useLogout, useRegister } from '../auth.mutations';
+import { currentUserQueryOptions } from '../auth.queries';
+import { authQueryKeys } from '../auth.queryKeys';
 
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
-import { authQueryKeys } from '../auth.queryKeys';
-import { currentUserQueryOptions } from '../auth.queries';
 
 vi.mock('../auth.api', () => ({
   postLogin: vi.fn().mockResolvedValue({

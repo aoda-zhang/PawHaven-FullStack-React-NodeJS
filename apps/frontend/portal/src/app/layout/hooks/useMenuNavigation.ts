@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { NavigateFunction } from 'react-router-dom';
 
 import { routePaths } from '@/app/router/routePaths';
+
 import { useLogout } from '@/pages/auth/api/auth.mutations';
 
 const LOGOUT_MENU_CLASS = 'logout';

@@ -26,10 +26,7 @@ export const sharedQueryKeys = {
   },
   bootstrap: {
     all: () => bootstrapQueryPrefix,
-    data: (scope?: { userID: string; menuUpdateAt: string }) => [
-      ...bootstrapQueryPrefix,
-      'data',
-      ...(scope ? [scope] : []),
-    ] as const,
+    data: (scope?: { userID: string; menuUpdateAt: string }) =>
+      [...bootstrapQueryPrefix, 'data', ...(scope ? [scope] : [])] as const,
   },
 } as const;

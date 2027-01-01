@@ -19,11 +19,7 @@ interface GlobalContextType {
 const GlobalContext = createContext<GlobalContextType | undefined>(undefined);
 
 export const GlobalProvider = ({ children }: { children: ReactNode }) => {
-  const {
-    data,
-    isPending,
-    isError,
-  } = useQuery(currentUserQueryOptions());
+  const { data, isPending, isError } = useQuery(currentUserQueryOptions());
   const { i18n } = useTranslation();
   const userInfo = isError ? null : (data ?? null);
 

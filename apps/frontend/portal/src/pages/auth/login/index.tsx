@@ -6,10 +6,10 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import { useLogin } from '@/features/auth/auth.mutations';
 import { AuthLayout } from '../AuthLayout';
 
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
+import { useLogin } from '@/features/auth/auth.mutations';
 
 export const Login = () => {
   const resolver = useZodResolver(CredentialsSchema);
