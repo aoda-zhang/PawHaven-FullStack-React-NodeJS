@@ -17,9 +17,9 @@ both — see [App Shell §1.1](07-app-shell-bootstrap.md#11-navigation).
 `login/index.tsx`. React Hook Form over `CredentialsDto` — exactly two fields, `email` and
 `password`, both `FormInput`. No remember-me, no forgot-password link, no social sign-in.
 
-On success it navigates to `searchParams.get('redirect') ?? '/'` with `replace: true`. The
-`redirect` param is what `AuthenticatedLayout` writes when it bounces an unauthenticated visitor, so
-signing in returns you to the page you asked for rather than always to the homepage.
+On success it navigates to `searchParams.get('redirect') ?? '/'` with `replace: true`. The app-level
+QueryClient writes the `redirect` param when an authenticated API request returns `401`; signing in
+then returns the visitor to the page they originally requested.
 
 The secondary button calls `navigate(routePaths.register)`. There is no link back from register to
 login by route — `register/index.tsx` has one, pointing at `routePaths.login`.
@@ -36,8 +36,8 @@ value is empty or invalid.
 
 `username` is derived server-side from the email local part; see [§4](#4-data-model).
 
-On success it navigates to `/` with `replace: true` — it does **not** honour a `redirect` param,
-so a user who deep-linked to a gated page and then registered lands on the homepage instead.
+On success it navigates to `/` with `replace: true`; registration does not currently honour a
+`redirect` param.
 
 ### 1.3 Auth shell
 
@@ -50,18 +50,21 @@ The two `CloseButton` instances — one per breakpoint — both navigate to `rou
 `aria-label` on that button is absent in both renderings, so it is an icon-only control with no
 accessible name.
 
-### 1.4 Route guard and shared Auth capability
+### 1.4 Route protection and shared Auth capability
 
-The route guard remains an App/router responsibility. It decides whether a route requires an authenticated
-user and performs redirects; the shared Auth capability does not import React Router or navigate.
+Route protection belongs to App/router composition, not the shared Auth capability. The current
+route tree does not mount an authenticated-only route: `/report-animal` intentionally remains public
+and accepts guest submissions. The app-level QueryClient still redirects to login when an
+authenticated API request returns `401`; that request-level recovery is distinct from a route guard.
 
 The shared capability lives in `src/shared/features/auth/api.ts`. It exposes current-user retrieval,
 the stable current-user Query key/options, and login/register/logout mutations. The backend resolves
 the active session from HttpOnly cookies, so the current-user query has no caller-supplied user ID.
 
 The shared Auth feature is the only frontend owner of authentication state. The app does not keep a
-parallel user snapshot in GlobalProvider, another Context, Redux or localStorage. Login/register pages,
-route guards, layout actions and page features consume the shared Auth hooks.
+parallel user snapshot in GlobalProvider, another Context, Redux or localStorage. Login/register
+pages, layout actions and page features consume the shared Auth hooks. A future protected route
+should compose a guard in `app/router/` using this shared capability.
 
 ## 2. Session Lifecycle
 
@@ -158,7 +161,7 @@ cannot outlive the token it carries.
 
 | File / directory | Role |
 | --- | --- |
-| `pages/auth/route.tsx` | Existing login/register route definitions and legacy App-facing route guard |
+| `pages/auth/route.config.ts` | Login and registration route definitions |
 | `pages/auth/login/index.tsx` | §1.1 |
 | `pages/auth/register/index.tsx` | §1.2 |
 | `pages/auth/AuthLayout.tsx` | §1.3 |
