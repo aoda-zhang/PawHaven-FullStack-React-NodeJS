@@ -1,6 +1,6 @@
 import type { AnimalReportDto } from '@pawhaven/shared/types';
 
-import { apiClient } from '@/shared/utils/apiClient';
+import { apiClient } from '@/shared/lib/api-client/apiClient';
 
 export interface CreateReportAnimalResult {
   id: string;
