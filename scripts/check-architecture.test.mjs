@@ -70,7 +70,7 @@ test('allows type-only references between Features but rejects value imports', (
   withFixture(
     {
       features: {
-        'auth/auth.ts': "import type { Guide } from '@/features/guide/types';\n",
+        'auth/auth.ts': "import type { Guide } from '@/features/guide/types';\nimport { type Guide as GuideModel } from '../guide/types';\n",
         'guide/types.ts': 'export interface Guide {}\n',
       },
     },
