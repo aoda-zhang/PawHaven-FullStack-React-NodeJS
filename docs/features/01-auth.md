@@ -162,12 +162,7 @@ cannot outlive the token it carries.
 | `pages/auth/login/index.tsx` | §1.1 |
 | `pages/auth/register/index.tsx` | §1.2 |
 | `pages/auth/AuthLayout.tsx` | §1.3 |
-| `pages/auth/api/auth.api.ts` | Existing page-owned Auth requests |
-| `pages/auth/api/auth.mutations.ts` | Existing page-owned login/register/logout mutations |
-| `app/init/currentUser.ts` | Existing route-guard current-user query; pending migration to shared Auth |
-| `app/providers/GlobalProvider.tsx` | Existing legacy user hint and page auth mutation composition |
-| `shared/features/auth/auth.ts` | New shared Auth API functions, current-user Query key/options, Query hook and login/register/logout Mutations |
-| `shared/features/auth/index.ts` | Public Auth capability API |
+| `shared/features/auth/api.ts` | Current-user API/Query, login/register/logout API and mutations |
 | `shared/features/auth/tests/` | API contract and TanStack Query lifecycle tests |
 
 Validation copy comes from the shared `CredentialsSchema` as `validation.*` i18n keys, translated by
