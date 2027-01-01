@@ -6,8 +6,7 @@
 // Rule sources (cited per rule):
 // - A1: PawHaven-Frontend-Architecture.md §3.3 (Package Dependency Rules) and
 //   service-boundaries.md §1 (The four services) + §9 (Frontend axis).
-// - A2: PawHaven-Frontend-Architecture.md §2.3 (Feature Isolation Rules, P2
-//   "Features are isolated" and "Feature A → Feature B (any import)").
+// - A2: docs/context/frontend-architecture.md §3 (Feature and Page isolation).
 // - A3: service-boundaries.md §5 (core-service: "Cross-module imports exist
 //   in exactly one place").
 // - A4: frontend-portal.md ("There is no `apps/frontend/admin`") and
@@ -127,7 +126,7 @@ for (const file of collectSource(CORE_SRC, TS_EXTS)) {
   const rel = relative(repoRoot, file);
   const body = readFileSync(file, 'utf8');
   for (const match of body.matchAll(
-    /from\s+['"](@\/pages\/[^'"]*|apps\/[^'"]*)['"]/g,
+    /from\s+['"](@\/(?:app|features|pages)\/[^'"]*|apps\/[^'"]*)['"]/g,
   )) {
     failures.push(
       `A1: ${rel}: @pawhaven/frontend-core imports "${match[1]}" — frontend-core must not reach features or apps (frontend-architecture §4.2)`,
