@@ -183,17 +183,15 @@ direction ([Frontend Architecture](frontend-architecture.md) §2).
 - Typed Redux hooks only: `useReduxDispatch`, `useReduxSelector` from `@/app/store/reduxHooks`. Raw
   `useDispatch`/`useSelector` outside that file is a defect.
 - `useGlobalState` from `@/app/store/globalReducer` is the per-slice convenience hook.
-- The shared Auth capability's authoritative current-session server state is held in TanStack Query.
-  Existing `GlobalProvider.userInfo` and page-owned auth mutations are legacy consumers not yet migrated
-  by the Auth-core change; treat the stored user snapshot as a hint, not session authority. New auth
-  consumers should use the shared Auth capability rather than add another Context/Redux copy. The UI
-  language comes from `useTranslation()`.
+- The shared Auth feature is the sole owner of authentication state and operations. Its `useUser`,
+  `useLogin`, `useRegister` and `useLogout` hooks use TanStack Query. Do not add authentication state
+  to GlobalProvider, Redux, localStorage, or another Context. App/router composition consumes the
+  capability and owns redirects. The UI language comes from `useTranslation()`.
 - `store.getState()` appears in loaders, never in a component.
 - Query cache persistence is opt-in per query with `meta.persist = true`; the default keeps nothing on
   disk.
 - Query cache persistence and Redux persistence are different systems — the whitelist in
   `persistReducers.ts` decides Redux, nothing decides Query.
-
 ## 4. Types
 
 | Situation                   | Home                                     | Import                   |
