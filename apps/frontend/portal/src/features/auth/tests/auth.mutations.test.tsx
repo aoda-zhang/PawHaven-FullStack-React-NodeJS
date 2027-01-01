@@ -48,7 +48,7 @@ describe('Auth mutations — session cache handoff', () => {
     });
     queryClient.setQueryData(authScopedQueryKey, { menus: [] });
     queryClient.setQueryData(sharedQueryKeys.home.all(), { heroStats: {} });
-    queryClient.setQueryData(sharedQueryKeys.rescueCases.all(), {});
+    queryClient.setQueryData(['rescueCases'], {});
   });
 
   it('login caches the authenticated user and removes auth-scoped cache data', async () => {
@@ -70,9 +70,7 @@ describe('Auth mutations — session cache handoff', () => {
     expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({
       heroStats: {},
     });
-    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual(
-      {},
-    );
+    expect(queryClient.getQueryData(['rescueCases'])).toEqual({});
   });
 
   it('registration caches the new user and preserves public page caches', async () => {
