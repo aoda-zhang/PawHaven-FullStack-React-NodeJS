@@ -5,11 +5,9 @@ import {
   type CredentialsDto,
   type SessionDto,
 } from '@pawhaven/shared/types';
-import type { ApiErrorInfo } from '@pawhaven/frontend-core';
-
 import { apiClient } from '@/shared/utils/apiClient';
 
-const isUnauthorizedError = (error: unknown): error is Error & ApiErrorInfo =>
+const isUnauthorizedError = (error: unknown): boolean =>
   error instanceof Error &&
   typeof error === 'object' &&
   error !== null &&
