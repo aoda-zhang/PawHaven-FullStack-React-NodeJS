@@ -26,6 +26,8 @@ vi.mock('../auth.api', () => ({
   }),
 }));
 
+const authScopedQueryKey = ['auth-scoped-cache', 'data'] as const;
+
 const createWrapper = (queryClient: QueryClient) => {
   const Wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -41,10 +43,10 @@ describe('Auth mutations — session cache handoff', () => {
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    queryClient.setQueryData(
-      sharedQueryKeys.bootstrap.data({ userID: '', menuUpdateAt: '' }),
-      { menus: [] },
-    );
+    queryClient.setQueryDefaults(['auth-scoped-cache'], {
+      meta: { authScoped: true },
+    });
+    queryClient.setQueryData(authScopedQueryKey, { menus: [] });
     queryClient.setQueryData(sharedQueryKeys.home.all(), { heroStats: {} });
     queryClient.setQueryData(sharedQueryKeys.rescueCases.all(), {});
   });
@@ -66,7 +68,7 @@ describe('Auth mutations — session cache handoff', () => {
     });
     expect(
       queryClient.getQueryState(
-        sharedQueryKeys.bootstrap.data({ userID: '', menuUpdateAt: '' }),
+        authScopedQueryKey,
       ),
     ).toBeUndefined();
   });
@@ -88,7 +90,7 @@ describe('Auth mutations — session cache handoff', () => {
     });
     expect(
       queryClient.getQueryState(
-        sharedQueryKeys.bootstrap.data({ userID: '', menuUpdateAt: '' }),
+        authScopedQueryKey,
       ),
     ).toBeUndefined();
   });
@@ -126,7 +128,7 @@ describe('Auth mutations — session cache handoff', () => {
     expect(queryClient.getQueryData(authQueryKeys.current())).toBeNull();
     expect(
       queryClient.getQueryState(
-        sharedQueryKeys.bootstrap.data({ userID: '', menuUpdateAt: '' }),
+        authScopedQueryKey,
       ),
     ).toBeUndefined();
     expect(
