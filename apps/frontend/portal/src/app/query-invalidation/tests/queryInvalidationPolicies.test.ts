@@ -10,6 +10,7 @@ import {
 
 import { homeQueryKeys } from '@/pages/home/api/home.queryKeys';
 import { rescueCasesQueryKeys } from '@/pages/rescue-cases/api/rescueCases.queryKeys';
+import { rescueDetailQueryKeys } from '@/pages/rescue-detail/api/rescueDetail.queryKeys';
 import { authQueryKeys } from '@/shared/features/auth/api';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
@@ -39,12 +40,19 @@ describe('query invalidation policies', () => {
     queryClient = new QueryClient();
     queryClient.setQueryData(homeQueryKeys.content(), { title: 'Home' });
     queryClient.setQueryData(rescueCasesQueryKeys.list(), []);
+    queryClient.setQueryData(
+      rescueDetailQueryKeys.followStatus('PAW-0001'),
+      { isFollowing: true },
+    );
 
     removeSessionDependentPageQueries(queryClient);
 
     expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
     expect(
       queryClient.getQueryState(rescueCasesQueryKeys.list()),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryState(rescueDetailQueryKeys.followStatus('PAW-0001')),
     ).toBeUndefined();
   });
 
@@ -57,6 +65,10 @@ describe('query invalidation policies', () => {
     queryClient.setQueryData(bootstrapKey, { menus: [] });
     queryClient.setQueryData(homeQueryKeys.content(), { title: 'Home' });
     queryClient.setQueryData(rescueCasesQueryKeys.list(), []);
+    queryClient.setQueryData(
+      rescueDetailQueryKeys.followStatus('PAW-0001'),
+      { isFollowing: true },
+    );
 
     removeSessionDependentQueries(queryClient);
 
@@ -64,6 +76,9 @@ describe('query invalidation policies', () => {
     expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
     expect(
       queryClient.getQueryState(rescueCasesQueryKeys.list()),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryState(rescueDetailQueryKeys.followStatus('PAW-0001')),
     ).toBeUndefined();
   });
 
@@ -78,6 +93,10 @@ describe('query invalidation policies', () => {
     );
     queryClient.setQueryData(homeQueryKeys.content(), { title: 'Home' });
     queryClient.setQueryData(rescueCasesQueryKeys.list(), []);
+    queryClient.setQueryData(
+      rescueDetailQueryKeys.followStatus('PAW-0001'),
+      { isFollowing: true },
+    );
 
     await resetSessionAfterUnauthorized(queryClient);
 
@@ -90,6 +109,9 @@ describe('query invalidation policies', () => {
     expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
     expect(
       queryClient.getQueryState(rescueCasesQueryKeys.list()),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryState(rescueDetailQueryKeys.followStatus('PAW-0001')),
     ).toBeUndefined();
   });
 });
