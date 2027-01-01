@@ -138,6 +138,7 @@ export type {
   PdfPaperFormat,
 } from './pdf/Options.schema.js';
 
+export { CreateReportAnimalResultSchema } from './ReportAnimalResponse.schema.js';
 export {
   AnimalReportSchema,
   REPORT_PHOTO_LIMITS,
@@ -147,6 +148,7 @@ export {
   BEHAVIORS,
   createReportAnimalFormSchema,
 } from './ReportAnimal.schema.js';
+export type { CreateReportAnimalResult } from './ReportAnimalResponse.schema.js';
 export type {
   AnimalReportDto,
   AnimalType,
