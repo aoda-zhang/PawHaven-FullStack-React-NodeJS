@@ -53,6 +53,14 @@ describe('createReportAnimal', () => {
     );
   });
 
+  it('rejects a malformed create response', async () => {
+    mockedPost.mockResolvedValue({ id: 123 });
+
+    await expect(createReportAnimal(validPayload)).rejects.toMatchObject({
+      name: 'ZodError',
+    });
+  });
+
   it('resolves with the created report id', async () => {
     mockedPost.mockResolvedValue({ id: 'stray-abc123' });
 
