@@ -239,9 +239,10 @@ The request-level unauthenticated redirect lives in the app layer, not in the sh
 pages are public, and `/report-animal` explicitly supports guest submissions. If a future page needs
 a session, compose its guard at the router level using the shared current-user query. Login,
 registration and logout use the shared Auth mutations. Session-dependent cache cleanup is centralized
-in the app-level `removeSessionDependentQueries` policy, which removes Bootstrap, Home and Rescue
-Cases queries after login, registration or logout. A global authentication `401` also cancels the
-current-user query, sets its cache to `null`, and removes the same session-dependent page data.
+in the app-level `removeSessionDependentQueries` policy, which removes Bootstrap, Home, Rescue
+Cases and Rescue Detail follow-status queries after login, registration or logout. A global
+authentication `401` also cancels the current-user query, sets its cache to `null`, and removes the
+same session-dependent page data.
 
 ## 7. What Does Not Exist
 
