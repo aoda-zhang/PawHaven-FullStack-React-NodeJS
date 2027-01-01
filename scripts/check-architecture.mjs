@@ -18,7 +18,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const repoRoot = process.env.PAWHAVEN_REPO_ROOT
+  ? resolve(process.env.PAWHAVEN_REPO_ROOT)
+  : resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const failures = [];
 
 // ---------------------------------------------------------------------------
