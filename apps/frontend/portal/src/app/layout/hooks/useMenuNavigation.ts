@@ -5,7 +5,7 @@ import type { NavigateFunction } from 'react-router-dom';
 
 import { routePaths } from '@/app/router/routePaths';
 
-import { useLogout } from '@/pages/auth/api/auth.mutations';
+import { useLogout } from '@/features/auth/auth.mutations';
 
 const LOGOUT_MENU_CLASS = 'logout';
 
