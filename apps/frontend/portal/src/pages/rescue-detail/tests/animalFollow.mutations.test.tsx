@@ -106,6 +106,7 @@ describe('animalFollow mutations', () => {
 
   it('caches the returned status and follower count on unfollow without refetching', async () => {
     const queryClient = new QueryClient();
+    queryClient.setQueryData(authQueryKeys.current(), { userId: 'user-1' });
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
     vi.mocked(unfollowAnimal).mockResolvedValue(unfollowedResult);
 
@@ -125,6 +126,7 @@ describe('animalFollow mutations', () => {
     ).toEqual(unfollowedResult);
     expect(invalidateSpy).not.toHaveBeenCalled();
   });
+
   it('does not restore a previous user follow result after logout', async () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(authQueryKeys.current(), { userId: 'user-1' });
@@ -166,5 +168,4 @@ describe('animalFollow mutations', () => {
       queryClient.getQueryState(rescueDetailQueryKeys.followStatus(animalId)),
     ).toBeUndefined();
   });
-
 });
