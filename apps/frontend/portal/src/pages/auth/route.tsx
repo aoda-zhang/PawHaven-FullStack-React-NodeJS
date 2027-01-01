@@ -1,10 +1,8 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Outlet, Navigate, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
-import {
-  getCurrentUserQueryOptions,
-} from '@/shared/features/auth/api';
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
+import { getCurrentUserQueryOptions } from '@/shared/features/auth/api';
 
 const toLogin = (pathname: string, search: string) =>
   `${routePaths.login}?${routeSearchParams.redirect}=${encodeURIComponent(pathname + search)}`;
