@@ -95,6 +95,7 @@ describe('QueryCache global error handling', () => {
     expect(mocks.showToast).not.toHaveBeenCalled();
     queryClient.clear();
   });
+
   it('skips the auth callback for invalid-credential mutations while keeping the error toast', async () => {
     const onAuthError = vi.fn();
     const queryClient = new QueryClient(
