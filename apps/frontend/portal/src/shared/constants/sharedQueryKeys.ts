@@ -15,6 +15,8 @@
  * `sharedQueryKeys.home.all` also refreshes every key nested under it.
  */
 
+const bootstrapQueryPrefix = ['bootstrap'] as const;
+
 export const sharedQueryKeys = {
   home: {
     all: () => ['home'] as const,
@@ -23,9 +25,9 @@ export const sharedQueryKeys = {
     all: () => ['rescueCases'] as const,
   },
   bootstrap: {
-    all: () => ['bootstrap'] as const,
+    all: () => bootstrapQueryPrefix,
     data: (scope?: { userID: string; menuUpdateAt: string }) => [
-      ...sharedQueryKeys.bootstrap.all(),
+      ...bootstrapQueryPrefix,
       'data',
       ...(scope ? [scope] : []),
     ] as const,
