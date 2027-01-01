@@ -5,11 +5,13 @@ import {
   invalidateReportAnimalCreatedQueries,
   removeSessionDependentPageQueries,
   removeSessionDependentQueries,
+  resetSessionAfterUnauthorized,
 } from '../queryInvalidationPolicies';
 
 import { homeQueryKeys } from '@/pages/home/api/home.queryKeys';
 import { rescueCasesQueryKeys } from '@/pages/rescue-cases/api/rescueCases.queryKeys';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
+import { authQueryKeys } from '@/shared/features/auth/api';
 
 describe('query invalidation policies', () => {
   let queryClient: QueryClient | undefined;
@@ -59,6 +61,30 @@ describe('query invalidation policies', () => {
     removeSessionDependentQueries(queryClient);
 
     expect(queryClient.getQueryState(bootstrapKey)).toBeUndefined();
+    expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
+    expect(
+      queryClient.getQueryState(rescueCasesQueryKeys.list()),
+    ).toBeUndefined();
+  });
+
+  it('resets the current user and session-dependent data after an unauthorized response', () => {
+    queryClient = new QueryClient();
+    queryClient.setQueryData(authQueryKeys.currentUser, {
+      userId: 'user-1',
+    });
+    queryClient.setQueryData(
+      bootstrapQueryKeys.data({ userId: 'user-1', menuUpdateAt: '' }),
+      { menus: [] },
+    );
+    queryClient.setQueryData(homeQueryKeys.content(), { title: 'Home' });
+    queryClient.setQueryData(rescueCasesQueryKeys.list(), []);
+
+    resetSessionAfterUnauthorized(queryClient);
+
+    expect(queryClient.getQueryData(authQueryKeys.currentUser)).toBeNull();
+    expect(queryClient.getQueryCache().find({
+      queryKey: bootstrapQueryKeys.all(),
+    })).toBeUndefined();
     expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
     expect(
       queryClient.getQueryState(rescueCasesQueryKeys.list()),
