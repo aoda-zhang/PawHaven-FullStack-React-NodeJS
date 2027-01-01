@@ -19,7 +19,4 @@ export const sharedQueryKeys = {
   home: {
     all: () => ['home'] as const,
   },
-  rescueCases: {
-    all: () => ['rescueCases'] as const,
-  },
 } as const;
