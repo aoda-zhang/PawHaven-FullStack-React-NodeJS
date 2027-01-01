@@ -11,6 +11,7 @@ interface RequestMeta {
   isNetworkError?: boolean;
   isShowClientError?: boolean;
   isCriticalRequest?: boolean;
+  suppressGlobalError?: boolean;
   toastOptions?: { type?: ToastType; duration?: number };
 }
 
@@ -66,24 +67,30 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
     isNetworkError: true,
     ...meta,
   };
+  const shouldShowGlobalError = !metaData.suppressGlobalError;
+
   switch (errorInfo.type) {
     case httpRequestErrors.AUTH:
       queryOptions?.onAuthError?.();
-      showErrorToast(errorMessage, {
-        ...(metaData?.toastOptions ?? {}),
-        type: metaData?.toastOptions?.type ?? notificationType.info,
-        duration:
-          metaData?.toastOptions?.duration ?? DEFAULT_ERROR_TOAST_DURATION_MS,
-      });
+      if (shouldShowGlobalError) {
+        showErrorToast(errorMessage, {
+          ...(metaData?.toastOptions ?? {}),
+          type: metaData?.toastOptions?.type ?? notificationType.info,
+          duration:
+            metaData?.toastOptions?.duration ?? DEFAULT_ERROR_TOAST_DURATION_MS,
+        });
+      }
       break;
     case httpRequestErrors.PERMISSION:
       queryOptions?.onPermissionError?.();
-      showErrorToast(errorMessage, {
-        ...(metaData?.toastOptions ?? {}),
-        type: metaData?.toastOptions?.type ?? notificationType.info,
-        duration:
-          metaData?.toastOptions?.duration ?? DEFAULT_ERROR_TOAST_DURATION_MS,
-      });
+      if (shouldShowGlobalError) {
+        showErrorToast(errorMessage, {
+          ...(metaData?.toastOptions ?? {}),
+          type: metaData?.toastOptions?.type ?? notificationType.info,
+          duration:
+            metaData?.toastOptions?.duration ?? DEFAULT_ERROR_TOAST_DURATION_MS,
+        });
+      }
       break;
 
     // Server
@@ -94,18 +101,20 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
         queryOptions?.onSysError?.();
         return;
       }
-      showErrorToast(errorMessage, {
-        ...(metaData?.toastOptions ?? {}),
-        type: metaData?.toastOptions?.type ?? notificationType.info,
-        duration:
-          metaData?.toastOptions?.duration ?? DEFAULT_ERROR_TOAST_DURATION_MS,
-      });
+      if (shouldShowGlobalError) {
+        showErrorToast(errorMessage, {
+          ...(metaData?.toastOptions ?? {}),
+          type: metaData?.toastOptions?.type ?? notificationType.info,
+          duration:
+            metaData?.toastOptions?.duration ?? DEFAULT_ERROR_TOAST_DURATION_MS,
+        });
+      }
       break;
 
     // client------------
     case httpRequestErrors.BADREQUEST:
     case httpRequestErrors.RATELIMIT:
-      if (metaData?.isShowClientError) {
+      if (metaData?.isShowClientError && shouldShowGlobalError) {
         showErrorToast(errorMessage, {
           ...(metaData?.toastOptions ?? {}),
           type: metaData?.toastOptions?.type ?? notificationType.info,
@@ -116,7 +125,7 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
       break;
     // Network ----------
     case httpRequestErrors.NETWORK:
-      if (metaData?.isNetworkError) {
+      if (metaData?.isNetworkError && shouldShowGlobalError) {
         showErrorToast(errorMessage, {
           ...(metaData?.toastOptions ?? {}),
           type: metaData?.toastOptions?.type ?? notificationType.info,
