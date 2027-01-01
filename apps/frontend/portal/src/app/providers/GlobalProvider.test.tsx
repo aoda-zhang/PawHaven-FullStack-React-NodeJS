@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GlobalProvider, useGlobalContext } from './GlobalProvider';
 
+import { authQueryKeys } from '@/features/auth/auth.queryKeys';
 import { apiClient } from '@/shared/utils/apiClient';
 
 const mocks = vi.hoisted(() => ({
@@ -115,6 +116,32 @@ describe('GlobalProvider', () => {
       { timeout: 5000 },
     );
     expect(screen.getByTestId('authenticated')).toHaveTextContent('false');
+  });
+
+  it('does not expose cached identity after a background session check fails', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retryDelay: 0 } },
+    });
+    queryClient.setQueryData(authQueryKeys.current(), user, { updatedAt: 0 });
+    vi.mocked(apiClient.get).mockRejectedValue(
+      Object.assign(new Error('Service unavailable'), { status: 503 }),
+    );
+
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <GlobalProvider>{children}</GlobalProvider>
+      </QueryClientProvider>
+    );
+
+    render(<Probe />, { wrapper: Wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status')).toHaveTextContent(
+        'unavailable',
+      );
+    });
+    expect(screen.getByTestId('authenticated')).toHaveTextContent('false');
+    expect(screen.getByTestId('user-id')).toHaveTextContent('none');
   });
 
   it('exposes the active i18next language and delegates language changes', async () => {
