@@ -52,7 +52,7 @@ const createWrapper = (queryClient: QueryClient) => {
   return Wrapper;
 };
 
-describe('Auth hooks configured with react-query-auth', () => {
+describe('Auth hooks using TanStack Query', () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
@@ -68,9 +68,9 @@ describe('Auth hooks configured with react-query-auth', () => {
       await result.current.mutateAsync(credentials);
     });
 
-    expect(queryClient.getQueryData(authQueryKeys.currentUser())).toMatchObject(
-      { userId: 'login-user' },
-    );
+    expect(
+      queryClient.getQueryData(authQueryKeys.currentUser()),
+    ).toMatchObject({ userId: 'login-user' });
   });
 
   it('registration stores the registered user in the current-user query cache', async () => {
@@ -82,12 +82,12 @@ describe('Auth hooks configured with react-query-auth', () => {
       await result.current.mutateAsync(credentials);
     });
 
-    expect(queryClient.getQueryData(authQueryKeys.currentUser())).toMatchObject(
-      { userId: 'register-user' },
-    );
+    expect(
+      queryClient.getQueryData(authQueryKeys.currentUser()),
+    ).toMatchObject({ userId: 'register-user' });
   });
 
-  it('logout clears the current-user cache', async () => {
+  it('logout clears the current-user cache after the API succeeds', async () => {
     queryClient.setQueryData(authQueryKeys.currentUser(), {
       userId: 'login-user',
       email: 'login@example.com',
@@ -100,10 +100,30 @@ describe('Auth hooks configured with react-query-auth', () => {
     });
 
     await act(async () => {
-      await result.current.mutateAsync(undefined);
+      await result.current.mutateAsync();
     });
 
     expect(queryClient.getQueryData(authQueryKeys.currentUser())).toBeNull();
+  });
+
+  it('useUser reads the current-user query cache', async () => {
+    queryClient.setQueryDefaults(authQueryKeys.currentUser(), {
+      staleTime: Infinity,
+    });
+    queryClient.setQueryData(authQueryKeys.currentUser(), {
+      userId: 'cached-user',
+      email: 'cached@example.com',
+      roles: ['volunteer'],
+      status: 'active',
+    } satisfies AuthUser);
+
+    const { result } = renderHook(() => useUser(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toMatchObject({ userId: 'cached-user' });
+    });
   });
 
   it('AuthLoader waits for the current-user query before rendering children', async () => {
@@ -136,23 +156,18 @@ describe('Auth hooks configured with react-query-auth', () => {
     });
   });
 
-  it('useUser reads the same current-user query cache', async () => {
-    queryClient.setQueryDefaults(authQueryKeys.currentUser(), {
-      staleTime: Infinity,
-    });
-    queryClient.setQueryData(authQueryKeys.currentUser(), {
-      userId: 'cached-user',
-      email: 'cached@example.com',
-      roles: ['volunteer'],
-      status: 'active',
-    } satisfies AuthUser);
+  it('AuthLoader renders its unauthenticated fallback when provided', async () => {
+    render(
+      <AuthLoader
+        renderLoading={() => <div>Loading session</div>}
+        renderUnauthenticated={() => <div>Sign in required</div>}
+      >
+        <div>Portal content</div>
+      </AuthLoader>,
+      { wrapper: createWrapper(queryClient) },
+    );
 
-    const { result } = renderHook(() => useUser(), {
-      wrapper: createWrapper(queryClient),
-    });
-
-    await waitFor(() => {
-      expect(result.current.data).toMatchObject({ userId: 'cached-user' });
-    });
+    expect(await screen.findByText('Sign in required')).toBeInTheDocument();
+    expect(screen.queryByText('Portal content')).not.toBeInTheDocument();
   });
 });
