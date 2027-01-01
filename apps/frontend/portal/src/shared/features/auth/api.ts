@@ -47,7 +47,7 @@ export const getCurrentUserQueryOptions = () =>
     queryKey: authQueryKeys.currentUser,
     queryFn: getCurrentUser,
     retry: false,
-    meta: { suppressGlobalError: true },
+    meta: { suppressGlobalToast: true },
   });
 
 export const login = async (credentials: CredentialsDto): Promise<AuthUser> => {
