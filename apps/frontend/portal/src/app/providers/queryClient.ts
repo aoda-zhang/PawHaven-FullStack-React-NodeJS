@@ -3,8 +3,8 @@ import { QueryClient } from '@tanstack/react-query';
 
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 import { loadConfig } from '@/config';
-import { authQueryKeys } from '@/shared/widgets/auth/auth.queryKeys';
-import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
+import { authQueryKeys } from '@/features/auth/auth.queryKeys';
+import { bootstrapQueryKeys } from '@/features/bootstrap/bootstrap.queryKeys';
 
 const FIVE_MINUTES_MS = 300_000;
 const THIRTY_MINUTES_MS = 1_800_000;
