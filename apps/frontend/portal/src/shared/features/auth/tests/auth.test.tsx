@@ -154,7 +154,9 @@ describe('Auth hooks using TanStack Query', () => {
     expect(
       queryClient.getQueryState(sharedQueryKeys.rescueCases.all()),
     ).toBeUndefined();
-    expect(queryClient.getQueryState(sharedQueryKeys.home.all())).toBeUndefined();
+    expect(
+      queryClient.getQueryState(sharedQueryKeys.home.all()),
+    ).toBeUndefined();
   });
 
   it('useUser reads the current-user query cache', async () => {
@@ -201,7 +203,9 @@ describe('Auth hooks using TanStack Query', () => {
 
   it('a late current-user response cannot overwrite a successful login', async () => {
     const pendingCurrentUser = createDeferred<unknown>();
-    vi.mocked(apiClient.get).mockImplementationOnce(() => pendingCurrentUser.promise);
+    vi.mocked(apiClient.get).mockImplementationOnce(
+      () => pendingCurrentUser.promise,
+    );
 
     renderHook(() => useUser(), {
       wrapper: createWrapper(queryClient),
