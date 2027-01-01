@@ -333,7 +333,7 @@ service is allowed to trust, and per-service endpoint policy.
 ## 6. Shared Kernel Rules
 
 `packages/shared` is the only layer both sides read. The per-side dependency direction and the unit
-tables live in [Frontend Architecture §2](frontend-architecture.md#2-dependencies) and
+tables live in [Frontend Architecture §2](frontend-architecture.md#3-dependency-rules) and
 [Backend Architecture §2](backend-architecture.md#2-dependencies); three rules span both sides:
 
 1. `packages/shared` has zero workspace dependencies; only `i18n`, `backend-core`, `frontend-core`
