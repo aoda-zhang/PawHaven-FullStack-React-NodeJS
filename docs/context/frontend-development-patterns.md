@@ -60,6 +60,14 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | `<name>.queryKeys.ts` | the key factory           | no string literals outside it; private keys nest under the base key |
 | `<name>.mutations.ts` | write hooks               | on success write the query or invalidate it — never leave both      |
 
+The table above describes the common page-slice convention. It is not a mandatory file split for every
+shared capability. For `shared/features/<capability>/`, group related code around the capability's
+workflow: keep a request function beside its Query options/hook or Mutation when those pieces form one
+operation. Do not mechanically create separate API, Query, Query Key and Mutation files. The Auth
+feature follows the Next.js Auth pattern from Bulletproof React: `auth.ts` owns the request functions,
+the stable current-user key and Query options, and the login/register/logout mutations. Split the file
+only when its size or responsibilities make a real boundary necessary.
+
 - `apiClient` is reached from page `*.api.ts` files and shared capability modules that own requests.
   Nothing else imports it.
 - The client unwraps the success envelope; a caller receives the payload, not the envelope.
