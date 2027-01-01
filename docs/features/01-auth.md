@@ -1,4 +1,4 @@
-# Feature: Auth (`portal/src/pages/auth`)
+# Feature: Auth (`portal/src/pages/auth` + `portal/src/shared/features/auth`)
 
 > **Status**: Implemented · **Verified against**: `auth-service`, `gateway/identity`, `portal/pages/auth`
 > **Feature docs**: [README](README.md) · **Sources**: [Trust Boundary](../context/backend-architecture.md#4-the-trust-boundary) · [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page) · [Product Blueprint §2](../product/product-strategy.md)
@@ -50,22 +50,20 @@ The two `CloseButton` instances — one per breakpoint — both navigate to `rou
 `aria-label` on that button is absent in both renderings, so it is an icon-only control with no
 accessible name.
 
-### 1.4 Route guard
+### 1.4 Route guard and shared Auth capability
 
-`route.tsx` exports `AuthenticatedLayout`, the portal's route guard for authenticated-only pages. It reads
-`userInfo` from the global context — the snapshot `GlobalProvider` loads from `localStorage` — and
-redirects to `/auth/login` immediately when there is no user, preserving `pathname + search` in the
-`redirect` param.
+The route guard remains an App/router responsibility. It decides whether a route requires an authenticated
+user and performs redirects; the shared Auth capability does not import React Router or navigate.
 
-When a local user exists the layout also validates it with
-`useSuspenseQuery(currentUserQueryOptions(userInfo.userId))` and redirects on an empty answer, so a
-stale device snapshot cannot open a protected page. That validation runs once per user, not at boot:
-an anonymous visitor issues no `/auth/me` request at all.
+The shared capability lives in `src/shared/features/auth/`. It exposes current-user retrieval,
+the current-user Query, login, registration and logout. Its current-user query is keyed by the stable
+`['auth', 'current-user']` key: the backend resolves the active session from HttpOnly cookies, so
+there is no `userId` argument to include in this query key. Query keys include variables that affect
+the requested result; this current-session lookup has no caller-supplied variable.
 
-`AuthenticatedLayout` remains available for pages that require an account, but it is not currently mounted in `app/router/router.tsx`. `/report-animal` is a public route and supports optional authentication; the remaining portal routes are public as well.
-
-`currentUserQueryOptions` sets `staleTime` to 5 minutes and `retry: false`. The `userId` it keys on
-comes from the context, never from the URL.
+The current route integration is a separate concern from this capability implementation. App/router
+composition consumes the Auth public API when wiring authenticated routes; the Auth feature itself
+does not own route definitions or redirect behavior.
 
 ## 2. Session Lifecycle
 
@@ -201,6 +199,6 @@ authority. There is no profile feature, so nothing else consumes the user record
 ## 8. Related Docs
 
 - [Trust Boundary](../context/backend-architecture.md#4-the-trust-boundary) — the internal JWT contract and what each service is allowed to trust
-- [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page) — the app layer, and where the route guard sits
+- [Frontend Patterns §2.2](../context/frontend-development-patterns.md#22-requesting-data) — API/Query/Mutation organization and the shared Auth capability pattern
 - [App Shell & Bootstrap](07-app-shell-bootstrap.md) — resolves this user's menu items
 - [Report a Stray Animal](03-report-animal.md) — public reporting with optional authentication

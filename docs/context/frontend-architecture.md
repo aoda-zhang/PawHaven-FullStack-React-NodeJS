@@ -65,11 +65,12 @@ src/
 │   ├── components/
 │   │   └── <domain>/              # Portal-specific presentation reused across pages
 │   │       └── <component>.tsx   # shared presentation
-│   ├── widgets/
-│   │   └── <capability>/         # cross-page or app-wide capability
-│   │       ├── <capability>.*    # capability files and tests, kept flat by default
-│   │       └── <capability>.*    # capability files and tests
+│   ├── features/
+│   │   └── <capability>/         # cross-page capability with its own workflow/API/model
+│   │       ├── <capability>.*    # related capability code and tests, flat by default
+│   │       └── <capability>.*
 │   ├── hooks/
+│   ├── lib/
 │   ├── utils/
 │   └── constants/
 └── config/
@@ -79,15 +80,15 @@ src/
 - Generic, business-agnostic UI primitives belong in `@pawhaven/ui`.
 - Portal-specific presentation reused by multiple pages belongs in `shared/components/<domain>/`.
   Keep it presentation-only; consumers import the intended component from its owning file. Pages own
-  data fetching, mutations, navigation and filtering.
-- A cross-page or app-wide capability that owns its own workflow belongs in
-  `shared/widgets/<capability>/`. Keep its files flat by default and import each responsibility from
-  its owning file; avoid re-export-only barrel files. Add a subdirectory only when the widget's size or
-  responsibilities genuinely require grouping. Application bootstrap data is one such capability;
-  `app/init/` remains responsible for the current-user query.
-- Shared components and widgets may depend on Portal shared utilities and workspace packages, but
-  never on `app/` or `pages/`. Pages import their public symbols from the files that own them.
-- `src/modules/` is forbidden. Do not recreate a second feature/module layer outside `pages/` and `shared/`.
+  page-specific composition and navigation.
+- A cross-page or app-wide capability that owns its own workflow, API or model belongs in
+  `shared/features/<capability>/`. Keep files flat by default; group related operations by capability
+  rather than creating a directory layer for every technical concern. Add subdirectories only when the
+  feature's size or responsibilities genuinely require grouping.
+- Shared components and features may depend on Portal shared libraries and workspace packages, but
+  never on `app/` or `pages/`. Pages and App composition consume the feature's public API.
+- `src/modules/` is forbidden. Do not recreate a second feature/module layer outside `pages/` and
+  `shared/`.
 
 ## 4. Related
 

@@ -1,7 +1,7 @@
 import { AuthUserSchema, SessionSchema } from '@pawhaven/shared/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getCurrentUser, login, logout, register } from '../auth.api';
+import { getCurrentUser, login, logout, register } from '../auth';
 
 import { apiClient } from '@/shared/utils/apiClient';
 
