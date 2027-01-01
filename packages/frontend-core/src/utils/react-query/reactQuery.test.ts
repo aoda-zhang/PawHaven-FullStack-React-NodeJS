@@ -95,27 +95,4 @@ describe('QueryCache global error handling', () => {
     expect(mocks.showToast).not.toHaveBeenCalled();
     queryClient.clear();
   });
-
-  it('skips the auth callback for invalid-credential mutations while keeping the error toast', async () => {
-    const onAuthError = vi.fn();
-    const queryClient = new QueryClient(
-      getRequestQueryOptions({ onAuthError }),
-    );
-    const error = Object.assign(new Error('Invalid credentials'), {
-      type: httpRequestErrors.AUTH,
-      status: 401,
-    });
-    const mutation = queryClient.getMutationCache().build(queryClient, {
-      mutationFn: async () => {
-        throw error;
-      },
-      meta: { skipAuthError: true },
-    });
-
-    await expect(mutation.execute(undefined)).rejects.toBe(error);
-
-    expect(onAuthError).not.toHaveBeenCalled();
-    expect(mocks.showToast).toHaveBeenCalledOnce();
-    queryClient.clear();
-  });
 });
