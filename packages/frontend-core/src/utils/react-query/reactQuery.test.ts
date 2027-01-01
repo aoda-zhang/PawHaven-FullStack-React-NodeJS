@@ -62,7 +62,7 @@ describe('QueryCache global error handling', () => {
           throw error;
         },
         retry: false,
-        meta: { suppressGlobalError: true },
+        meta: { suppressGlobalToast: true },
       }),
     ).rejects.toBe(error);
 
@@ -85,7 +85,7 @@ describe('QueryCache global error handling', () => {
           throw error;
         },
         retry: false,
-        meta: { suppressGlobalError: true },
+        meta: { suppressGlobalToast: true },
       }),
     ).rejects.toBe(error);
 
