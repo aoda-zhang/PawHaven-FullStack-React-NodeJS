@@ -1,6 +1,6 @@
-import type { AuthUser } from '@pawhaven/shared/types';
 import {
   SessionSchema,
+  type AuthUser,
   type CredentialsDto,
   type SessionDto,
 } from '@pawhaven/shared/types';
