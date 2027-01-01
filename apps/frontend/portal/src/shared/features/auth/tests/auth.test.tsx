@@ -110,20 +110,27 @@ describe('Auth hooks using TanStack Query', () => {
     );
   });
 
-  it('logout removes the current-user query after the API succeeds', async () => {
+  it('logout publishes the anonymous state to active current-user observers', async () => {
+    queryClient.setQueryDefaults(authQueryKeys.currentUser, {
+      staleTime: Infinity,
+    });
     queryClient.setQueryData(authQueryKeys.currentUser, user);
 
-    const { result } = renderHook(() => useLogout(), {
+    const { result: userResult } = renderHook(() => useUser(), {
+      wrapper: createWrapper(queryClient),
+    });
+    const { result: logoutResult } = renderHook(() => useLogout(), {
       wrapper: createWrapper(queryClient),
     });
 
     await act(async () => {
-      await result.current.mutateAsync();
+      await logoutResult.current.mutateAsync();
     });
 
-    expect(
-      queryClient.getQueryState(authQueryKeys.currentUser),
-    ).toBeUndefined();
+    await waitFor(() => {
+      expect(userResult.current.data).toBeNull();
+    });
+    expect(queryClient.getQueryData(authQueryKeys.currentUser)).toBeNull();
   });
 
   it('useUser reads the current-user query cache', async () => {
@@ -161,11 +168,12 @@ describe('Auth hooks using TanStack Query', () => {
     await act(async () => {
       await result.current.mutateAsync(credentials);
     });
-    pendingCurrentUser.resolve({ ...user, userId: 'stale-user' });
-
-    await waitFor(() => {
-      expect(queryClient.getQueryData(authQueryKeys.currentUser)).toEqual(user);
+    await act(async () => {
+      pendingCurrentUser.resolve({ ...user, userId: 'stale-user' });
+      await pendingCurrentUser.promise;
     });
+
+    expect(queryClient.getQueryData(authQueryKeys.currentUser)).toEqual(user);
   });
 
   it('a late current-user response cannot overwrite a successful registration', async () => {
@@ -193,13 +201,14 @@ describe('Auth hooks using TanStack Query', () => {
     await act(async () => {
       await result.current.mutateAsync(credentials);
     });
-    pendingCurrentUser.resolve({ ...user, userId: 'stale-user' });
-
-    await waitFor(() => {
-      expect(queryClient.getQueryData(authQueryKeys.currentUser)).toEqual(
-        registeredUser,
-      );
+    await act(async () => {
+      pendingCurrentUser.resolve({ ...user, userId: 'stale-user' });
+      await pendingCurrentUser.promise;
     });
+
+    expect(queryClient.getQueryData(authQueryKeys.currentUser)).toEqual(
+      registeredUser,
+    );
   });
 
   it('a late current-user response cannot restore a user after logout', async () => {
@@ -220,12 +229,11 @@ describe('Auth hooks using TanStack Query', () => {
     await act(async () => {
       await result.current.mutateAsync();
     });
-    pendingCurrentUser.resolve(user);
-
-    await waitFor(() => {
-      expect(queryClient.getQueryData(authQueryKeys.currentUser)).not.toEqual(
-        user,
-      );
+    await act(async () => {
+      pendingCurrentUser.resolve(user);
+      await pendingCurrentUser.promise;
     });
+
+    expect(queryClient.getQueryData(authQueryKeys.currentUser)).toBeNull();
   });
 });
