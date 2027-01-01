@@ -3,61 +3,30 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import {
-  useFollowAnimal,
-  useUnfollowAnimal,
-} from '../api/rescueDetail.mutations';
-import { useFollowStatus } from '../api/rescueDetail.queries';
-
 import { FollowButton } from './FollowButton';
 import { FollowerCount } from './FollowerCount';
 
 import { routePaths } from '@/app/router/routePaths';
-import { useUser } from '@/shared/features/auth/api';
+import { useAnimalFollow } from '@/pages/rescue-detail/hooks/useAnimalFollow';
 
 export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const {
-    data: user,
-    isLoading: isUserLoading,
-    isError: isUserError,
-    refetch: refetchCurrentUser,
-  } = useUser();
-  const { data: status, isLoading: isFollowStatusLoading } =
-    useFollowStatus(animalId);
-  const followMutation = useFollowAnimal();
-  const unfollowMutation = useUnfollowAnimal();
+  const follow = useAnimalFollow(animalId);
   const [isPromptOpen, setIsPromptOpen] = useState(false);
 
-  const isAuthenticated = !!user;
-  const isFollowing = isAuthenticated && (status?.isFollowing ?? false);
-  const isLoading = isUserLoading || isFollowStatusLoading || isUserError;
-  const isPending = followMutation.isPending || unfollowMutation.isPending;
-  const isError =
-    isUserError || followMutation.isError || unfollowMutation.isError;
-  let errorKey = 'rescueDetail.unfollow_error';
-
-  if (isUserError) {
-    errorKey = 'auth.current_user_check_failed';
-  } else if (followMutation.isError) {
-    errorKey = 'rescueDetail.follow_error';
-  }
-
   const handleFollow = () => {
-    if (isUserError) {
+    if (follow.isUserError) {
       return;
     }
 
-    if (!isAuthenticated) {
+    if (!follow.isAuthenticated) {
       setIsPromptOpen(true);
       return;
     }
 
-    followMutation.mutate(animalId);
+    follow.follow();
   };
-
-  const handleUnfollow = () => unfollowMutation.mutate(animalId);
 
   const handleSignUp = () => {
     setIsPromptOpen(false);
@@ -68,26 +37,19 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
     <>
       <section className="border-border bg-card rounded-card-large border p-3 shadow-sm">
         <FollowButton
-          animalId={animalId}
-          isFollowing={isFollowing}
-          isLoading={isLoading}
-          isPending={isPending}
-          isError={isError}
-          errorKey={errorKey}
-          onRetry={
-            isUserError
-              ? async () => {
-                  await refetchCurrentUser();
-                }
-              : undefined
-          }
+          isFollowing={follow.isFollowing}
+          isLoading={follow.isLoading}
+          isPending={follow.isPending}
+          isError={follow.isError}
+          errorKey={follow.errorKey}
+          onRetry={follow.isUserError ? follow.retryCurrentUser : undefined}
           retryLabel={t('auth.retry')}
           onFollow={handleFollow}
-          onUnfollow={handleUnfollow}
+          onUnfollow={follow.unfollow}
         />
         <FollowerCount
-          count={status?.followerCount}
-          isLoading={isFollowStatusLoading}
+          count={follow.followerCount}
+          isLoading={follow.isFollowStatusLoading}
         />
       </section>
       <Dialog
