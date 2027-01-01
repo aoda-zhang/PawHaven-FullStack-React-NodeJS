@@ -46,6 +46,7 @@ export const getCurrentUserQueryOptions = () =>
   queryOptions({
     queryKey: authQueryKeys.currentUser,
     queryFn: getCurrentUser,
+    retry: false,
   });
 
 export const login = async (credentials: CredentialsDto): Promise<AuthUser> => {
