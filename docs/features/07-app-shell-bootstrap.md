@@ -153,7 +153,7 @@ Three behaviours here are easy to miss and worth stating outright:
   and trims, drops empties, dedupes, and falls back to `['guest']` when nothing survives — which is
   every newly registered user, since registration writes `roles: []`.
 
-The bootstrap endpoint resolves the caller from the HttpOnly cookie. The frontend uses a stable scope for its cache key and removes bootstrap cache after login, registration and logout, so menu data is fetched again for the new session. `menuUpdateAt` is not tracked yet and is always empty.
+The bootstrap endpoint resolves the caller from the HttpOnly cookie. Before requesting bootstrap data, `RootLayout` reads the current user through the shared Auth feature (`GET /auth/me`). That response includes `userId`; the Bootstrap Query Key is scoped by `{ userId, menuUpdateAt }`. A user switch therefore selects a different cache entry and fetches that user's menu instead of reusing the previous user's menu. The query is not enabled until the current-user check has resolved, preventing an initial anonymous-menu request while authentication is still pending. `menuUpdateAt` is not tracked yet and is always empty.
 
 `rootShouldRevalidate` re-runs the loader only when crossing between an auth page and a non-auth
 page. Logging in from `/auth/login` therefore re-runs it; ordinary navigation does not.
@@ -220,7 +220,7 @@ The shell lives in `app/layout/` and holds no data access. Bootstrap data lives 
 | `app/layout/types.ts`                                     | `RouterInfoType`, `RouterHandle`                                         |
 | `shared/widgets/bootstrap/api/bootstrap.api.ts`          | `GET /core/bootstrap`                                                    |
 | `shared/widgets/bootstrap/model/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
-| `shared/widgets/bootstrap/model/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ menuUpdateAt }` |
+| `shared/widgets/bootstrap/model/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userId, menuUpdateAt }` |
 | `shared/widgets/bootstrap/index.ts`                      | Public bootstrap query API                                               |
 | `shared/features/auth/api.ts`                             | `GET /auth/me` + current-user query and authentication mutations        |
 | `app/layout/hooks/tests/useMenuNavigation.test.tsx`       | Menu navigation test                                                     |
