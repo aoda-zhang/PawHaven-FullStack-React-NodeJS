@@ -62,6 +62,10 @@ describe('animalFollow mutations', () => {
   it('caches the returned status and follower count on follow without refetching', async () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(authQueryKeys.current(), { userId: 'user-1' });
+    queryClient.setQueryData(
+      rescueDetailQueryKeys.followStatus(animalId),
+      unfollowedResult,
+    );
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
     vi.mocked(followAnimal).mockResolvedValue(followedResult);
 
@@ -117,6 +121,10 @@ describe('animalFollow mutations', () => {
   it('caches the returned status and follower count on unfollow without refetching', async () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(authQueryKeys.current(), { userId: 'user-1' });
+    queryClient.setQueryData(
+      rescueDetailQueryKeys.followStatus(animalId),
+      followedResult,
+    );
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
     vi.mocked(unfollowAnimal).mockResolvedValue(unfollowedResult);
 
