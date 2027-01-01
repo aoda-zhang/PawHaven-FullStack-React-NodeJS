@@ -1,10 +1,11 @@
 import { getRequestQueryOptions } from '@pawhaven/frontend-core';
 import { QueryClient } from '@tanstack/react-query';
 
-import { removeSessionDependentPageQueries } from '@/app/queryInvalidation/queryInvalidationPolicies';
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 import { loadConfig } from '@/config';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
+
+import { removeSessionDependentPageQueries } from '@/app/queryInvalidation/queryInvalidationPolicies';
 
 const FIVE_MINUTES_MS = 300_000;
 const THIRTY_MINUTES_MS = 1_800_000;
