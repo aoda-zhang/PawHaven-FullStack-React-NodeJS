@@ -2,8 +2,8 @@
  * The query-cache keys that cross a slice boundary.
  *
  * A key belongs here only when something outside its owner must reach it. A2
- * forbids page-to-page imports, so the home and rescue-cases keys that
- * `report-animal` invalidates cannot live in those pages. Auth-scoped server
+ * forbids page-to-page imports, so the Home key that `report-animal`
+ * invalidates cannot live in that Page. Auth-scoped server
  * state is invalidated through TanStack Query metadata, not business-specific
  * keys in Shared.
  *
