@@ -89,9 +89,13 @@ export const storageTool = {
   clearAll(): void {
     try {
       localStorage.clear();
-      sessionStorage.clear();
     } catch (error) {
       console.error('Get errors in localStorage delete all items:', error);
+    }
+    try {
+      sessionStorage.clear();
+    } catch (error) {
+      console.error('Get errors in sessionStorage delete all items:', error);
     }
   },
 };
