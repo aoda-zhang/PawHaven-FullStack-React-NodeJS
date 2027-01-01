@@ -21,7 +21,10 @@ const createFixture = ({ features = {}, pages = {}, shared = {} } = {}) => {
     writeFileSync(absolute, content);
   };
 
-  write('packages/shared/package.json', JSON.stringify({ name: '@pawhaven/shared', dependencies: {} }));
+  write(
+    'packages/shared/package.json',
+    JSON.stringify({ name: '@pawhaven/shared', dependencies: {} }),
+  );
   for (const [path, content] of Object.entries(features)) {
     write(`apps/frontend/portal/src/features/${path}`, content);
   }
@@ -49,48 +52,90 @@ const withFixture = (fixture, assertion) => {
   }
 };
 
+const assertFailures = (result, expectedFragments) => {
+  assert.notEqual(result.status, 0, result.stdout);
+  for (const fragment of expectedFragments) {
+    assert.ok(
+      result.stderr.includes(fragment),
+      `Expected diagnostic containing "${fragment}". Actual output:\n${result.stderr}`,
+    );
+  }
+};
+
 test('allows App/Page composition through Features and Shared', () => {
   withFixture(
     {
       features: {
-        'auth/auth.ts': "import { apiClient } from '@/shared/lib/api-client/apiClient';\n",
+        'auth/auth.ts':
+          "import { apiClient } from '@/shared/lib/api-client/apiClient';\n",
         'guide/types.ts': 'export interface Guide {}\n',
       },
       pages: {
         'animals/index.tsx':
           "import { useAuth } from '@/features/auth/auth';\nimport { Button } from '@/shared/components/Button';\n",
       },
-      shared: { 'lib/api-client/apiClient.ts': 'export const apiClient = {};\n' },
+      shared: {
+        'lib/api-client/apiClient.ts':
+          "import { helper } from './helper';\nexport const apiClient = helper;\n",
+        'lib/api-client/helper.ts': 'export const helper = {};\n',
+      },
     },
     (result) => assert.equal(result.status, 0, result.stderr),
   );
 });
 
-test('allows type-only references between Features but rejects value imports', () => {
+test('allows type-only imports, type-only re-exports and import type expressions between Features', () => {
   withFixture(
     {
       features: {
-        'auth/auth.ts': "import type { Guide } from '@/features/guide/types';\nimport { type Guide as GuideModel } from '../guide/types';\n",
+        'auth/auth.ts': [
+          "import type { Guide } from '@/features/guide/types';",
+          "import { type Guide as GuideModel } from '../guide/types';",
+          "export const local = 1;",
+          "export type { Guide as GuideContract } from '../guide/types';",
+          "type GuideAlias = import('../guide/types').Guide;",
+        ].join('\n'),
         'guide/types.ts': 'export interface Guide {}\n',
       },
     },
     (result) => assert.equal(result.status, 0, result.stderr),
   );
+});
 
+test('rejects Feature value imports through aliases, side effects and dynamic imports independently', () => {
   withFixture(
     {
       features: {
-        'auth/auth.ts': "import { useGuide } from '@/features/guide/useGuide';\nimport '../guide/register';\nvoid import('../guide/lazy');\n",
+        'auth/value.ts': "import { useGuide } from '@/features/guide/useGuide';\n",
+        'auth/side-effect.ts': "import '../guide/register';\n",
+        'auth/dynamic.ts': "void import('../guide/lazy');\n",
         'guide/useGuide.ts': 'export const useGuide = () => {};\n',
         'guide/register.ts': 'export {};\n',
         'guide/lazy.ts': 'export {};\n',
-        'animals/use.ts': "import { useGuide } from '../guide/useGuide';\nvoid import('../guide/lazy');\n",
       },
     },
-    (result) => {
-      assert.notEqual(result.status, 0);
-      assert.match(result.stderr, /cross-feature value imports are forbidden/);
+    (result) =>
+      assertFailures(result, [
+        'features/guide/useGuide',
+        '../guide/register',
+        '../guide/lazy',
+      ]),
+  );
+});
+
+test('treats a default binding named type as a value import', () => {
+  withFixture(
+    {
+      features: {
+        'auth/auth.ts': "import type from '../guide/defaultType';\n",
+        'guide/defaultType.ts': 'export default {};\n',
+      },
     },
+    (result) =>
+      assertFailures(result, [
+        'cross-feature value imports are forbidden',
+        '../guide/defaultType',
+      ]),
   );
 });
 
@@ -98,45 +143,119 @@ test('rejects Feature dependencies on Pages and App, including type-only imports
   withFixture(
     {
       features: {
-        'auth/auth.ts':
-          "import type { PageModel } from '@/pages/profile/types';\nimport '@/pages/profile/sideEffects';\nimport { useGlobal } from '@/app/providers/GlobalProvider';\n",
+        'auth/page-type.ts':
+          "import type { PageModel } from '@/pages/profile/types';\n",
+        'auth/page-side-effect.ts': "import '@/pages/profile/sideEffects';\n",
+        'auth/app-value.ts':
+          "import { useGlobal } from '@/app/providers/GlobalProvider';\n",
       },
     },
-    (result) => {
-      assert.notEqual(result.status, 0);
-      assert.match(result.stderr, /Features must not depend on App or Pages/);
-    },
+    (result) =>
+      assertFailures(result, [
+        '@/pages/profile/types',
+        '@/pages/profile/sideEffects',
+        '@/app/providers/GlobalProvider',
+      ]),
   );
 });
 
-test('rejects Page-to-Page imports', () => {
+test('rejects Page-to-Page imports through aliases and relative paths', () => {
   withFixture(
     {
       pages: {
-        'animals/index.tsx': "import { Profile } from '@/pages/profile/Profile';\nimport { Profile as OtherProfile } from '../profile/Profile';\n",
+        'animals/alias.tsx':
+          "import { Profile } from '@/pages/profile/Profile';\n",
+        'animals/relative.tsx':
+          "import { Profile } from '../profile/Profile';\n",
         'profile/Profile.tsx': 'export const Profile = () => null;\n',
       },
     },
-    (result) => {
-      assert.notEqual(result.status, 0);
-      assert.match(result.stderr, /page-to-page imports are forbidden/);
-    },
+    (result) =>
+      assertFailures(result, [
+        '@/pages/profile/Profile',
+        '../profile/Profile',
+      ]),
   );
 });
 
-test('rejects Shared imports into App, Pages and Features through aliases or relative paths', () => {
+test('rejects Shared imports into App, Pages and Features independently', () => {
   withFixture(
     {
       shared: {
-        'utils/fromFeature.ts': "import { useAuth } from '@/features/auth/auth';\n",
-        'utils/fromApp.ts': "import { useGlobal } from '../../app/providers/GlobalProvider';\n",
-        'utils/fromPage.ts': "import { Profile } from '@/pages/profile/types';\n",
+        'utils/fromFeature.ts':
+          "import { useAuth } from '@/features/auth/auth';\n",
+        'utils/fromApp.ts':
+          "import { useGlobal } from '../../app/providers/GlobalProvider';\n",
+        'utils/fromPage.ts':
+          "import { Profile } from '@/pages/profile/types';\n",
         'utils/dynamic.ts': "void import('../../features/auth/auth');\n",
       },
     },
-    (result) => {
-      assert.notEqual(result.status, 0);
-      assert.match(result.stderr, /Shared must not depend on App, Pages or Features/);
+    (result) =>
+      assertFailures(result, [
+        '@/features/auth/auth',
+        '../../app/providers/GlobalProvider',
+        '@/pages/profile/types',
+        '../../features/auth/auth',
+      ]),
+  );
+});
+
+test('normalizes alias paths before checking Feature ownership', () => {
+  withFixture(
+    {
+      features: {
+        'auth/value.ts':
+          "import { useGuide } from '@/shared/../features/guide/useGuide';\n",
+        'auth/local.ts': 'export const local = true;\n',
+        'auth/same-feature.ts':
+          "import { local } from '@/features/./auth/local';\nexport { local };\n",
+        'guide/useGuide.ts': 'export const useGuide = () => {};\n',
+      },
     },
+    (result) =>
+      assertFailures(result, [
+        'cross-feature value imports are forbidden',
+        '@/shared/../features/guide/useGuide',
+      ]),
+  );
+
+  withFixture(
+    {
+      features: {
+        'auth/local.ts': 'export const local = true;\n',
+        'auth/same-feature.ts':
+          "import { local } from '@/features/./auth/local';\nexport { local };\n",
+      },
+    },
+    (result) => assert.equal(result.status, 0, result.stderr),
+  );
+});
+
+test('rejects Portal relative imports into another app but allows workspace packages', () => {
+  withFixture(
+    {
+      shared: {
+        'fromBackend.ts':
+          "import { value } from '../../../../backend/core-service/src/constant';\n",
+      },
+    },
+    (result) =>
+      assertFailures(result, [
+        'Portal source must not import another app source',
+        '../../../../backend/core-service/src/constant',
+      ]),
+  );
+
+  withFixture(
+    {
+      shared: {
+        'fromPackage.ts':
+          "import { value } from '../../../../../packages/shared/src/constant';\n",
+        'local.ts': "import { helper } from './helper';\n",
+        'helper.ts': 'export const helper = true;\n',
+      },
+    },
+    (result) => assert.equal(result.status, 0, result.stderr),
   );
 });
