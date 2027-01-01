@@ -16,8 +16,6 @@ export const useAnimalFollow = (animalId: string) => {
   const {
     data: user,
     isLoading: isUserLoading,
-    isError: isUserError,
-    refetch: refetchCurrentUser,
   } = useUser();
   const { data: status, isLoading: isFollowStatusLoading } =
     useFollowStatus(animalId);
@@ -25,16 +23,6 @@ export const useAnimalFollow = (animalId: string) => {
   const unfollowMutation = useUnfollowAnimal();
 
   const isAuthenticated = Boolean(user);
-  const isError =
-    isUserError || followMutation.isError || unfollowMutation.isError;
-
-  let errorKey = 'rescueDetail.unfollow_error';
-
-  if (isUserError) {
-    errorKey = 'auth.current_user_check_failed';
-  } else if (followMutation.isError) {
-    errorKey = 'rescueDetail.follow_error';
-  }
 
   const handleFollow = () => {
     if (isUserError) {
@@ -60,8 +48,6 @@ export const useAnimalFollow = (animalId: string) => {
     isFollowing: isAuthenticated && (status?.isFollowing ?? false),
     isLoading: isUserLoading || isFollowStatusLoading || isUserError,
     isPending: followMutation.isPending || unfollowMutation.isPending,
-    isError,
-    errorKey,
     followerCount: status?.followerCount,
     isFollowStatusLoading,
     isPromptOpen,
@@ -72,10 +58,5 @@ export const useAnimalFollow = (animalId: string) => {
       setPromptOpen(false);
       navigate(routePaths.register);
     },
-    retryCurrentUser: isUserError
-      ? () => {
-          void refetchCurrentUser();
-        }
-      : undefined,
   };
 };
