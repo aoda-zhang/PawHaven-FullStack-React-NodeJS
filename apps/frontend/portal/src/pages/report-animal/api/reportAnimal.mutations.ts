@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { createReportAnimal } from './reportAnimal.api';
 
-import { invalidateReportAnimalCreatedQueries } from '@/app/queryInvalidation/queryInvalidationPolicies';
+import { invalidateReportAnimalCreatedQueries } from '@/app/query-invalidation/queryInvalidationPolicies';
 
 export const useCreateReportAnimal = () => {
   const queryClient = useQueryClient();
