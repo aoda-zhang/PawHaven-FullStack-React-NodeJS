@@ -28,7 +28,6 @@ const mocks = vi.hoisted(() => ({
   user: null as AuthUser | null,
   userIsLoading: false,
   userIsError: false,
-  refetchCurrentUser: vi.fn(),
   status: undefined as AnimalFollowResult | undefined,
   isLoading: false,
   followIsPending: false,
@@ -61,7 +60,6 @@ vi.mock('@/shared/features/auth/api', () => ({
     data: mocks.user,
     isLoading: mocks.userIsLoading,
     isError: mocks.userIsError,
-    refetch: mocks.refetchCurrentUser,
   }),
 }));
 
@@ -114,7 +112,6 @@ describe('AnimalFollow', () => {
     mocks.user = null;
     mocks.userIsLoading = false;
     mocks.userIsError = false;
-    mocks.refetchCurrentUser.mockReset();
     mocks.status = status();
     mocks.isLoading = false;
     mocks.followIsPending = false;
@@ -215,22 +212,26 @@ describe('AnimalFollow', () => {
     ).toBeDisabled();
   });
 
-  it('shows the current-user error and lets the user retry the check', () => {
+  it('keeps follow unavailable when the current-user check fails', () => {
     mocks.userIsError = true;
 
     renderFollow();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /rescueDetail\.follow$/ }),
-    );
-
+    expect(
+      screen.getByRole('button', { name: /rescueDetail\\.follow$/ }),
+    ).toBeDisabled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(mocks.followMutate).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'auth.current_user_check_failed',
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'auth.retry' }));
-    expect(mocks.refetchCurrentUser).toHaveBeenCalledOnce();
+  });
+
+  it('does not duplicate mutation errors with a local error surface', () => {
+    mocks.user = authenticatedUser;
+    mocks.followIsError = true;
+
+    renderFollow();
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('disables follow while a mutation is pending to prevent duplicate submissions', () => {
