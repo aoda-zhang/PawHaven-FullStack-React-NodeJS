@@ -10,7 +10,7 @@ import { homeQueryKeys } from '@/pages/home/api/home.queryKeys';
 import { rescueCasesQueryKeys } from '@/pages/rescue-cases/api/rescueCases.queryKeys';
 
 describe('query invalidation policies', () => {
-  let queryClient: QueryClient;
+  let queryClient: QueryClient | undefined;
 
   afterEach(() => {
     queryClient?.clear();
