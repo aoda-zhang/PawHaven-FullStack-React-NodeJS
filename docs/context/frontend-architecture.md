@@ -83,7 +83,7 @@ Allowed dependencies:
 | `app/` | Pages, Features, Shared, workspace packages | another app |
 | `pages/<slice>/` | Features, Shared, workspace packages, App's public runtime contracts | another Page slice |
 | `features/<capability>/` | Shared, workspace packages, itself | App, Pages, another Feature at runtime |
-| `shared/` | itself, workspace packages | App, Pages, Features |
+| `shared/` | itself, `config/`, workspace packages | App, Pages, Features |
 | workspace packages | only their declared lower-level package dependencies | any app source |
 
 Additional rules:
