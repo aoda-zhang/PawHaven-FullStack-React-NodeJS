@@ -7,9 +7,9 @@
  * invalidate bootstrap data, so its prefix and scoped key are exposed here as a
  * cross-feature cache contract.
  *
- * Every other key stays in its owner's `<name>.queryKeys.ts`, which nests
- * its private keys under the base key it imports from here — so each cache
- * string exists exactly once and cannot drift between two declarations.
+ * Feature- and Page-owned keys stay in their owner's `<name>.queryKeys.ts`.
+ * Shared contains only prefixes that another slice must invalidate, so each
+ * cross-slice cache string has one source of truth.
  *
  * Invalidation is prefix-matched by TanStack Query, so invalidating
  * `sharedQueryKeys.home.all` also refreshes every key nested under it.
