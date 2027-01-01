@@ -220,7 +220,7 @@ The shell lives in `app/layout/` and holds no data access. Bootstrap data lives 
 | `app/layout/types.ts`                                     | `RouterInfoType`, `RouterHandle`                                         |
 | `shared/widgets/bootstrap/api/bootstrap.api.ts`          | `GET /core/bootstrap`                                                    |
 | `shared/widgets/bootstrap/model/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
-| `shared/widgets/bootstrap/model/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userID, menuUpdateAt }` |
+| `shared/widgets/bootstrap/model/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ menuUpdateAt }` |
 | `shared/widgets/bootstrap/index.ts`                      | Public bootstrap query API                                               |
 | `shared/features/auth/api.ts`                             | `GET /auth/me` + current-user query and authentication mutations        |
 | `app/layout/hooks/tests/useMenuNavigation.test.tsx`       | Menu navigation test                                                     |
