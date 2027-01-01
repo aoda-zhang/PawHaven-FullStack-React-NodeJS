@@ -14,6 +14,7 @@ export const followStatusQueryOptions = (animalId: string) =>
     queryKey: rescueDetailQueryKeys.followStatus(animalId),
     queryFn: () => getFollowStatus(animalId),
     enabled: !!animalId,
+    meta: { authScoped: true },
     select: (data) => ({
       isFollowing: data.isFollowing,
       followerCount: data.followerCount,
