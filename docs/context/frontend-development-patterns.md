@@ -78,9 +78,10 @@ only when its size or responsibilities make a real boundary necessary.
   login/register/logout mutations. App/router composition decides which routes require a user and
   what unauthenticated navigation should do; the Auth feature does not import or control the router.
 - `download`/`postBlob` responses bypass the envelope; nothing to unwrap.
-- A key belongs in `src/shared/constants/sharedQueryKeys.ts` only when something outside its owner must
-  reach it — `sharedQueryKeys.rescueCases.all()`, because `report-animal` clears a slice it does not
-  own. Every other key stays with its owner.
+- Query Keys stay with the Page or shared capability that owns the corresponding query. Cross-Page
+  invalidation is coordinated by an application-level policy under `app/queryInvalidation/`; that
+  policy imports the owning Page's Query Key factories. Do not duplicate Page Query Keys in a global
+  `sharedQueryKeys` registry, and do not make one Page import another Page's Query Keys.
 - Server state never enters Redux.
 - Page-primary reads use `useSuspenseQuery`; the layout `Suspense` fallback owns their loading UI, so
   no query carries a loading `meta` and no page renders a skeleton. The lazy-route chunk window is
@@ -122,8 +123,10 @@ presentation-only: page containers own queries, mutations, navigation and filter
 receive the required data and callbacks as props. Consumers import the component from its owning file,
 never from another page slice.
 
-Use `src/shared/features/<capability>/` when a cross-page or app-wide capability owns its own workflow.
-Keep files flat by default. Group related API, Query and Mutation code by operation/capability when
+Use `src/shared/features/<capability>/` when a cross-page or app-wide business capability owns a
+cohesive workflow and its API/model. Use `src/shared/widgets/<widget>/` for a reusable app-wide UI/data
+surface with a distinct public entry point, such as Bootstrap. A widget may own the data access needed
+for that surface; it is not a generic bucket for every shared workflow. Keep files flat by default. Group related API, Query and Mutation code by operation/capability when
 that keeps the flow cohesive; do not split files mechanically by technical layer. Add a barrel only
 when it defines a deliberate public API for consumers. Introduce subdirectories only when the feature's
 size or responsibilities genuinely require grouping. A capability used by only one page remains in
