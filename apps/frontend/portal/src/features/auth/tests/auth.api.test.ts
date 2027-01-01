@@ -80,16 +80,14 @@ describe('Auth API', () => {
       postRegister({ email: 'person@example.com', password: 'Pass1+' }),
     ).resolves.toEqual(SessionSchema.parse(validSession));
 
-    expect(apiClient.post).toHaveBeenNthCalledWith(
-      1,
-      '/auth/login',
-      { email: 'person@example.com', password: 'Pass1+' },
-    );
-    expect(apiClient.post).toHaveBeenNthCalledWith(
-      2,
-      '/auth/register',
-      { email: 'person@example.com', password: 'Pass1+' },
-    );
+    expect(apiClient.post).toHaveBeenNthCalledWith(1, '/auth/login', {
+      email: 'person@example.com',
+      password: 'Pass1+',
+    });
+    expect(apiClient.post).toHaveBeenNthCalledWith(2, '/auth/register', {
+      email: 'person@example.com',
+      password: 'Pass1+',
+    });
   });
 
   it('completes logout without exposing a response payload', async () => {

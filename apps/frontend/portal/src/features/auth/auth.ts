@@ -1,7 +1,6 @@
+import type { AuthUser, CredentialsDto } from '@pawhaven/shared/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { configureAuth } from 'react-query-auth';
-
-import type { AuthUser, CredentialsDto } from '@pawhaven/shared/types';
 
 import {
   getCurrentUser,

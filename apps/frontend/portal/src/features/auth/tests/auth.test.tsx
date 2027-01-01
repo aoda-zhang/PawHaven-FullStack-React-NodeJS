@@ -11,13 +11,7 @@ import {
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  AuthLoader,
-  useLogin,
-  useLogout,
-  useRegister,
-  useUser,
-} from '../auth';
+import { AuthLoader, useLogin, useLogout, useRegister, useUser } from '../auth';
 import { authQueryKeys } from '../auth.queryKeys';
 
 vi.mock('../auth.api', () => ({
