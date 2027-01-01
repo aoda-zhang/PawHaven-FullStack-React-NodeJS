@@ -1,10 +1,12 @@
+import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
+
 export interface BootstrapScope {
   userID: string;
   menuUpdateAt: string;
 }
 
 export const bootstrapQueryKeys = {
-  all: () => ['bootstrap'] as const,
+  all: () => sharedQueryKeys.bootstrap.all(),
   data: (scope?: BootstrapScope) =>
-    [...bootstrapQueryKeys.all(), 'data', ...(scope ? [scope] : [])] as const,
+    scope ? sharedQueryKeys.bootstrap.data(scope) : [...bootstrapQueryKeys.all(), 'data'] as const,
 };
