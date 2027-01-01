@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { NavigateFunction } from 'react-router-dom';
 
 import { routePaths } from '@/app/router/routePaths';
-import { removeUserScopedPageQueries } from '@/app/queryInvalidation/queryInvalidationPolicies';
+import { removeSessionDependentPageQueries } from '@/app/queryInvalidation/queryInvalidationPolicies';
 import { useLogout } from '@/shared/features/auth/api';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
@@ -64,7 +64,7 @@ export const useMenuNavigation = ({
       logoutMutation.mutate(undefined, {
         onSuccess: () => {
           queryClient.removeQueries({ queryKey: bootstrapQueryKeys.all() });
-          removeUserScopedPageQueries(queryClient);
+          removeSessionDependentPageQueries(queryClient);
           navigate(routePaths.login, { replace: true });
         },
         onError: () => {
