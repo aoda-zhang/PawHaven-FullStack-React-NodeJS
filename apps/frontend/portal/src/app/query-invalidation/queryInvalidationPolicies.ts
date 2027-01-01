@@ -2,8 +2,8 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import { homeQueryKeys } from '@/pages/home/api/home.queryKeys';
 import { rescueCasesQueryKeys } from '@/pages/rescue-cases/api/rescueCases.queryKeys';
-import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 import { authQueryKeys } from '@/shared/features/auth/api';
+import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 /**
  * Application-level cache effects for workflows that span independent Pages.
