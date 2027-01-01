@@ -82,6 +82,7 @@ test('allows type-only references between Features but rejects value imports', (
       features: {
         'auth/auth.ts': "import { useGuide } from '@/features/guide/useGuide';\n",
         'guide/useGuide.ts': 'export const useGuide = () => {};\n',
+        'animals/use.ts': "import { useGuide } from '../guide/useGuide';\n",
       },
     },
     (result) => {
@@ -110,7 +111,7 @@ test('rejects Page-to-Page imports', () => {
   withFixture(
     {
       pages: {
-        'animals/index.tsx': "import { Profile } from '@/pages/profile/Profile';\n",
+        'animals/index.tsx': "import { Profile } from '@/pages/profile/Profile';\nimport { Profile as OtherProfile } from '../profile/Profile';\n",
         'profile/Profile.tsx': 'export const Profile = () => null;\n',
       },
     },
@@ -127,6 +128,7 @@ test('rejects Shared imports into App, Pages and Features through aliases or rel
       shared: {
         'utils/fromFeature.ts': "import { useAuth } from '@/features/auth/auth';\n",
         'utils/fromApp.ts': "import { useGlobal } from '../../app/providers/GlobalProvider';\n",
+        'utils/fromPage.ts': "import { Profile } from '@/pages/profile/types';\n",
       },
     },
     (result) => {
