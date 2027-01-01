@@ -45,7 +45,12 @@ const useFollowStatusMutation = (
         authQueryKeys.current(),
       )?.userId;
       if (!context?.userId || context.userId !== currentUserId) return;
-      if (context?.previous) {
+      if (
+        !queryClient.getQueryState(rescueDetailQueryKeys.followStatus(animalId))
+      ) {
+        return;
+      }
+      if (context.previous) {
         queryClient.setQueryData(
           rescueDetailQueryKeys.followStatus(animalId),
           context.previous,
