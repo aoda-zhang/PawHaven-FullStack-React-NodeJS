@@ -12,19 +12,22 @@ import { useFollowStatus } from '../api/rescueDetail.queries';
 import { FollowButton } from './FollowButton';
 import { FollowerCount } from './FollowerCount';
 
-import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { routePaths } from '@/app/router/routePaths';
+import { useUser } from '@/shared/features/auth/api';
 
 export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { isAuthenticated } = useGlobalContext();
-  const { data: status, isLoading } = useFollowStatus(animalId);
+  const { data: user, isLoading: isUserLoading, isError: isUserError } = useUser();
+  const { data: status, isLoading: isFollowStatusLoading } =
+    useFollowStatus(animalId);
   const followMutation = useFollowAnimal();
   const unfollowMutation = useUnfollowAnimal();
   const [isPromptOpen, setIsPromptOpen] = useState(false);
 
+  const isAuthenticated = !!user;
   const isFollowing = isAuthenticated && (status?.isFollowing ?? false);
+  const isLoading = isUserLoading || isFollowStatusLoading || isUserError;
   const isPending = followMutation.isPending || unfollowMutation.isPending;
   const isError = followMutation.isError || unfollowMutation.isError;
   const errorKey = followMutation.isError
@@ -32,6 +35,10 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
     : 'rescueDetail.unfollow_error';
 
   const handleFollow = () => {
+    if (isUserError) {
+      return;
+    }
+
     if (!isAuthenticated) {
       setIsPromptOpen(true);
       return;
@@ -60,7 +67,7 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
           onFollow={handleFollow}
           onUnfollow={handleUnfollow}
         />
-        <FollowerCount count={status?.followerCount} isLoading={isLoading} />
+        <FollowerCount count={status?.followerCount} isLoading={isFollowStatusLoading} />
       </section>
       <Dialog
         open={isPromptOpen}
