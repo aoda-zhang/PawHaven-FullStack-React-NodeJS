@@ -22,7 +22,7 @@ import type { BootstrapScope } from '@/shared/widgets/bootstrap/bootstrap.queryK
 
 export const RootLayout = () => {
   const { isSysMaintain } = useGlobalState();
-  const { userInfo, authStatus } = useGlobalContext();
+  const { userInfo } = useGlobalContext();
   const { isMenuAvailable, isFooterAvailable, isAuthPage } =
     useMenuVisibility();
   const scope: BootstrapScope = {
@@ -30,8 +30,7 @@ export const RootLayout = () => {
     menuUpdateAt: '',
   };
   const { data: bootstrapData } = useBootstrapQuery(scope, {
-    enabled:
-      !isAuthPage && authStatus !== 'checking' && authStatus !== 'unavailable',
+    enabled: !isAuthPage,
   });
   const menus = bootstrapData?.menus ?? [];
   const navigate = useNavigate();

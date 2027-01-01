@@ -6,9 +6,9 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { useRegister } from '../api/auth.mutations';
 import { AuthLayout } from '../AuthLayout';
 
+import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { routePaths } from '@/app/router/routePaths';
 
 export const Register = () => {
@@ -16,7 +16,7 @@ export const Register = () => {
   const formProps = useForm<CredentialsDto>({ resolver });
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const registerMutation = useRegister();
+  const { register, isPending } = useGlobalContext();
 
   return (
     <AuthLayout>
@@ -33,8 +33,11 @@ export const Register = () => {
             className="mt-5 space-y-3"
             noValidate
             onSubmit={formProps.handleSubmit((data) => {
-              registerMutation.mutate(
-                { email: data.email, password: data.password },
+              register(
+                {
+                  email: data.email,
+                  password: data.password,
+                },
                 {
                   onSuccess: () => navigate(routePaths.home, { replace: true }),
                 },
@@ -60,8 +63,8 @@ export const Register = () => {
               autoComplete="new-password"
             />
             <Button
-              loading={registerMutation.isPending}
-              disabled={registerMutation.isPending}
+              loading={isPending}
+              disabled={isPending}
               type="submit"
               className="mt-4 w-full font-semibold"
               data-testid="auth-submit-button"
@@ -77,7 +80,9 @@ export const Register = () => {
             type="button"
             variant="link"
             className="font-semibold"
-            onClick={() => navigate(routePaths.login)}
+            onClick={() => {
+              navigate(routePaths.login);
+            }}
           >
             {t('auth.login_now')}
           </Button>

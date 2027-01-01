@@ -32,9 +32,12 @@ vi.mock('react-router-dom', () => ({
   ScrollRestoration: () => null,
 }));
 
-vi.mock('../api/auth.mutations', () => ({
-  useLogin: () => ({ mutate: vi.fn(), isPending: false }),
-  useRegister: () => ({ mutate: vi.fn(), isPending: false }),
+vi.mock('@/app/providers/GlobalProvider', () => ({
+  useGlobalContext: () => ({
+    login: vi.fn(),
+    register: vi.fn(),
+    isPending: false,
+  }),
 }));
 
 describe('Auth validation messages', () => {
