@@ -113,9 +113,6 @@ describe('Auth hooks configured with react-query-auth', () => {
   });
 
   it('logout clears the current user and auth-scoped caches only', async () => {
-    queryClient.setQueryDefaults(authQueryKeys.current(), {
-      staleTime: Infinity,
-    });
     queryClient.setQueryData(authQueryKeys.current(), {
       userId: 'login-user',
       email: 'login@example.com',
@@ -169,6 +166,9 @@ describe('Auth hooks configured with react-query-auth', () => {
   });
 
   it('useUser reads the same current-user query cache', async () => {
+    queryClient.setQueryDefaults(authQueryKeys.current(), {
+      staleTime: Infinity,
+    });
     queryClient.setQueryData(authQueryKeys.current(), {
       userId: 'cached-user',
       email: 'cached@example.com',
