@@ -67,7 +67,10 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 - `frontend-core` normalizes a `401` to `httpRequestErrors.AUTH`. The portal decides what happens:
   `onAuthError` in `app/providers/queryClient.ts` replaces the location, and `AuthenticatedLayout`
   in `app/router/guards/AuthenticatedLayout.tsx` renders a `<Navigate>` to the login page. Do not re-implement either.
-- `download`/`postBlob` responses bypass the envelope; binary payloads are intentionally not Zod-parsed.\n- Each read has one canonical `queryOptions` factory in its owning `*.queries.ts`. Components, loaders and App composition reuse it with `useQuery` / `useSuspenseQuery`; do not add a wrapper that only renames TanStack Query APIs.\n- Mark user-specific cached data with `meta.authScoped = true`. Auth session transitions cancel and remove only those queries through metadata predicates; public Home and Rescue Cases data must survive login/logout.\n- Query retry policy follows error classification and data lifecycle. Retry transient network, timeout, rate-limit and server failures only; do not retry validation errors, authorization outcomes or arbitrary status-less exceptions.
+- `download`/`postBlob` responses bypass the envelope; binary payloads are intentionally not Zod-parsed.
+- Each read has one canonical `queryOptions` factory in its owning `*.queries.ts`. Components, loaders and App composition reuse it with `useQuery` / `useSuspenseQuery`; do not add a wrapper that only renames TanStack Query APIs.
+- Mark user-specific cached data with `meta.authScoped = true`. Auth session transitions cancel and remove only those queries through metadata predicates; public Home and Rescue Cases data must survive login/logout.
+- Query retry policy follows error classification and data lifecycle. Retry transient network, timeout, rate-limit and server failures only; do not retry validation errors, authorization outcomes or arbitrary status-less exceptions.
 - A key belongs in `src/shared/constants/sharedQueryKeys.ts` only when something outside its owner must
   reach it — `sharedQueryKeys.rescueCases.all()`, because `report-animal` clears a slice it does not
   own. Every other key stays with its owner.
