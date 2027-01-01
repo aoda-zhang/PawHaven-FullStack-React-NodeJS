@@ -1,9 +1,9 @@
-import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
+const rescueCasesRoot = ['rescueCases'] as const;
 
 export const rescueCasesQueryKeys = {
-  all: sharedQueryKeys.rescueCases.all,
+  all: () => rescueCasesRoot,
   list: (params?: Record<string, unknown>) =>
-    [...sharedQueryKeys.rescueCases.all(), 'list', params] as const,
+    [...rescueCasesRoot, 'list', params] as const,
   detail: (id: string) =>
-    [...sharedQueryKeys.rescueCases.all(), 'detail', id] as const,
+    [...rescueCasesRoot, 'detail', id] as const,
 };
