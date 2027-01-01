@@ -4,7 +4,8 @@
  * A key belongs here only when something outside its owner must reach it. A2
  * forbids page-to-page imports, so the home and rescue-cases keys that
  * `report-animal` invalidates cannot live in those pages. The current-user
- * query key is owned by `shared/widgets/auth/`, alongside its query options.
+ * Auth transitions also invalidate the bootstrap cache, so its prefix and scoped
+ * data key are exposed here as a cross-feature cache contract.
  *
  * Every other key stays in its owner's `api/<name>.queryKeys.ts`, which nests
  * its private keys under the base key it imports from here — so each cache
