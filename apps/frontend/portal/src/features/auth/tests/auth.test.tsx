@@ -33,7 +33,7 @@ vi.mock('../auth.api', () => ({
 
 const credentials = {
   email: 'person@example.com',
-  password: 'Password1+',
+  password: 'Pass1+',
 };
 
 const createQueryClient = () =>
@@ -113,7 +113,7 @@ describe('Auth hooks configured with react-query-auth', () => {
     });
 
     await act(async () => {
-      await result.current.mutateAsync();
+      await result.current.mutateAsync(undefined);
     });
 
     expect(queryClient.getQueryData(authQueryKeys.current())).toBeNull();
