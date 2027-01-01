@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import { homeQueryKeys } from '@/pages/home/api/home.queryKeys';
 import { rescueCasesQueryKeys } from '@/pages/rescue-cases/api/rescueCases.queryKeys';
+import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 /**
  * Application-level cache effects for workflows that span independent Pages.
@@ -29,4 +30,14 @@ export const removeSessionDependentPageQueries = (queryClient: QueryClient) => {
   queryClient.removeQueries({
     queryKey: rescueCasesQueryKeys.all(),
   });
+};
+
+/**
+ * Clears all session-scoped application data after the authenticated user changes.
+ */
+export const removeSessionDependentQueries = (queryClient: QueryClient) => {
+  queryClient.removeQueries({
+    queryKey: bootstrapQueryKeys.all(),
+  });
+  removeSessionDependentPageQueries(queryClient);
 };
