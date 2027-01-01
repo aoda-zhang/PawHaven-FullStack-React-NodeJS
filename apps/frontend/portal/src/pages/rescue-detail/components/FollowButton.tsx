@@ -63,7 +63,7 @@ export const FollowButton = ({
             <Button
               type="button"
               size="sm"
-              variant="link"
+              variant="outline"
               className="ml-2 h-auto p-0 text-xs"
               onClick={onRetry}
             >
