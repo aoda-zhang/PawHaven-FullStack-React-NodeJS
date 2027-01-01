@@ -15,7 +15,7 @@ const isRetryableSessionError = (error: unknown): boolean => {
     return true;
   }
 
-  const status = error.status;
+  const { status } = error;
   if (status === null || status === undefined) {
     return true;
   }

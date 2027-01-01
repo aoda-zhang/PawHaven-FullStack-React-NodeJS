@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getCurrentUser } from './auth.api';
-import { authQueryKeys } from './auth.queryKeys';
 import { currentUserQueryOptions } from './auth.queries';
+import { authQueryKeys } from './auth.queryKeys';
 
 import { apiClient } from '@/shared/utils/apiClient';
 
@@ -41,17 +41,27 @@ describe('current user query', () => {
   });
 
   it('retries transient network and server errors a bounded number of times', () => {
-    const retry = currentUserQueryOptions().retry;
+    const { retry } = currentUserQueryOptions();
 
     expect(typeof retry).toBe('function');
     if (typeof retry !== 'function') {
       return;
     }
 
-    expect(retry(0, Object.assign(new Error('Network error'), { status: null }))).toBe(true);
-    expect(retry(0, Object.assign(new Error('Unavailable'), { status: 503 }))).toBe(true);
-    expect(retry(1, Object.assign(new Error('Unavailable'), { status: 503 }))).toBe(true);
-    expect(retry(2, Object.assign(new Error('Unavailable'), { status: 503 }))).toBe(false);
-    expect(retry(0, Object.assign(new Error('Bad request'), { status: 400 }))).toBe(false);
+    expect(
+      retry(0, Object.assign(new Error('Network error'), { status: null })),
+    ).toBe(true);
+    expect(
+      retry(0, Object.assign(new Error('Unavailable'), { status: 503 })),
+    ).toBe(true);
+    expect(
+      retry(1, Object.assign(new Error('Unavailable'), { status: 503 })),
+    ).toBe(true);
+    expect(
+      retry(2, Object.assign(new Error('Unavailable'), { status: 503 })),
+    ).toBe(false);
+    expect(
+      retry(0, Object.assign(new Error('Bad request'), { status: 400 })),
+    ).toBe(false);
   });
 });

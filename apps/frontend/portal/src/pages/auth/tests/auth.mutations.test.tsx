@@ -112,7 +112,9 @@ describe('Auth mutations — session cache handoff', () => {
         bootstrapQueryKeys.data({ userID: '', menuUpdateAt: '' }),
       ),
     ).toBeUndefined();
-    expect(queryClient.getQueryState(sharedQueryKeys.home.all())).toBeUndefined();
+    expect(
+      queryClient.getQueryState(sharedQueryKeys.home.all()),
+    ).toBeUndefined();
     expect(
       queryClient.getQueryState(sharedQueryKeys.rescueCases.all()),
     ).toBeUndefined();
