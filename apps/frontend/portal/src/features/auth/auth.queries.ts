@@ -23,6 +23,8 @@ const isRetryableSessionError = (error: unknown): boolean => {
   const apiError = error as ApiErrorInfo;
   const { status, type } = apiError;
 
+  if (status === 401 || status === 403) return false;
+
   return (
     type === 'NETWORK' ||
     type === 'SERVER' ||
