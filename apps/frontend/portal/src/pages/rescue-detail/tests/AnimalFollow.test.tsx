@@ -218,7 +218,7 @@ describe('AnimalFollow', () => {
     renderFollow();
 
     expect(
-      screen.getByRole('button', { name: /rescueDetail\\.follow$/ }),
+      screen.getByRole('button', { name: /rescueDetail\.follow$/ }),
     ).toBeDisabled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
