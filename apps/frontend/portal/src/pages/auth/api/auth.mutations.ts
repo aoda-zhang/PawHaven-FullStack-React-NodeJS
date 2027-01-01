@@ -9,10 +9,11 @@ export const useLogin = () => {
   return useMutation({
     mutationKey: ['auth', 'login'],
     mutationFn: postLogin,
-    onSuccess: async (session) => {
-      const currentUserKey = sharedQueryKeys.auth.currentUser();
-      await queryClient.cancelQueries({ queryKey: currentUserKey });
-      queryClient.setQueryData(currentUserKey, session.user);
+    onSuccess: (session) => {
+      queryClient.setQueryData(
+        sharedQueryKeys.auth.currentUser(session.user.userId),
+        session.user,
+      );
     },
   });
 };
@@ -22,10 +23,11 @@ export const useRegister = () => {
   return useMutation({
     mutationKey: ['auth', 'register'],
     mutationFn: postRegister,
-    onSuccess: async (session) => {
-      const currentUserKey = sharedQueryKeys.auth.currentUser();
-      await queryClient.cancelQueries({ queryKey: currentUserKey });
-      queryClient.setQueryData(currentUserKey, session.user);
+    onSuccess: (session) => {
+      queryClient.setQueryData(
+        sharedQueryKeys.auth.currentUser(session.user.userId),
+        session.user,
+      );
     },
   });
 };
@@ -35,10 +37,7 @@ export const useLogout = () => {
   return useMutation({
     mutationKey: ['auth', 'logout'],
     mutationFn: postLogout,
-    onSuccess: async () => {
-      const currentUserKey = sharedQueryKeys.auth.currentUser();
-      await queryClient.cancelQueries({ queryKey: currentUserKey });
-      queryClient.setQueryData(currentUserKey, null);
+    onSuccess: () => {
       queryClient.removeQueries({ queryKey: ['bootstrap'] });
       queryClient.removeQueries({
         queryKey: sharedQueryKeys.rescueCases.all(),

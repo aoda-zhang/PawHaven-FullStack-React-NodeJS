@@ -7,7 +7,6 @@ interface FollowButtonProps {
   isFollowing: boolean;
   isLoading?: boolean;
   isPending?: boolean;
-  isDisabled?: boolean;
   isError?: boolean;
   errorKey?: string;
   onFollow?: () => void;
@@ -18,7 +17,6 @@ export const FollowButton = ({
   isFollowing,
   isLoading = false,
   isPending = false,
-  isDisabled = false,
   isError = false,
   errorKey = '',
   onFollow,
@@ -43,7 +41,7 @@ export const FollowButton = ({
         variant={isFollowing ? 'secondary' : 'outline'}
         className="w-full"
         loading={isPending}
-        disabled={isLoading || isDisabled}
+        disabled={isLoading}
         aria-pressed={isFollowing}
         onClick={handleClick}
       >

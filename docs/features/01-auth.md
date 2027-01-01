@@ -52,19 +52,20 @@ accessible name.
 
 ### 1.4 Route guard
 
-`route.tsx` exports `AuthenticatedLayout`, which validates access through the shared
-`currentUserQueryOptions()` query. It does not read a localStorage identity hint or accept a user id
-from the URL/client as proof of identity. The query calls `GET /auth/me`; the backend validates the
-HttpOnly session cookie and returns the current user.
+`route.tsx` exports `AuthenticatedLayout`, the portal's route guard for authenticated-only pages. It reads
+`userInfo` from the global context — the snapshot `GlobalProvider` loads from `localStorage` — and
+redirects to `/auth/login` immediately when there is no user, preserving `pathname + search` in the
+`redirect` param.
 
-A 401 from `/auth/me` resolves to `null` (anonymous). Network and server failures remain errors and
-must not be interpreted as an anonymous session. The guard redirects anonymous users to
-`/auth/login`, preserving `pathname + search` in the `redirect` parameter. The query key is the
-stable `['auth', 'current']` key and is shared with GlobalProvider and auth mutations.
+When a local user exists the layout also validates it with
+`useSuspenseQuery(currentUserQueryOptions(userInfo.userId))` and redirects on an empty answer, so a
+stale device snapshot cannot open a protected page. That validation runs once per user, not at boot:
+an anonymous visitor issues no `/auth/me` request at all.
 
-`AuthenticatedLayout` remains available for pages that require an account, but it is not currently
-mounted in `app/router/router.tsx`. `/report-animal` is a public route and supports optional
-authentication; the remaining portal routes are public as well.
+`AuthenticatedLayout` remains available for pages that require an account, but it is not currently mounted in `app/router/router.tsx`. `/report-animal` is a public route and supports optional authentication; the remaining portal routes are public as well.
+
+`currentUserQueryOptions` sets `staleTime` to 5 minutes and `retry: false`. The `userId` it keys on
+comes from the context, never from the URL.
 
 ## 2. Session Lifecycle
 
@@ -167,20 +168,18 @@ cannot outlive the token it carries.
 | `AuthLayout.tsx`                   | §1.3                                                             |
 | `api/auth.api.ts`                  | The calls                                                        |
 | `api/auth.mutations.ts`            | `login` / `register` / `logout` mutations                        |
-| `app/init/currentUser.ts`          | Backend-validated `/auth/me` query; stable session-scoped key |
-| `app/providers/GlobalProvider.tsx` | Read-only current user and derived authentication status |
+| `app/init/currentUser.ts`          | `currentUserQueryOptions` — the `me` query the guard suspends on |
+| `app/providers/GlobalProvider.tsx` | `locale` + `userInfo` context, `login` / `logout`                |
 | `tests/auth.mutations.test.tsx`    | Mutation cache handoff                                           |
 | `tests/auth.validation.test.tsx`   | Localized validation messages                                    |
 
 Validation copy comes from the shared `CredentialsSchema` as `validation.*` i18n keys, translated by
 `useZodResolver` from `@pawhaven/frontend-core`.
 
-The backend HttpOnly session cookie is the sole authentication authority. The frontend resolves the
-current user through TanStack Query and exposes the result through GlobalContext as read-only
-`userInfo`, `authStatus`, and `isAuthenticated`. No identity snapshot or credential is stored in
-localStorage; the legacy `userInfo` entry is removed during provider initialization. Login, register,
-and logout remain feature mutation hooks rather than GlobalContext actions. There is no profile
-feature, so nothing else consumes the user record.
+Session state lives in the global context (`app/providers/GlobalProvider.tsx`) and is mirrored to
+`localStorage` under `userInfo` as `{ userId, expiresAt }` — a display hint, not a credential. It is
+dropped when it expires, when any request answers `401`, and on logout; `/auth/me` remains the
+authority. There is no profile feature, so nothing else consumes the user record.
 
 ## 7. What Does Not Exist
 
