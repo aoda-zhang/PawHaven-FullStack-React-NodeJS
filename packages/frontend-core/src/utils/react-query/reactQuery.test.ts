@@ -72,7 +72,9 @@ describe('QueryCache global error handling', () => {
 
   it('still invokes the auth callback when the global toast is suppressed', async () => {
     const onAuthError = vi.fn();
-    const queryClient = new QueryClient(getRequestQueryOptions({ onAuthError }));
+    const queryClient = new QueryClient(
+      getRequestQueryOptions({ onAuthError }),
+    );
     const error = Object.assign(new Error('Unauthorized'), {
       type: httpRequestErrors.AUTH,
       status: 401,
