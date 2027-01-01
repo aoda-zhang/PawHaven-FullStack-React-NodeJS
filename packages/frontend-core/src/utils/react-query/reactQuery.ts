@@ -161,7 +161,9 @@ const handleError = ({
  * @returns React Query configuration object with defaultOptions, queryCache, and mutationCache
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const getRequestQueryOptions = (queryOptions: RequestQueryOptions = {}) => {
+export const getRequestQueryOptions = (
+  queryOptions: RequestQueryOptions = {},
+) => {
   const {
     refetchOnReconnect = true,
     refetchOnWindowFocus = false,

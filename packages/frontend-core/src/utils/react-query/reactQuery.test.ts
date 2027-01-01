@@ -40,13 +40,10 @@ describe('getRequestQueryOptions retry policy', () => {
   });
 });
 
-
 describe('getRequestQueryOptions error callbacks', () => {
   it('passes normalized auth errors and request source to the application callback', async () => {
     const onAuthError = vi.fn();
-    const client = new QueryClient(
-      getRequestQueryOptions({ onAuthError }),
-    );
+    const client = new QueryClient(getRequestQueryOptions({ onAuthError }));
     const apiError = {
       type: httpRequestErrors.AUTH,
       status: 401,

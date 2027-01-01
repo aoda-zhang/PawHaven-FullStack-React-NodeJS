@@ -11,8 +11,8 @@ import {
   useFollowAnimal,
   useUnfollowAnimal,
 } from '../api/rescueDetail.mutations';
-import { rescueDetailQueryKeys } from '../api/rescueDetail.queryKeys';
 import { followStatusQueryOptions } from '../api/rescueDetail.queries';
+import { rescueDetailQueryKeys } from '../api/rescueDetail.queryKeys';
 
 import { authQueryKeys } from '@/features/auth/auth.queryKeys';
 

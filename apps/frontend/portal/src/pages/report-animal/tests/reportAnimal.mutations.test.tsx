@@ -44,7 +44,9 @@ describe('Report Animal mutation cache contract', () => {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
     Wrapper.displayName = 'ReportAnimalMutationTestWrapper';
-    const { result } = renderHook(() => useCreateReportAnimal(), { wrapper: Wrapper });
+    const { result } = renderHook(() => useCreateReportAnimal(), {
+      wrapper: Wrapper,
+    });
 
     await act(async () => {
       await result.current.mutateAsync(reportPayload);

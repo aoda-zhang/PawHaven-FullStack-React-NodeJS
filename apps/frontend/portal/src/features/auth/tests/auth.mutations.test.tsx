@@ -92,9 +92,7 @@ describe('Auth mutations — session cache handoff', () => {
     expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({
       heroStats: {},
     });
-    expect(queryClient.getQueryData(['rescueCases'])).toEqual(
-      {},
-    );
+    expect(queryClient.getQueryData(['rescueCases'])).toEqual({});
   });
 
   it('logout cancels an in-flight current-user request and clears only session-scoped data', async () => {
@@ -132,8 +130,6 @@ describe('Auth mutations — session cache handoff', () => {
     expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({
       heroStats: {},
     });
-    expect(queryClient.getQueryData(['rescueCases'])).toEqual(
-      {},
-    );
+    expect(queryClient.getQueryData(['rescueCases'])).toEqual({});
   });
 });
