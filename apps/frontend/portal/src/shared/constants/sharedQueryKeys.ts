@@ -3,9 +3,9 @@
  *
  * A key belongs here only when something outside its owner must reach it. A2
  * forbids page-to-page imports, so the home and rescue-cases keys that
- * `report-animal` invalidates cannot live in those pages. Auth transitions also
- * invalidate bootstrap data, so its prefix and scoped key are exposed here as a
- * cross-feature cache contract.
+ * `report-animal` invalidates cannot live in those pages. Auth-scoped server
+ * state is invalidated through TanStack Query metadata, not business-specific
+ * keys in Shared.
  *
  * Feature- and Page-owned keys stay in their owner's `<name>.queryKeys.ts`.
  * Shared contains only prefixes that another slice must invalidate, so each
