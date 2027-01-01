@@ -36,7 +36,7 @@ describe('query invalidation policies', () => {
     ).toBe(true);
   });
 
-  it('removes user-scoped Home and Rescue Cases queries', () => {
+  it('removes user-scoped page queries', () => {
     queryClient = new QueryClient();
     queryClient.setQueryData(homeQueryKeys.content(), { title: 'Home' });
     queryClient.setQueryData(rescueCasesQueryKeys.list(), []);
