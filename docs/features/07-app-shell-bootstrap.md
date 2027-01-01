@@ -207,7 +207,7 @@ links in §1.3.
 ## 6. Frontend Files
 
 The shell lives in `app/layout/` and holds no data access. Bootstrap data lives in
-`shared/widgets/bootstrap/`; `app/init/` contains the current-user query.
+`shared/widgets/bootstrap/`; current-session state belongs to `shared/features/auth/`.
 
 | File                                                      | Role                                                                     |
 | --------------------------------------------------------- | ------------------------------------------------------------------------ |
