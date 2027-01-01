@@ -12,7 +12,6 @@ interface RequestMeta {
   isShowClientError?: boolean;
   isCriticalRequest?: boolean;
   suppressGlobalToast?: boolean;
-  skipAuthError?: boolean;
   toastOptions?: { type?: ToastType; duration?: number };
 }
 
@@ -72,7 +71,7 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
 
   switch (errorInfo.type) {
     case httpRequestErrors.AUTH:
-      if (!metaData.skipAuthError) queryOptions?.onAuthError?.();
+      queryOptions?.onAuthError?.()
       if (shouldShowGlobalToast) {
         showErrorToast(errorMessage, {
           ...(metaData?.toastOptions ?? {}),
