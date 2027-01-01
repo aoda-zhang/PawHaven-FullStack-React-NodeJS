@@ -25,7 +25,7 @@ export const getQueryClient = (): QueryClient => {
       gcTime: queryConfig?.gcTime ?? THIRTY_MINUTES_MS,
       onAuthError: () => {
         if (client) {
-          resetSessionAfterUnauthorized(client);
+          return resetSessionAfterUnauthorized(client);
         }
         const { pathname, search } = window.location;
         const isAuthPage =
