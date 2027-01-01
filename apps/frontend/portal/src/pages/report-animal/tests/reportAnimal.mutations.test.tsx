@@ -1,3 +1,4 @@
+import type { AnimalReportDto } from '@pawhaven/shared/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +11,7 @@ vi.mock('../api/reportAnimal.api', () => ({
   createReportAnimal: vi.fn().mockResolvedValue({ id: 'rescue-123' }),
 }));
 
-const reportPayload = {
+const reportPayload: AnimalReportDto = {
   animalType: 'dog',
   age: 'adult',
   size: 'medium',
@@ -25,7 +26,7 @@ const reportPayload = {
   description: 'A dog needs help',
   reporterPhotos: ['report-animal/a.jpg', 'report-animal/b.jpg'],
   contactInfo: { email: 'reporter@example.com' },
-} as const;
+};
 
 describe('Report Animal mutation cache contract', () => {
   let queryClient: QueryClient;
@@ -41,10 +42,11 @@ describe('Report Animal mutation cache contract', () => {
   });
 
   it('invalidates public Home and Rescue Cases data after a successful report', async () => {
-    const wrapper = ({ children }: { children: React.ReactNode }) => (
+    const Wrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
-    const { result } = renderHook(() => useCreateReportAnimal(), { wrapper });
+    Wrapper.displayName = 'ReportAnimalMutationTestWrapper';
+    const { result } = renderHook(() => useCreateReportAnimal(), { wrapper: Wrapper });
 
     await act(async () => {
       await result.current.mutateAsync(reportPayload);
