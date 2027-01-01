@@ -78,6 +78,10 @@ describe('current user query', () => {
       false,
     );
     expect(retry(0, { type: 'AUTH', status: 401, code: null })).toBe(false);
+    expect(retry(0, { type: 'PERMISSION', status: 403, code: null })).toBe(
+      false,
+    );
+    expect(retry(0, { type: 'AUTH', status: 401, code: null })).toBe(false);
     expect(retry(0, { type: 'PERMISSION', status: 403, code: null })).toBe(false);
     expect(retry(0, { type: 'UNKNOWN', status: 600, code: null })).toBe(false);
     expect(retry(0, new Error('Schema validation failed'))).toBe(false);
