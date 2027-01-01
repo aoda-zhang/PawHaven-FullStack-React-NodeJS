@@ -1,7 +1,9 @@
+const allRescueCasesQueryKey = ['rescueCases'] as const;
+
 export const rescueCasesQueryKeys = {
-  all: () => ['rescueCases'] as const,
+  all: () => allRescueCasesQueryKey,
   list: (params?: Record<string, unknown>) =>
-    [...rescueCasesQueryKeys.all(), 'list', params] as const,
+    [...allRescueCasesQueryKey, 'list', params] as const,
   detail: (id: string) =>
-    [...rescueCasesQueryKeys.all(), 'detail', id] as const,
+    [...allRescueCasesQueryKey, 'detail', id] as const,
 };
