@@ -5,9 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createReportAnimal } from '../api/reportAnimal.api';
 
-import { apiClient } from '@/shared/utils/apiClient';
+import { apiClient } from '@/shared/lib/api-client/apiClient';
 
-vi.mock('@/shared/utils/apiClient', () => ({
+vi.mock('@/shared/lib/api-client/apiClient', () => ({
   apiClient: {
     post: vi.fn(),
   },
