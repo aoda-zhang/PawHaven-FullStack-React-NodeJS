@@ -52,7 +52,7 @@ TanStack Query is configured by
   updates/removes that cache on authentication mutations.
 - **Persistence**: opt-in per query with `meta.persist === true`; today bootstrap is persisted.
 - **Query Key ownership**: each Page defines and maintains its own Query Keys next to its Query Options.
-- **Cross-Page cache effects**: `app/queryInvalidation/queryInvalidationPolicies.ts` coordinates workflows that affect multiple Pages. For example, successful animal reporting invalidates Home and Rescue Cases through their own Query Key factories. Session cleanup uses the same application-level policy boundary. Pages do not import one another's Query Keys, and there is no global `sharedQueryKeys` registry.
+- **Cross-Page cache effects**: `app/query-invalidation/queryInvalidationPolicies.ts` coordinates workflows that affect multiple Pages. For example, successful animal reporting invalidates Home and Rescue Cases through their own Query Key factories. Session cleanup uses the same application-level policy boundary. Pages do not import one another's Query Keys, and there is no global `sharedQueryKeys` registry.
 
 The application-level policy coordinates cache effects; it does not own or redefine the underlying Query Keys.
 
