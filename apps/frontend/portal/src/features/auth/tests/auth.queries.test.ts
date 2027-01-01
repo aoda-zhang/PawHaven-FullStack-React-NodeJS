@@ -69,8 +69,12 @@ describe('current user query', () => {
     }
 
     expect(retry(0, { type: 'NETWORK', status: null, code: null })).toBe(true);
-    expect(retry(0, { type: 'UNKNOWN', status: null, code: 'ECONNABORTED' })).toBe(true);
-    expect(retry(0, { type: 'UNKNOWN', status: null, code: 'ETIMEDOUT' })).toBe(true);
+    expect(
+      retry(0, { type: 'UNKNOWN', status: null, code: 'ECONNABORTED' }),
+    ).toBe(true);
+    expect(retry(0, { type: 'UNKNOWN', status: null, code: 'ETIMEDOUT' })).toBe(
+      true,
+    );
     expect(retry(0, { type: 'UNKNOWN', status: 408, code: null })).toBe(true);
     expect(retry(0, { type: 'RATELIMIT', status: 429, code: null })).toBe(true);
     expect(retry(0, { type: 'SERVER', status: 503, code: null })).toBe(true);
