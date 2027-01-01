@@ -11,11 +11,12 @@ import { OptionalAuth } from '@pawhaven/backend-core/decorators';
 import { InternalJwt } from '@pawhaven/backend-core/internal-jwt';
 import type { InternalJwt as InternalJwtClaims } from '@pawhaven/backend-core/types';
 import {
-  FILE_UPLOAD_LIMITS,
+  fileUploadResultSchema,
   type FileUploadResult,
 } from '@pawhaven/shared/types';
 
 import { FilesService } from './files.service.js';
+import { FILE_UPLOAD_LIMITS } from './uploadPolicy.js';
 
 @Controller('files')
 export class FilesController {
@@ -44,12 +45,14 @@ export class FilesController {
 
     const uploaded: Express.Multer.File[] = Array.isArray(files) ? files : [];
 
-    return {
+    const result = {
       files: await this.filesService.upload(
         uploaded,
         claims,
         typeof folder === 'string' ? folder : undefined,
       ),
     };
+
+    return fileUploadResultSchema.parse(result);
   }
 }

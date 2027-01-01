@@ -7,7 +7,13 @@ export type {
   User,
 } from './Auth.schema.js';
 export type { UserStatus } from './UserStatus.js';
-export type { RescueAge, CreateRescueDto } from './Rescue.schema.js';
+export type {
+  RescueAge,
+  AnimalSize,
+  AnimalType,
+  Behavior,
+  CreateRescueDto,
+} from './Rescue.schema.js';
 export type { RescueListItem } from './RescueList.schema.js';
 export type { RescueListQuery } from './RescueListQuery.schema.js';
 export type {
@@ -19,7 +25,6 @@ export type {
 } from './RescueDetail.schema.js';
 export type { HeroStats } from './HeroStats.schema.js';
 export type { AdoptablePet } from './AdoptablePet.schema.js';
-export type { ApiResponseEnvelope } from './Envelope.schema.js';
 export type { HomeData } from './Home.schema.js';
 export type {
   ReverseGeocodeQuery,
@@ -29,10 +34,17 @@ export type {
   AnimalFollowStatus,
   AnimalFollowResult,
 } from './AnimalFollow.schema.js';
-export type { UploadedFile, FileUploadResult } from './FileUpload.schema.js';
+export type {
+  UploadedFile,
+  FileUploadResult,
+} from './FileUpload.schema.js';
+export type {
+  AnimalReportDto,
+  CreateReportAnimalResult,
+} from './ReportAnimal.schema.js';
+export type { VolunteerCount } from './VolunteerCount.schema.js';
 
 // schemas
-
 export { MenuItemSchema, MenuSchema } from './Menu.schema.js';
 export { BootstrapDataSchema } from './Bootstrap.schema.js';
 export {
@@ -53,6 +65,12 @@ export {
 export {
   RescueAgeSchema,
   RescueAgeValues,
+  AnimalSizeSchema,
+  AnimalSizeValues,
+  AnimalTypeValues,
+  AnimalTypeSchema,
+  BehaviorValues,
+  BehaviorSchema,
   AnimalAppearanceSchema,
   CreateRescueDtoSchema,
 } from './Rescue.schema.js';
@@ -67,7 +85,6 @@ export {
 } from './RescueDetail.schema.js';
 export { HeroStatsSchema } from './HeroStats.schema.js';
 export { AdoptablePetSchema } from './AdoptablePet.schema.js';
-export { ApiResponseEnvelopeSchema } from './Envelope.schema.js';
 export { HomeDataSchema } from './Home.schema.js';
 export {
   ReverseGeocodeQuerySchema,
@@ -78,11 +95,16 @@ export {
   AnimalFollowResultSchema,
 } from './AnimalFollow.schema.js';
 export {
-  FILE_UPLOAD_LIMITS,
-  IMAGE_UPLOAD_RULES,
   uploadedFileSchema,
   fileUploadResultSchema,
 } from './FileUpload.schema.js';
+export {
+  AnimalReportSchema,
+  REPORT_PHOTO_COUNT_LIMITS,
+  reporterPhotosSchema,
+  CreateReportAnimalResultSchema,
+} from './ReportAnimal.schema.js';
+export { VolunteerCountSchema } from './VolunteerCount.schema.js';
 
 export {
   guideLocales,
@@ -137,21 +159,3 @@ export type {
   PdfMargin,
   PdfPaperFormat,
 } from './pdf/Options.schema.js';
-
-export {
-  AnimalReportSchema,
-  REPORT_PHOTO_LIMITS,
-  reporterPhotosSchema,
-  ANIMAL_TYPES,
-  SIZES,
-  BEHAVIORS,
-  createReportAnimalFormSchema,
-} from './ReportAnimal.schema.js';
-export type {
-  AnimalReportDto,
-  AnimalType,
-  Size,
-  Behavior,
-  ReportAnimalFormMessages,
-  ReportAnimalFormValues,
-} from './ReportAnimal.schema.js';

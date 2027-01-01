@@ -1,9 +1,8 @@
-import { IMAGE_UPLOAD_RULES } from '@pawhaven/shared/types';
 import imageCompression from 'browser-image-compression';
 
 import { BYTES_PER_MB } from '../bytes/bytes.js';
 
-export const DEFAULT_MAX_EDGE = IMAGE_UPLOAD_RULES.maxEdge;
+export const DEFAULT_MAX_EDGE = 2000;
 export const DEFAULT_QUALITY = 0.8;
 export const DEFAULT_MAX_BYTES = 1 * BYTES_PER_MB;
 export const DEFAULT_OUTPUT_TYPE = 'image/jpeg';

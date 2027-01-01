@@ -39,9 +39,9 @@ Heading from `reportAnimal.behavior_title`, body `components/BehaviorContactSect
 
 | Order | Control        | Field          | Notes                                                                                     |
 | ----- | -------------- | -------------- | ----------------------------------------------------------------------------------------- |
-| 1     | `FormRadio`    | `behavior`     | `friendly \| wary \| aggressive \| unknown` — see [§6](#6-contract-persistence-details)   |
+| 1     | `FormRadio`    | `behavior`     | Shared `Behavior` enum: `friendly \| wary \| aggressive \| unknown`                     |
 | 2     | `FormInput`    | `description`  | ≤ 200 chars, trimmed on submit                                                            |
-| 3     | `FormCheckbox` | `urgent`       | Collapses the DTO's `status` enum to 2 values — see [§6](#6-contract-persistence-details) |
+| 3     | `FormCheckbox` | `urgent`       | Stored independently as a boolean                                                        |
 | 4     | `FormInput`    | `contactEmail` | Optional email address; validated only when provided                                      |
 
 Ticking `urgent` also reveals a static `bg-error-light` note reading
@@ -56,9 +56,8 @@ photo uploads both disable the button without changing its loading state or labe
 never validate a `photos` array that is still being filled.
 
 A failed submission leaves the form editable. Photo-upload failures render inline above the photo
-grid through `MultiImageUpload`'s `uploadError`. A submit failure that yields an inline key — a
-response resolving without the server `id` — renders an inline `NotificationBanner` above the submit
-button. HTTP 400, HTTP 429, HTTP 500, server, maintenance, network, auth, and permission failures are
+grid through `MultiImageUpload`'s `uploadError`. A response that fails the shared result schema (including a missing server `id`) renders an inline
+`NotificationBanner` above the submit button. Ordinary API errors continue to use the shared toast. HTTP 400, HTTP 429, HTTP 500, server, maintenance, network, auth, and permission failures are
 surfaced by the shared `MutationCache` toast instead, so they are not duplicated inline.
 `window.scrollTo(0, 0)` happens only on success.
 
@@ -92,7 +91,7 @@ flowchart TD
     E -- pass --> F[uploadFiles(files, 'report-animal')<br/>Files → multipart]
     F --> G[POST /api/document/files<br/>generic optional-auth upload]
     G --> H[File storage<br/>provider-configurable<br/>stored file URLs]
-    H --> I[map form values → AnimalReportDto<br/>urgent → status · behavior → statusDescription]
+    H --> I[map form values → AnimalReportDto<br/>typed animal category + optional custom value · behavior + urgent]
     I --> J[POST /api/core/report-animal<br/>optional authentication · reporterPhotos: [key]]
     J --> K[Gateway signs InternalJwt]
     K --> L[AnimalReportSchema inbound validation]
@@ -102,9 +101,9 @@ flowchart TD
     O --> P[Success card · case number]
 ```
 
-`onSubmit` does the DTO mapping itself rather than submitting form values directly. The mapping is
-where `animalType: 'other'` collapses to the free-text `otherAnimalType`, coordinates are omitted
-unless both are present, and `status` is derived from the `urgent` checkbox.
+`onSubmit` maps the portal form into the shared API contract. `animalType` carries the category;
+`otherAnimalType` is included only for `other`. Coordinates are omitted unless both are present,
+and `behavior` and `urgent` are sent as separate typed fields.
 
 ## 3. Endpoint
 
@@ -164,36 +163,47 @@ are not migrated or specially handled.
 
 `animalReports` is shared with the rescue feature. The fields this feature writes:
 
-| Field               | Type      | Source                                                                                                                            |
-| ------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `animalType`        | String    | `cat` \| `dog` \| `other` (+ free-text when other)                                                                                |
-| `animalCount`       | Int       | Stepper, ≥ 1                                                                                                                      |
-| `age`               | String    | `baby` \| `adult` — only two buckets                                                                                              |
-| `size`              | String    | `small` \| `medium` \| `large`                                                                                                    |
-| `appearance`        | Json      | `{ color }` and nothing else                                                                                                      |
-| `locationObj`       | Json      | `{ address, latitude?, longitude? }`                                                                                              |
-| `animalStatus`      | String    | Always `pendingReview` on write; not publicly visible                                                                             |
-| `statusDescription` | String?   | The raw `behavior` enum value: `values.behavior ?? ''`                                                                            |
-| `description`       | String    | ≤ 200 chars, trimmed                                                                                                              |
-| `reporterPhotos`    | String[]  | Storage keys, 2–5 entries                                                                                                         |
-| `reporter`          | Object?   | Authenticated reporter identity; null for guest submissions                                                                       |
-| `reporterEmail`     | String?   | Optional private contact email; excluded from public rescue DTOs                                                                  |
-| `status`            | String    | `@default("active")` — **written by nothing, read by nothing.** Not the DTO's `status`; see [§6](#6-contract-persistence-details) |
-| `deletedAt`         | DateTime? | Soft delete; this is what `findAll` actually filters on                                                                           |
+| Field                 | Type             | Source / purpose |
+| --------------------- | ---------------- | ---------------- |
+| `animalType`          | String           | Display value: `cat`, `dog`, or custom text for `other` |
+| `animalTypeCategory`  | AnimalType?      | Typed category enum; optional for legacy records |
+| `otherAnimalType`     | String?          | Custom value when category is `other` |
+| `animalCount`         | Int              | Stepper, ≥ 1 |
+| `age`                 | RescueAge        | Shared enum: `baby` \| `adult` |
+| `size`                | AnimalSize       | Shared enum: `small` \| `medium` \| `large` |
+| `behavior`            | AnimalBehavior?  | Shared enum; optional for legacy records |
+| `urgent`              | Boolean?         | Independent urgency flag; optional for legacy records |
+| `appearance`          | Json             | `{ color }` |
+| `locationObj`         | Json             | `{ address, latitude?, longitude? }` |
+| `animalStatus`        | String           | Always `pendingReview` on report submission |
+| `statusDescription`   | String?          | Retained for legacy rescue descriptions |
+| `description`         | String           | ≤ 200 chars, trimmed |
+| `reporterPhotos`      | String[]         | Storage keys, 2–5 entries |
+| `reporter`            | Object?          | Authenticated reporter identity; null for guest submissions |
+| `reporterEmail`       | String?          | Private contact email; excluded from public rescue DTOs |
+| `status`              | String           | Existing model status flag; not the report's behavior or urgency |
+| `deletedAt`           | DateTime?        | Soft delete; used by rescue queries |
 
 ## 6. Contract persistence details
 
-`ReportAnimalService.create` writes an **explicit field list** into Prisma:
+The report endpoint validates a shared API contract before calling the service:
 
-```ts
-data: {
-  animalType, age, appearance, locationObj,
-  animalStatus: AnimalStatus.PENDING_REVIEW, statusDescription, description,
-  size, animalCount, reporter, reporterEmail, reporterPhotos,
-}
-```
+- `animalType` is the category enum `cat | dog | other`.
+- `otherAnimalType` is required only when `animalType === 'other'`; the persisted
+  `animalType` string remains the user-facing display value for compatibility with existing rescue
+  list/detail DTOs.
+- `age` and `size` reuse the shared `RescueAgeSchema` and `AnimalSizeSchema` values.
+- `behavior` uses the shared `BehaviorSchema`; it is stored in the dedicated optional Prisma
+  `behavior` enum field, not in `statusDescription`.
+- `urgent` is stored independently as a boolean. It is not collapsed into a status or behavior
+  enum.
+- `animalTypeCategory`, `otherAnimalType`, `behavior`, and `urgent` are optional in the
+  MongoDB Prisma model so older documents remain readable. New report submissions populate them.
+  The existing `animalType` string remains the display value.
 
-`status` is validated in transit but is not persisted. The optional `contactInfo.email` is mapped to the private `reporterEmail` model field.
+The Prisma model uses enums for constrained fields, while the API validates with Zod. MongoDB does
+not enforce enum constraints independently of Prisma Client, so all external writes must continue
+to pass through the validated API boundary.
 
 ### 6.1 `contactInfo`
 
@@ -202,34 +212,6 @@ when supplied. `ReportAnimalService.create` stores it in the private `reporterEm
 follow-up. The create endpoint returns only the report ID, and public rescue list/detail DTOs never
 select or serialize the email. No phone number is collected or stored.
 
-### 6.2 `status` — and a name collision
-
-`status` on the DTO is `z.enum(['dangerous', 'friendly', 'scared', 'other'])` — a **temperament**
-classification, four values. The form never lets a user choose it. `onSubmit` writes:
-
-```ts
-status: values.urgent ? 'dangerous' : 'other',
-```
-
-so a four-value enum is collapsed to two by a boolean that means something else, and `friendly` and
-`scared` are unreachable. The form's actual behaviour control is a _different_ four-value radio,
-`BEHAVIORS = friendly | wary | aggressive | unknown`. The two vocabularies overlap on exactly one
-value, `friendly`; `wary`/`aggressive`/`unknown` have no counterpart in `status`, and
-`dangerous`/`scared` have no counterpart in `behavior`. The user's actual behaviour answer is
-stored as the raw enum string in `statusDescription`, and an unrelated boolean is sent in its place.
-
-The service then drops `status` too. The reason is almost certainly a **name collision**: the model
-also has a column called `status`, defaulting to `"active"`, which is a soft-delete-style flag and
-has nothing to do with temperament. Nothing writes that column — `create` omits it, so it takes the
-default — and nothing reads it either, since `findAll` filters on `deletedAt: { isSet: false }`
-rather than on `status`. It is a dead column whose name shadows a live contract field.
-
-Net effect: **the only behaviour signal that survives is the raw `behavior` string in
-`statusDescription`**, and the `dangerous` value the form can send goes nowhere.
-`RescueListItemSchema` and `RescueDetailSchema` expose `statusDescription` only as an optional
-free string and expose neither enum, so the rescue feed cannot distinguish a dangerous animal from
-a friendly one.
-
 ## 7. Frontend Files
 
 | File                                        | Role                                                                                                                                                                |
@@ -237,22 +219,24 @@ a friendly one.
 | `route.tsx`                                 | `reportAnimalRoute`; public route with optional authentication                                                                                                      |
 | `index.tsx`                                 | Page container; exports `ReportAnimal`                                                                                                                              |
 | `components/ReportAnimalForm.tsx`           | RHF form; uploads photos, maps form values to the DTO, and owns the success card                                                                                    |
+| `components/reportAnimal.form.schema.ts`    | Portal-only form values and browser `File` validation; not exported by `@pawhaven/shared`                                                                          |
 | `components/AnimalBasicsSection.tsx`        | §1.1                                                                                                                                                                |
 | `components/LocationSection.tsx`            | Address + coordinates                                                                                                                                               |
 | `components/PhotoUpload.tsx`                | `photos` field via `MultiImageUpload`; browser compression options, count/size/type validation, processing state, and the upload error for rendering above the grid |
 | `components/AnimalCountStepper.tsx`         | Count −/+                                                                                                                                                           |
 | `components/BehaviorContactSection.tsx`     | §1.2                                                                                                                                                                |
 | `components/StrayCTA.tsx`                   | §1.4 — duplicated from `home`                                                                                                                                       |
-| `components/types.ts`                       | Re-exports `ANIMAL_TYPES`, `SIZES`, `BEHAVIORS`, `RescueAgeValues` and their types from `@pawhaven/shared/types`                                                    |
+| `components/types.ts`                       | Re-exports portal-only animal/size/behaviour options and shared rescue-age values                                                                                  |
 | `utils/reportSubmitError.ts`                | Maps submit failures to the inline message key; returns `null` for errors already shown by the shared toast                                                         |
 | `api/reportAnimal.api.ts` / `.mutations.ts` | The call; the mutation invalidates the rescue-feed and home keys                                                                                                    |
 | `../../shared/utils/apiClient.ts`           | `uploadFiles(files, folder?)` — generic Blob upload helper (shared, not feature-local)                                                                              |
 | `tests/`                                    | Component, validation, DTO-mapping and API tests, plus `ReportAnimal.submit` (400/429/500, unreadable photos, real `id`)                                            |
 
 Validation is schema-first on both sides, and the two schemas are deliberately different shapes:
-`createReportAnimalFormSchema(messages)` builds a client Zod schema with translated messages,
-while the server independently parses `AnimalReportSchema`. They are not shared, because `File`
-cannot cross the wire and data URLs cannot exist in a form value.
+`components/reportAnimal.form.schema.ts` builds the portal-only Zod form schema with translated
+messages and browser `File` validation, while `@pawhaven/shared` owns the API request schema
+`AnimalReportSchema` used by the server. The form schema is not exported from the shared package:
+`File` cannot cross the wire and data URLs cannot exist in an API DTO.
 
 ## 8. What Does Not Exist
 
@@ -261,12 +245,10 @@ cannot cross the wire and data URLs cannot exist in a form value.
   path at all.
 - **No duplicate detection.** No radius/species dedupe, no `guestToken`.
 - **Guest submission is supported.** Guests can submit reports and photos without an account. Their reporter identity is null; an optional email is stored privately. There is no guest report-management or edit/delete endpoint.
-- **No urgency tiers.** `low/medium/high/critical` does not exist. The one `urgent` boolean is
-  folded into a temperament enum the user never sees and the service then discards — see
-  [§6.2](#62-status--and-a-name-collision). Nothing downstream can tell an urgent report from a
-  calm one.
-- **No stored behaviour classification.** The user's `behavior` answer survives only as a raw,
-  untyped string in `statusDescription`; the `status` enum designed to carry it is dropped.
+- **No urgency tiers.** `low/medium/high/critical` does not exist. The `urgent` boolean is
+  persisted independently, but there is no severity scale or priority-based ranking.
+- **No behavior-based public filtering.** New reports persist a typed `behavior` value and an
+  independent `urgent` flag, but the public rescue list does not currently filter or rank by them.
 - **Private contact retention.** An optional `reporterEmail` is stored for follow-up and excluded from public rescue DTOs — see [§6.1](#61-contactinfo).
 - **No case creation step, no volunteer notification, no content recommendation.** The report is
   the case; there is no event bus and no other module reacts to it.

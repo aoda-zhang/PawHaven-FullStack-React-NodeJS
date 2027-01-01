@@ -1,5 +1,8 @@
 import { createApiClient } from '@pawhaven/frontend-core';
-import type { FileUploadResult } from '@pawhaven/shared/types';
+import {
+  fileUploadResultSchema,
+  type FileUploadResult,
+} from '@pawhaven/shared/types';
 
 import { loadConfig } from '@/config';
 
@@ -22,7 +25,7 @@ interface UploadFilesOptions {
   folder?: string;
 }
 
-export const uploadFiles = (
+export const uploadFiles = async (
   files: File[],
   { endpoint, folder }: UploadFilesOptions,
 ): Promise<FileUploadResult> => {
@@ -31,7 +34,10 @@ export const uploadFiles = (
   if (folder) {
     formData.append('folder', folder);
   }
-  return apiClient.post<FileUploadResult, FormData>(endpoint, formData, {
+
+  const response = await apiClient.post<unknown, FormData>(endpoint, formData, {
     timeout: FILE_UPLOAD_TIMEOUT_MS,
   });
+
+  return fileUploadResultSchema.parse(response);
 };

@@ -1,9 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  createReportAnimalFormSchema,
-  type AnimalReportDto,
-  type ReportAnimalFormValues,
-} from '@pawhaven/shared/types';
+import type { AnimalReportDto } from '@pawhaven/shared/types';
 import { Button, NotificationBanner } from '@pawhaven/ui';
 import { CheckCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -13,6 +9,10 @@ import { useNavigate } from 'react-router-dom';
 
 import { AnimalBasicsSection } from './AnimalBasicsSection';
 import { BehaviorContactSection } from './BehaviorContactSection';
+import {
+  createReportAnimalFormSchema,
+  type ReportAnimalFormValues,
+} from './reportAnimal.form.schema.js';
 
 import { routePaths } from '@/app/router/routePaths';
 import { useFileUploads } from '@/shared/hooks/useFileUploads';
@@ -92,7 +92,7 @@ export const ReportAnimalForm = ({
 
     setPhotoErrorKey(null);
 
-    if (!values.age || !values.size) {
+    if (!values.age || !values.size || !values.behavior) {
       return;
     }
 
@@ -110,10 +110,10 @@ export const ReportAnimalForm = ({
     }
 
     const dto: AnimalReportDto = {
-      animalType:
-        values.animalType === 'other'
-          ? values.otherAnimalType
-          : values.animalType,
+      animalType: values.animalType,
+      ...(values.animalType === 'other'
+        ? { otherAnimalType: values.otherAnimalType.trim() }
+        : {}),
       age: values.age,
       size: values.size,
       animalCount: values.animalCount,
@@ -126,8 +126,8 @@ export const ReportAnimalForm = ({
           ? { latitude: values.latitude, longitude: values.longitude }
           : {}),
       },
-      status: isUrgent ? 'dangerous' : 'other',
-      statusDescription: values.behavior ?? '',
+      behavior: values.behavior,
+      urgent: isUrgent,
       reporterPhotos,
       description,
       contactInfo: {

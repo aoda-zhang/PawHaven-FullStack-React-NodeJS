@@ -1,4 +1,3 @@
-import type { ReportAnimalFormValues } from '@pawhaven/shared/types';
 import {
   FormCheckbox,
   FormInput,
@@ -9,6 +8,7 @@ import { AlertTriangle } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import type { ReportAnimalFormValues } from './reportAnimal.form.schema.js';
 import { BEHAVIORS } from './types';
 
 import { BEHAVIOR_LABEL_KEYS } from '@/shared/constants/animalLabelKeys';

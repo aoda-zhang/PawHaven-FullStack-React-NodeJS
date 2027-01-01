@@ -14,6 +14,7 @@ import {
   type AuthUser,
   type CredentialsDto,
   type SessionDto,
+  type VolunteerCount,
 } from '@pawhaven/shared/types';
 import { httpBusinessMappingCodes } from '@pawhaven/shared';
 import { Public } from '@pawhaven/backend-core/decorators';
@@ -110,7 +111,7 @@ export class AuthController {
 
   @Public()
   @Get('/volunteer-count')
-  async getVolunteerCount(): Promise<{ count: number }> {
+  async getVolunteerCount(): Promise<VolunteerCount> {
     return { count: await this.authService.getVolunteerCount() };
   }
 

@@ -2,7 +2,6 @@
 import '@testing-library/jest-dom/vitest';
 
 import { MultiImageUpload } from '@pawhaven/frontend-core';
-import type { ReportAnimalFormValues } from '@pawhaven/shared/types';
 import {
   act,
   fireEvent,
@@ -15,6 +14,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PhotoUpload } from '../components/PhotoUpload';
+import type { ReportAnimalFormValues } from '../components/reportAnimal.form.schema.js';
 
 const compressMock = vi.hoisted(() =>
   vi.fn<(file: File, options?: Record<string, unknown>) => Promise<File>>(),

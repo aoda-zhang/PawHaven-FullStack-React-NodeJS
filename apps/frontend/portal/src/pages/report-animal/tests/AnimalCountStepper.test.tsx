@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 
-import type { ReportAnimalFormValues } from '@pawhaven/shared/types';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AnimalCountStepper } from '../components/AnimalCountStepper';
+import type { ReportAnimalFormValues } from '../components/reportAnimal.form.schema.js';
 
 vi.mock('react-i18next', async () => {
   const actual = await vi.importActual('react-i18next');

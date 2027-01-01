@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto';
 
 import { BadRequestException } from '@nestjs/common';
 import { detectImageType } from '@pawhaven/backend-core/utils';
-import { FILE_UPLOAD_LIMITS } from '@pawhaven/shared/types';
+
+export const FILE_UPLOAD_LIMITS = {
+  max: 5,
+  maxSizeBytes: 4 * 1024 * 1024,
+  allowedContentTypes: ['image/jpeg', 'image/png', 'image/webp'],
+} as const;
+
+export const IMAGE_NORMALIZATION_MAX_EDGE = 2000;
 
 const DEFAULT_FOLDER = 'uploads';
 

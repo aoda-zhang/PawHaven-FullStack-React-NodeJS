@@ -365,6 +365,16 @@ describe('ReportAnimal submit feedback', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/stray-abc123/)).toBeInTheDocument();
     expect(screen.queryByText(/REP-/)).not.toBeInTheDocument();
+    expect(postMock).toHaveBeenCalledWith(
+      '/core/report-animal',
+      expect.objectContaining({
+        animalType: 'cat',
+        behavior: 'friendly',
+        urgent: false,
+        size: 'small',
+        age: 'adult',
+      }),
+    );
     expect(scrollToMock).toHaveBeenCalledWith(0, 0);
   });
 

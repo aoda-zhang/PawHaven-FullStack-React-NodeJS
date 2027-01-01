@@ -1,8 +1,9 @@
-import type { ReportAnimalFormValues } from '@pawhaven/shared/types';
 import { Button } from '@pawhaven/ui';
 import { Minus, Plus } from 'lucide-react';
 import { useController } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+
+import type { ReportAnimalFormValues } from './reportAnimal.form.schema.js';
 
 interface AnimalCountStepperProps {
   label: string;

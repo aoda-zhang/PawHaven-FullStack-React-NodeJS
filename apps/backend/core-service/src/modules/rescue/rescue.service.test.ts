@@ -338,7 +338,7 @@ describe('RescueService.findOne', () => {
 });
 
 describe('RescueService.create', () => {
-  const dto = {
+  const dto: CreateRescueDto = {
     animalType: 'cat',
     age: 'baby' as const,
     locationObj: { address: 'Central Park' },

@@ -28,7 +28,8 @@ const validPayload: AnimalReportDto = {
     latitude: 52.52,
     longitude: 13.405,
   },
-  status: 'friendly',
+  behavior: 'friendly',
+  urgent: false,
   description: 'Found a friendly brown dog near the park',
   reporterPhotos: ['report-animal/a.jpg', 'report-animal/b.jpg'],
   contactInfo: {
@@ -51,6 +52,12 @@ describe('createReportAnimal', () => {
       '/core/report-animal',
       validPayload,
     );
+  });
+
+  it('rejects a response that does not satisfy the result contract', async () => {
+    mockedPost.mockResolvedValue({});
+
+    await expect(createReportAnimal(validPayload)).rejects.toThrow();
   });
 
   it('resolves with the created report id', async () => {

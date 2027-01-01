@@ -10,6 +10,7 @@ import { InfoTile } from './InfoTile';
 import {
   AGE_LABEL_KEYS,
   ANIMAL_TYPE_LABEL_KEYS,
+  BEHAVIOR_LABEL_KEYS,
   SIZE_LABEL_KEYS,
   resolveLabelKey,
 } from '@/shared/constants/animalLabelKeys';
@@ -34,6 +35,9 @@ export const AnimalBasicInfo = ({
   const ageLabel = animal.age
     ? t(resolveLabelKey(AGE_LABEL_KEYS, animal.age))
     : '';
+  const behaviorLabel = animal.behavior
+    ? t(BEHAVIOR_LABEL_KEYS[animal.behavior])
+    : (animal.statusDescription ?? '');
 
   const infoItems: Array<{ label: string; value: ReactNode; show?: boolean }> =
     [
@@ -73,8 +77,8 @@ export const AnimalBasicInfo = ({
       },
       {
         label: t('reportAnimal.behavior_label'),
-        value: animal.statusDescription,
-        show: !!animal.statusDescription,
+        value: behaviorLabel,
+        show: !!behaviorLabel,
       },
       {
         label: t('rescueCases.info_reported'),

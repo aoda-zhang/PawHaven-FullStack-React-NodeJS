@@ -1,6 +1,7 @@
 import type { AnimalReportDto } from '@pawhaven/shared/types';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ZodError } from 'zod';
 
 import { useCreateReportAnimal } from './api/reportAnimal.mutations';
 import { ReportAnimalForm } from './components/ReportAnimalForm';
@@ -21,6 +22,11 @@ export const ReportAnimal = () => {
         }
         setSubmittedCaseId(result.id);
         window.scrollTo(0, 0);
+      },
+      onError: (error) => {
+        if (error instanceof ZodError) {
+          setSubmitErrorKey('reportAnimal.submit_failed');
+        }
       },
     });
   };

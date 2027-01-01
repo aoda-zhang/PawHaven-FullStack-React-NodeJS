@@ -11,6 +11,30 @@ datasource db {
   url      = env("CORE_SERVICE_MONGODB")
 }
 
+enum RescueAge {
+  baby
+  adult
+}
+
+enum AnimalSize {
+  small
+  medium
+  large
+}
+
+enum AnimalType {
+  cat
+  dog
+  other
+}
+
+enum AnimalBehavior {
+  friendly
+  wary
+  aggressive
+  unknown
+}
+
 model Menu {
   id        String    @id @default(auto()) @map("_id") @db.ObjectId
   createdAt DateTime  @default(now())
@@ -142,13 +166,17 @@ model animalReports {
   status String @default("active")
 
   animalType        String
-  age               String
+  animalTypeCategory AnimalType?
+  otherAnimalType   String?
+  age               RescueAge
   appearance        Json
   locationObj       Json
   animalStatus      String    @default("pendingReview")
   statusDescription String?
+  behavior          AnimalBehavior?
+  urgent            Boolean?
   description       String
-  size              String
+  size              AnimalSize
   animalCount       Int
   reporter          Reporter?
   reporterEmail     String?

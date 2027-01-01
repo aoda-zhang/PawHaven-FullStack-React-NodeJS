@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectPrisma } from '@pawhaven/backend-core';
 import { databaseEngines } from '@pawhaven/backend-core/constants';
-import { BootstrapData, Menu, MenuItem } from '@pawhaven/shared/types';
+import { BootstrapData, Menu, MenuItem, MenuSchema } from '@pawhaven/shared/types';
 import { PrismaClient } from '@prismaClient/index.js';
 
 const DEFAULT_ROLE = 'guest';
@@ -187,7 +187,9 @@ export class BootstrapService {
           order: menu.order,
         }));
 
-      return this.applyAuthMenuFilter(visibleMenus, isAuthenticated);
+      return MenuSchema.parse(
+        this.applyAuthMenuFilter(visibleMenus, isAuthenticated),
+      );
     } catch (error) {
       this.logger.error('Failed to get app menus', error);
       throw new BadRequestException('get menus failed');
