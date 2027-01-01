@@ -1,9 +1,10 @@
-# Feature Docs
+# Portal Page and Feature Docs
 
-One document per **portal page slice** — `apps/frontend/portal/src/pages/*`. That is the
-axis a user moves along: a route, a page, the components that make it up, and the backend behind
-it. Where a backend module has no feature folder of its own, it is documented as a section of the
-page that consumes it, not as a document of its own.
+These documents describe Portal **Pages** and cross-page **Features**. Pages own route composition
+and page-specific behavior under `apps/frontend/portal/src/pages/*`; Features own reusable business
+capabilities and workflows under `apps/frontend/portal/src/features/*`. A Page may compose multiple
+Features. The backend module behind a workflow does not determine whether its Portal implementation
+is a Page or a Feature; ownership follows Portal reuse and dependency boundaries.
 
 Gaps are recorded in a **What Does Not Exist** section, so each is stated once at the point it
 matters rather than left for a reader to discover. The product ambition lives in
@@ -37,17 +38,17 @@ it is.
 Not every document uses every chapter — a feature with one endpoint and no model has nothing to
 put in §4.
 
-## Two features without their own document
+## Backend modules without a standalone Portal Feature document
 
-Both are real, working code with their own backend module. Neither is a portal feature folder, so
-both live as sections:
+These backend modules have no standalone Portal Feature document because their current Portal
+ownership is either page-specific or documented within the consuming Page:
 
 - **`adoption`** → [Home §4](02-home.md#4-adoptable-pets-read-only). Read-only, has no route, and
   no detail endpoint with a caller. Its two `/adopt*` links on the homepage hit `NotFound`.
 - **`animal-follow`** → [Rescue Detail §1.4](05-rescue-detail.md#14-follow). This is a backend
-  module; its current Portal implementation is owned by `pages/rescue-detail/` because only that
-  page consumes the follow workflow. If another page needs it, extract a Portal Feature rather than
-  importing from the Rescue Detail Page.
+  module; its current Portal implementation remains owned by `pages/rescue-detail/` because only
+  that page consumes the follow workflow. If another page needs it, extract a Portal Feature rather
+  than importing from the Rescue Detail Page.
 
 ## Service Boundaries
 
