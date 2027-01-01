@@ -74,21 +74,21 @@ describe('Auth API', () => {
       .mockResolvedValueOnce(validSession);
 
     await expect(
-      postLogin({ email: 'person@example.com', password: 'Password1+' }),
+      postLogin({ email: 'person@example.com', password: 'Pass1+' }),
     ).resolves.toEqual(SessionSchema.parse(validSession));
     await expect(
-      postRegister({ email: 'person@example.com', password: 'Password1+' }),
+      postRegister({ email: 'person@example.com', password: 'Pass1+' }),
     ).resolves.toEqual(SessionSchema.parse(validSession));
 
     expect(apiClient.post).toHaveBeenNthCalledWith(
       1,
       '/auth/login',
-      { email: 'person@example.com', password: 'Password1+' },
+      { email: 'person@example.com', password: 'Pass1+' },
     );
     expect(apiClient.post).toHaveBeenNthCalledWith(
       2,
       '/auth/register',
-      { email: 'person@example.com', password: 'Password1+' },
+      { email: 'person@example.com', password: 'Pass1+' },
     );
   });
 
