@@ -3,9 +3,8 @@
 > **Status**: Implemented, partial · **Verified against**: `core-service/modules/bootstrap`, `portal/src/app/layout`, `portal/src/app/init`, `portal/src/app/router`
 > **Feature docs**: [README](README.md) · **Sources**: [Frontend Architecture](../context/frontend-architecture.md) · [Backend Architecture](../context/backend-architecture.md) · [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page)
 
-**This is not a portal feature folder.** `app/layout/` renders the shell every page sits inside and
-holds no data access. The app-wide bootstrap API and query workflow live in
-`shared/widgets/bootstrap/`; `app/init/` retains the current-user query. One backend module feeds
+**This is not a portal feature folder.** `app/layout/` renders the shell every page sits inside. The app-wide bootstrap API and query workflow live in
+`shared/widgets/bootstrap/`; current-session state belongs to the shared Auth capability. One backend module feeds
 the bootstrap widget. It is documented here because it is real, working code with its own collection
 and endpoint, not because it is a page.
 
@@ -154,9 +153,7 @@ Three behaviours here are easy to miss and worth stating outright:
   and trims, drops empties, dedupes, and falls back to `['guest']` when nothing survives — which is
   every newly registered user, since registration writes `roles: []`.
 
-The frontend cache key is `{ userID, menuUpdateAt }` taken from the user info `GlobalProvider` reads
-from `localStorage` when it mounts, so switching user produces a different key rather than reading
-the previous user's menus. `menuUpdateAt` is not tracked yet and is always empty.
+The bootstrap endpoint resolves the caller from the HttpOnly cookie. The frontend uses a stable scope for its cache key and removes bootstrap cache after login, registration and logout, so menu data is fetched again for the new session. `menuUpdateAt` is not tracked yet and is always empty.
 
 `rootShouldRevalidate` re-runs the loader only when crossing between an auth page and a non-auth
 page. Logging in from `/auth/login` therefore re-runs it; ordinary navigation does not.
@@ -225,17 +222,14 @@ The shell lives in `app/layout/` and holds no data access. Bootstrap data lives 
 | `shared/widgets/bootstrap/model/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
 | `shared/widgets/bootstrap/model/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userID, menuUpdateAt }` |
 | `shared/widgets/bootstrap/index.ts`                      | Public bootstrap query API                                               |
-| `app/init/currentUser.ts`                                 | `GET /auth/me` + the current-user query behind the guard                 |
+| `shared/features/auth/api.ts`                             | `GET /auth/me` + current-user query and authentication mutations        |
 | `app/layout/hooks/tests/useMenuNavigation.test.tsx`       | Menu navigation test                                                     |
 | `app/layout/tests/RouteLoadingSuspense.test.tsx`          | Layout fallback with and without router transitions                      |
 
-The unauthenticated redirect lives in the app layer, not in `pages/auth/`: `onAuthError` in
-`app/providers/QueryProvider.tsx` replaces the location when a request comes back `401`, and
-`AuthenticatedLayout` in `pages/auth/route.tsx` renders a `<Navigate>` to the login page. The auth
-page owns the mutations that invalidate the current-user query those two read.
-
-The cache key is built from a `{ userID, menuUpdateAt }` scope object rather than a flat key, which
-is the correct shape for a query that varies per user.
+The unauthenticated redirect lives in the app layer, not in the shared Auth feature. `onAuthError`
+in the app's QueryClient redirects on a `401`, and `AuthenticatedLayout` consumes the shared
+current-user query before rendering a protected route. Login/register/logout use the shared Auth
+mutations; App-level composition clears bootstrap and user-dependent page caches when the session changes.
 
 ## 7. What Does Not Exist
 
