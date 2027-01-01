@@ -1,6 +1,6 @@
-# Feature: Report a Stray Animal (`portal/src/features/report-animal`)
+# Page: Report a Stray Animal (`portal/src/pages/report-animal`)
 
-> **Status**: Implemented · **Verified against**: `core-service/modules/report-animal`, `portal/features/report-animal`
+> **Status**: Implemented · **Verified against**: `core-service/modules/report-animal`, `portal/pages/report-animal`
 > **Feature docs**: [README](README.md) · **Sources**: [Product Blueprint §3](../product/product-strategy.md) · [Design tokens](../../packages/design-system/src/tokens)
 
 `/report-animal`, a public route that accepts both guest and authenticated submissions. One scrolling form that writes a single
