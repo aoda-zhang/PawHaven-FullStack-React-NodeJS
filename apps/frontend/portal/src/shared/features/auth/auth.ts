@@ -11,7 +11,6 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 
 import { apiClient } from '@/shared/utils/apiClient';
 
@@ -117,40 +116,3 @@ export const useLogout = () => {
   });
 };
 
-interface AuthLoaderProps {
-  children: ReactNode;
-  renderLoading?: () => ReactNode;
-  renderError?: (error: Error) => ReactNode;
-  renderUnauthenticated?: () => ReactNode;
-}
-
-/**
- * Resolves the initial session before rendering the application subtree.
- * Redirect behavior belongs to the App router, not this feature component.
- */
-export const AuthLoader = ({
-  children,
-  renderLoading = () => null,
-  renderError,
-  renderUnauthenticated,
-}: AuthLoaderProps) => {
-  const user = useUser();
-
-  if (user.isPending) {
-    return renderLoading();
-  }
-
-  if (user.isError) {
-    if (renderError) {
-      return renderError(user.error);
-    }
-
-    throw user.error;
-  }
-
-  if (user.data === null && renderUnauthenticated) {
-    return renderUnauthenticated();
-  }
-
-  return children;
-};
