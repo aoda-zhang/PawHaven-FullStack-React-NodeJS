@@ -1,5 +1,5 @@
 import type { MenuItem } from '@pawhaven/shared/types';
-import { cn, showToast } from '@pawhaven/ui';
+import { cn } from '@pawhaven/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { NavigateFunction } from 'react-router-dom';
@@ -64,9 +64,6 @@ export const useMenuNavigation = ({
         onSuccess: () => {
           removeSessionDependentQueries(queryClient);
           navigate(routePaths.login, { replace: true });
-        },
-        onError: () => {
-          showToast({ type: 'error', message: t('auth.logout_failed') });
         },
       });
       return;
