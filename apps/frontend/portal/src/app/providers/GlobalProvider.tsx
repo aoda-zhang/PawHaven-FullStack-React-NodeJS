@@ -20,11 +20,12 @@ const GlobalContext = createContext<GlobalContextType | undefined>(undefined);
 
 export const GlobalProvider = ({ children }: { children: ReactNode }) => {
   const {
-    data: userInfo = null,
+    data,
     isPending,
     isError,
   } = useQuery(currentUserQueryOptions());
   const { i18n } = useTranslation();
+  const userInfo = isError ? null : (data ?? null);
 
   let authStatus: AuthStatus = 'anonymous';
   if (isPending) {
