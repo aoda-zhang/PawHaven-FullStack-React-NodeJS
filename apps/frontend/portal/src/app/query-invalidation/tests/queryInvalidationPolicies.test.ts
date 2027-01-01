@@ -14,6 +14,15 @@ import { rescueDetailQueryKeys } from '@/pages/rescue-detail/api/rescueDetail.qu
 import { authQueryKeys } from '@/shared/features/auth/api';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
+const createDeferred = <T,>() => {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+
+  return { promise, resolve };
+};
+
 describe('query invalidation policies', () => {
   let queryClient: QueryClient | undefined;
 
@@ -110,5 +119,25 @@ describe('query invalidation policies', () => {
     expect(
       queryClient.getQueryState(rescueDetailQueryKeys.followStatus('PAW-0001')),
     ).toBeUndefined();
+  });
+
+  it('does not allow a pending current-user request to restore a user after a 401', async () => {
+    queryClient = new QueryClient();
+    queryClient.setQueryData(authQueryKeys.currentUser, {
+      userId: 'user-1',
+    });
+    const pendingCurrentUser = createDeferred<{ userId: string }>();
+    const currentUserRequest = queryClient.fetchQuery({
+      queryKey: authQueryKeys.currentUser,
+      queryFn: () => pendingCurrentUser.promise,
+      staleTime: 0,
+    });
+    const settledCurrentUserRequest = currentUserRequest.catch(() => undefined);
+
+    await resetSessionAfterUnauthorized(queryClient);
+    pendingCurrentUser.resolve({ userId: 'stale-user' });
+    await settledCurrentUserRequest;
+
+    expect(queryClient.getQueryData(authQueryKeys.currentUser)).toBeNull();
   });
 });
