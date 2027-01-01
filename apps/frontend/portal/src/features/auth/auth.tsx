@@ -1,22 +1,95 @@
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+
 import type { AuthUser, CredentialsDto } from '@pawhaven/shared/types';
-import { configureAuth } from 'react-query-auth';
 
 import { getCurrentUser, login, logout, register } from './auth.api';
 import { authQueryKeys } from './auth.queryKeys';
 
-const authConfig = {
-  userFn: getCurrentUser,
-  loginFn: login,
-  registerFn: register,
-  logoutFn: logout,
-  userKey: authQueryKeys.currentUser(),
+interface AuthLoaderProps {
+  children: ReactNode;
+  renderLoading?: () => ReactNode;
+  renderError?: (error: Error) => ReactNode;
+  renderUnauthenticated?: () => ReactNode;
+}
+
+/**
+ * Current-user state is server state owned by TanStack Query.
+ * The backend HttpOnly cookie remains the source of truth for the session.
+ */
+export const useUser = () =>
+  useQuery<AuthUser | null, Error>({
+    queryKey: authQueryKeys.currentUser(),
+    queryFn: getCurrentUser,
+  });
+
+export const useLogin = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<AuthUser, Error, CredentialsDto>({
+    mutationKey: ['auth', 'login'],
+    mutationFn: login,
+    onSuccess: (user) => {
+      queryClient.setQueryData(authQueryKeys.currentUser(), user);
+    },
+  });
 };
 
-const auth = configureAuth<
-  AuthUser | null,
-  Error,
-  CredentialsDto,
-  CredentialsDto
->(authConfig);
+export const useRegister = () => {
+  const queryClient = useQueryClient();
 
-export const { useUser, useLogin, useRegister, useLogout, AuthLoader } = auth;
+  return useMutation<AuthUser, Error, CredentialsDto>({
+    mutationKey: ['auth', 'register'],
+    mutationFn: register,
+    onSuccess: (user) => {
+      queryClient.setQueryData(authQueryKeys.currentUser(), user);
+    },
+  });
+};
+
+export const useLogout = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, Error, void>({
+    mutationKey: ['auth', 'logout'],
+    mutationFn: logout,
+    onSuccess: () => {
+      queryClient.setQueryData(authQueryKeys.currentUser(), null);
+    },
+  });
+};
+
+/**
+ * Resolves the initial session before rendering the application subtree.
+ * Redirect behavior belongs to the App router, not this feature component.
+ */
+export const AuthLoader = ({
+  children,
+  renderLoading = () => null,
+  renderError,
+  renderUnauthenticated,
+}: AuthLoaderProps) => {
+  const user = useUser();
+
+  if (user.isPending) {
+    return renderLoading();
+  }
+
+  if (user.isError) {
+    if (renderError) {
+      return renderError(user.error);
+    }
+
+    throw user.error;
+  }
+
+  if (user.data === null && renderUnauthenticated) {
+    return renderUnauthenticated();
+  }
+
+  return children;
+};
