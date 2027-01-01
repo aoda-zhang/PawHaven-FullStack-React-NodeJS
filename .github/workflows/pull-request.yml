@@ -317,7 +317,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
     with:
       scan-args: |-
         --lockfile=pnpm-lock.yaml
@@ -356,7 +356,7 @@ jobs:
 
       - name: Publish workflow summary and optional PR comment
         continue-on-error: true
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           CHANGES: ${{ needs.changes.result }}
           GATE_PREFLIGHT: ${{ needs.gate-preflight.result }}
