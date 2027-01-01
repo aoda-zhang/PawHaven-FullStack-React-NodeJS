@@ -34,7 +34,7 @@ the non-public statuses never reach the client at all — see [§5](#5-status).
 
 ### 1.2 Case list
 
-`apps/frontend/portal/src/pages/rescue-cases/components/RescueCasesSection.tsx` receives
+`apps/frontend/portal/src/shared/components/rescue-cases/RescueCasesSection.tsx` receives
 `cases={displayedCases}` and `onCaseClick`, and deliberately omits `onSeeAll` and
 `showStatusSummary` (defaults: absent / `true`). So the "see all" affordance is omitted — correct,
 since this _is_ the full list — but the needs-help / in-progress counter is rendered once data has
@@ -178,12 +178,12 @@ array and use the first key as `image`. Already-stored records are not migrated.
 | `route.tsx`                                                            | `rescueCasesRoute` with `lazy:`                       |
 | `index.tsx`                                                            | §1 — filter bar + list, page shell                    |
 | `types.ts`                                                             | `FilterStatus`; `RescueCase` aliases `RescueListItem` |
-| `components/RescueCasesSection.tsx`                                    | Shared with `home`; A2 import exception pinned        |
-| `components/RescueCasesSectionSkeleton.tsx`                            | Loading state for the section                         |
+| `shared/components/rescue-cases/RescueCasesSection.tsx`               | Shared presentation with `home`                      |
+| `shared/components/rescue-cases/RescueCasesSectionSkeleton.tsx`       | Shared loading presentation                           |
 | `components/CaseCard.tsx`                                              | One case card                                         |
 | `components/StatusBadge.tsx`                                           | Status pill                                           |
 | `api/rescueCases.api.ts` / `.queries.ts` / `.queryKeys.ts`             | The call and its cache key                            |
-| `tests/RescueCasesPage.test.tsx` / `tests/RescueCasesSection.test.tsx` | The page and shared-widget tests                      |
+| `tests/RescueCasesPage.test.tsx` / `shared/components/rescue-cases/RescueCasesSection.test.tsx` | Page and shared component tests |
 
 `rescueCasesRoute` is lazy. The query takes no argument, so the feed is a single
 uncached-by-parameter snapshot: visiting the page after another user reports a new animal serves
@@ -213,6 +213,6 @@ whatever `staleTime` allows, with no refetch trigger tied to the route.
 
 - [Report a Stray Animal](03-report-animal.md) — the write path, on the same collection
 - [Rescue Detail](05-rescue-detail.md) — where a card navigates to
-- [Home](02-home.md) — embeds `RescueCasesSection`; the pinned cross-feature import
+- [Home](02-home.md) — reuses the Shared `RescueCasesSection` presentation component
 - [Product Blueprint §4–8](../product/product-strategy.md) — the intended lifecycle,
   which is where timelines, claims, and the transitions table come from
