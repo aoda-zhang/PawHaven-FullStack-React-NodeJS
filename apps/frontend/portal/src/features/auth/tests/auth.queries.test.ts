@@ -60,7 +60,7 @@ describe('current user query', () => {
     expect(authQueryKeys.current()).toEqual(['auth', 'current']);
   });
 
-  it('retries transient network and server errors a bounded number of times', () => {
+  it('retries only transient network and server errors with a bounded limit', () => {
     const { retry } = currentUserQueryOptions();
 
     expect(typeof retry).toBe('function');
@@ -68,25 +68,14 @@ describe('current user query', () => {
       return;
     }
 
-    expect(
-      retry(0, { type: 'NETWORK', status: null, code: null }),
-    ).toBe(true);
-    expect(
-      retry(0, { type: 'SERVER', status: 503, code: null }),
-    ).toBe(true);
-    expect(
-      retry(1, { type: 'SERVER', status: 503, code: null }),
-    ).toBe(true);
-    expect(
-      retry(2, { type: 'SERVER', status: 503, code: null }),
-    ).toBe(false);
-    expect(
-      retry(0, { type: 'BADREQUEST', status: 400, code: null }),
-    ).toBe(false);
-    expect(
-      retry(0, { type: 'UNKNOWN', status: 600, code: null })
-    ).toBe(false);
-    expect(retry(0, new Error('Schema validation failed')),
-    ).toBe(false);
+    expect(retry(0, { type: 'NETWORK', status: null, code: null })).toBe(true);
+    expect(retry(0, { type: 'SERVER', status: 503, code: null })).toBe(true);
+    expect(retry(1, { type: 'SERVER', status: 503, code: null })).toBe(true);
+    expect(retry(2, { type: 'SERVER', status: 503, code: null })).toBe(false);
+    expect(retry(0, { type: 'BADREQUEST', status: 400, code: null })).toBe(
+      false,
+    );
+    expect(retry(0, { type: 'UNKNOWN', status: 600, code: null })).toBe(false);
+    expect(retry(0, new Error('Schema validation failed'))).toBe(false);
   });
 });
