@@ -245,7 +245,7 @@ a friendly one.
 | `components/StrayCTA.tsx`                   | §1.4 — duplicated from `home`                                                                                                                                       |
 | `components/types.ts`                       | Re-exports `ANIMAL_TYPES`, `SIZES`, `BEHAVIORS`, `RescueAgeValues` and their types from `@pawhaven/shared/types`                                                    |
 | `utils/reportSubmitError.ts`                | Maps submit failures to the inline message key; returns `null` for errors already shown by the shared toast                                                         |
-| `api/reportAnimal.api.ts` / `.mutations.ts` | The call; the mutation invalidates the rescue-feed and home keys                                                                                                    |
+| `api/reportAnimal.api.ts` / `.mutations.ts` | The call; the mutation invalidates the Home aggregate key; pending-review reports are excluded from the public Rescue Cases feed                                                                                                    |
 | `../../shared/lib/api-client/apiClient.ts`           | `uploadFiles(files, folder?)` — generic Blob upload helper (shared, not feature-local)                                                                              |
 | `tests/`                                    | Component, validation, DTO-mapping and API tests, plus `ReportAnimal.submit` (400/429/500, unreadable photos, real `id`)                                            |
 
