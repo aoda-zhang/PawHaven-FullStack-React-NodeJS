@@ -21,10 +21,11 @@
 
 ### 2.1 New page
 
-The app layer is `src/app/` and owns application composition and runtime. Application bootstrap data
-and current-user session resolution are app-wide capabilities in `shared/widgets/bootstrap/` and
-`shared/widgets/auth/`, respectively. `layout/` renders what it is given and fetches nothing: no `apiClient`, no query, no mutation. `providers/` composes the runtime, `router/`
-holds the URL table and composes the routes, `store/` holds Redux.
+The app layer is `src/app/` and owns application composition and runtime. It composes the Page and
+Feature layers; `layout/` renders what it is given and fetches nothing: no `apiClient`, no query, no
+mutation. `providers/` composes the runtime, `router/` holds the URL table and composes the routes,
+and `store/` holds Redux. Cross-page capabilities such as authentication and bootstrap data live in
+`features/<capability>/`, not in App or Shared.
 
 A page slice is `pages/<slice>/`: `route.tsx` exports the routes, `index.tsx` is the page container,
 and `api/`, `components/` and `tests/` sit beside them. A slice adds `types.ts`, `constants.ts` or
@@ -60,8 +61,7 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | `<name>.queryKeys.ts` | the key factory           | no string literals outside it; private keys nest under the base key |
 | `<name>.mutations.ts` | write hooks               | on success write the query or invalidate it — never leave both      |
 
-- `apiClient` is reached from page `*.api.ts` files and shared-widget `*.api.ts` files. Nothing else
-  imports it.
+- `apiClient` is reached from page-slice and Feature `*.api.ts` files. Nothing else imports it.
 - The client unwraps the success envelope; a caller receives the payload, not the envelope.
 - Errors arrive already normalized, carrying `traceId`. Display it on error surfaces.
 - `frontend-core` normalizes a `401` to `httpRequestErrors.AUTH`. The portal decides what happens:
@@ -97,27 +97,29 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | Shell chrome and error surfaces — brand, language selector, image upload, not-found, system error, router error fallback | `packages/frontend-core/src/components/`                                    |
 | Shared logic and hooks — date formatting, locale, storage, query defaults                                                | `packages/frontend-core/src/utils/` and `packages/frontend-core/src/hooks/` |
 | Portal-only shared code                                                                                                  | `apps/frontend/portal/src/shared/`                                          |
-| Cross-page Portal capability with its own API or model                                                                    | `apps/frontend/portal/src/shared/widgets/<capability>/`                      |
+| Cross-page Portal business capability with its own workflow, API or model                                                  | `apps/frontend/portal/src/features/<capability>/`                            |
 | Environment config                                                                                                       | `src/config/`                                                               |
 
 Before moving a component into a package, remove its app dependencies: pass resolved hook state and
 literal values as props, and pass render slots (`footer?: ReactNode`). A package must never import from
 `apps/`.
 
-#### Portal shared widget
+#### Portal Feature and Shared component
 
-Use `packages/ui` for generic, business-agnostic UI primitives. When Portal-specific presentation
-is reused by multiple Portal pages, place it in `src/shared/components/<domain>/`. Keep it
-presentation-only: page containers own queries, mutations, navigation and filtering; shared components
-receive the required data and callbacks as props. Consumers import the component from its owning file,
-never from another page slice.
+Use `packages/ui` for generic, business-agnostic UI primitives. When Portal-specific presentation is
+reused by multiple Portal pages, place it in `src/shared/components/<domain>/`. Keep it
+presentation-only: the owning Page or Feature supplies data and callbacks as props; Shared components
+do not own business workflows or server-state queries.
 
-Use `src/shared/widgets/<capability>/` when a cross-page or app-wide capability owns its own workflow.
-Keep files flat by default and import each responsibility from its owning file; avoid re-export-only
-`index.ts` barrels. Introduce a subdirectory only when the widget's size or responsibilities genuinely
-require grouping. Application bootstrap data and current-user session resolution belong in `shared/widgets/bootstrap/` and `shared/widgets/auth/`, respectively.
-A capability used by only one page remains in that page's slice. Do not create `src/modules/` or move
-page-owned code into shared merely to avoid a directory.
+Use `src/features/<capability>/` when a cross-page business capability owns its workflow, API, model,
+queries, mutations or business hooks. Auth, bootstrap and guide-PDF workflows are Features. Keep files
+flat by default; add `components/`, `hooks/` or `tests/` only when grouping improves ownership or
+navigation. A capability used by only one page remains in that page slice. Do not create
+`src/modules/` or move page-owned code into a Feature merely to avoid a directory.
+
+Pages may compose Features and Shared components. Features may depend on Shared and workspace
+packages, but not on App or Pages; Feature-to-Feature value imports are forbidden. Shared must not
+depend on App, Pages or Features. Cross-feature orchestration belongs in a Page or App.
 
 ### 2.5 Token or style
 
@@ -198,9 +200,9 @@ direction ([Frontend Architecture](frontend-architecture.md) §2).
 
 ## 5. Boundaries while coding
 
-- No page slice imports another page slice. Reusable Portal presentation belongs in
-  `src/shared/components/<domain>/`; a cross-page capability with its own API or model belongs in
-  `src/shared/widgets/<capability>/`.
+- No Page slice imports another Page slice. Reusable Portal presentation belongs in
+  `src/shared/components/<domain>/`; a cross-page business capability belongs in
+  `src/features/<capability>/`.
 - The A2 architecture check has no exceptions. Do not add cross-page imports to an allowlist.
 - No package imports from `apps/`. No app imports from another app.
 
