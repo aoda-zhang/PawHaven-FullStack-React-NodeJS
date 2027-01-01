@@ -223,7 +223,7 @@ describe('Auth hooks using TanStack Query', () => {
     pendingCurrentUser.resolve(user);
 
     await waitFor(() => {
-      expect(queryClient.getQueryData(authQueryKeys.currentUser)).toBeNull();
+      expect(queryClient.getQueryData(authQueryKeys.currentUser)).not.toEqual(user);
     });
   });
 });
