@@ -5,7 +5,7 @@ import {
   type RescueDetail,
 } from '@pawhaven/shared/types';
 
-import { apiClient } from '@/shared/utils/apiClient';
+import { apiClient } from '@/shared/lib/api-client/apiClient';
 
 const ANIMAL_FOLLOW_URL = '/core/animal-follow';
 
