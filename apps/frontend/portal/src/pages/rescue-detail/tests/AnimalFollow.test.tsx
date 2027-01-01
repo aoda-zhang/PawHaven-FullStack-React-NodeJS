@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   user: null as AuthUser | null,
   userIsLoading: false,
   userIsError: false,
+  refetchCurrentUser: vi.fn(),
   status: undefined as AnimalFollowResult | undefined,
   isLoading: false,
   followIsPending: false,
@@ -60,6 +61,7 @@ vi.mock('@/shared/features/auth/api', () => ({
     data: mocks.user,
     isLoading: mocks.userIsLoading,
     isError: mocks.userIsError,
+    refetch: mocks.refetchCurrentUser,
   }),
 }));
 
@@ -112,6 +114,7 @@ describe('AnimalFollow', () => {
     mocks.user = null;
     mocks.userIsLoading = false;
     mocks.userIsError = false;
+    mocks.refetchCurrentUser.mockReset();
     mocks.status = status();
     mocks.isLoading = false;
     mocks.followIsPending = false;
@@ -212,7 +215,7 @@ describe('AnimalFollow', () => {
     ).toBeDisabled();
   });
 
-  it('does not treat a current-user query error as an anonymous user', () => {
+  it('shows the current-user error and lets the user retry the check', () => {
     mocks.userIsError = true;
 
     renderFollow();
@@ -223,6 +226,11 @@ describe('AnimalFollow', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(mocks.followMutate).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'auth.current_user_check_failed',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'auth.retry' }));
+    expect(mocks.refetchCurrentUser).toHaveBeenCalledOnce();
   });
 
   it('disables follow while a mutation is pending to prevent duplicate submissions', () => {
