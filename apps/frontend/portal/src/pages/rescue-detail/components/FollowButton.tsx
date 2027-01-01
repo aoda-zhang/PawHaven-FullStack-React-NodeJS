@@ -9,6 +9,8 @@ interface FollowButtonProps {
   isPending?: boolean;
   isError?: boolean;
   errorKey?: string;
+  onRetry?: () => void;
+  retryLabel?: string;
   onFollow?: () => void;
   onUnfollow?: () => void;
 }
@@ -19,6 +21,8 @@ export const FollowButton = ({
   isPending = false,
   isError = false,
   errorKey = '',
+  onRetry,
+  retryLabel = '',
   onFollow,
   onUnfollow,
 }: FollowButtonProps) => {
@@ -55,6 +59,17 @@ export const FollowButton = ({
       {isError && (
         <p role="alert" className="text-error text-center text-xs">
           {t(errorKey || 'rescueDetail.follow_error')}
+          {onRetry && (
+            <Button
+              type="button"
+              size="sm"
+              variant="link"
+              className="ml-2 h-auto p-0 text-xs"
+              onClick={onRetry}
+            >
+              {retryLabel}
+            </Button>
+          )}
         </p>
       )}
     </div>
