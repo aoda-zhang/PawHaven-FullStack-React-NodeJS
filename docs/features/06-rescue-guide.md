@@ -176,7 +176,7 @@ from the first — belt and braces for data that is already validated by `GuideS
 - **No print-optimised page.** The guides are PDFs, not a styled print stylesheet.
 - **No guide detail route, no deep link to a single guide.** The download is a direct POST from the
   card, so a guide cannot be linked, bookmarked, or shared.
-- **No download progress or error state** beyond the browser's own handling of the blob.
+- The download action uses `FileDownloadButton` and reports request failures through a localized toast; preview failures use the same error message.
 
 ## 8. Related Docs
 
