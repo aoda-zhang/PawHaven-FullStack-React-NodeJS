@@ -22,6 +22,7 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
     data: user,
     isLoading: isUserLoading,
     isError: isUserError,
+    refetch: refetchCurrentUser,
   } = useUser();
   const { data: status, isLoading: isFollowStatusLoading } =
     useFollowStatus(animalId);
@@ -33,10 +34,13 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const isFollowing = isAuthenticated && (status?.isFollowing ?? false);
   const isLoading = isUserLoading || isFollowStatusLoading || isUserError;
   const isPending = followMutation.isPending || unfollowMutation.isPending;
-  const isError = followMutation.isError || unfollowMutation.isError;
-  const errorKey = followMutation.isError
-    ? 'rescueDetail.follow_error'
-    : 'rescueDetail.unfollow_error';
+  const isError =
+    isUserError || followMutation.isError || unfollowMutation.isError;
+  const errorKey = isUserError
+    ? 'auth.current_user_check_failed'
+    : followMutation.isError
+      ? 'rescueDetail.follow_error'
+      : 'rescueDetail.unfollow_error';
 
   const handleFollow = () => {
     if (isUserError) {
@@ -68,6 +72,8 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
           isPending={isPending}
           isError={isError}
           errorKey={errorKey}
+          onRetry={isUserError ? () => void refetchCurrentUser() : undefined}
+          retryLabel={t('auth.retry')}
           onFollow={handleFollow}
           onUnfollow={handleUnfollow}
         />
