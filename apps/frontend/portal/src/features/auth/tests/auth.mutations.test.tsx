@@ -67,6 +67,8 @@ describe('Auth mutations — session cache handoff', () => {
       userId: 'u-123',
     });
     expect(queryClient.getQueryState(authScopedQueryKey)).toBeUndefined();
+    expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({ heroStats: {} });
+    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual({});
   });
 
   it('registration caches the newly registered user and removes auth-scoped cache data', async () => {
@@ -85,6 +87,8 @@ describe('Auth mutations — session cache handoff', () => {
       userId: 'u-456',
     });
     expect(queryClient.getQueryState(authScopedQueryKey)).toBeUndefined();
+    expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({ heroStats: {} });
+    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual({});
   });
 
   it('logout cancels an in-flight current-user request before clearing session-scoped data', async () => {
@@ -119,11 +123,7 @@ describe('Auth mutations — session cache handoff', () => {
 
     expect(queryClient.getQueryData(authQueryKeys.current())).toBeNull();
     expect(queryClient.getQueryState(authScopedQueryKey)).toBeUndefined();
-    expect(
-      queryClient.getQueryState(sharedQueryKeys.home.all()),
-    ).toBeUndefined();
-    expect(
-      queryClient.getQueryState(sharedQueryKeys.rescueCases.all()),
-    ).toBeUndefined();
+    expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({ heroStats: {} });
+    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual({});
   });
 });
