@@ -14,7 +14,6 @@ import { useMenuVisibility } from './hooks/useMenuVisibility';
 import { RootLayoutFooter } from './RootLayoutFooter';
 import { RootLayoutMenu } from './RootLayoutMenu';
 
-import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { useGlobalState } from '@/app/store/globalReducer';
 import { ContentFallback } from '@/shared/components/ContentFallback';
 import { useBootstrapQuery } from '@/shared/widgets/bootstrap/bootstrap.queries';
@@ -22,11 +21,10 @@ import type { BootstrapScope } from '@/shared/widgets/bootstrap/bootstrap.queryK
 
 export const RootLayout = () => {
   const { isSysMaintain } = useGlobalState();
-  const { userInfo } = useGlobalContext();
   const { isMenuAvailable, isFooterAvailable, isAuthPage } =
     useMenuVisibility();
   const scope: BootstrapScope = {
-    userID: userInfo?.userId ?? '',
+    userID: '',
     menuUpdateAt: '',
   };
   const { data: bootstrapData } = useBootstrapQuery(scope, {
