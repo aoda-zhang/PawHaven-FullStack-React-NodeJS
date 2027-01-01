@@ -225,9 +225,9 @@ Page-specific business data remains owned by the page that renders it.
 | `app/layout/hooks/useMenuNavigation.ts`                   | Active-state highlighting and logout orchestration                       |
 | `app/layout/menuClasses.ts`                               | Class-name mapping for menu rendering                                    |
 | `app/layout/types.ts`                                     | `RouterInfoType`, `RouterHandle`                                         |
-| `shared/widgets/bootstrap/api/bootstrap.api.ts`          | `GET /core/bootstrap`                                                    |
-| `shared/widgets/bootstrap/model/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
-| `shared/widgets/bootstrap/model/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userId, menuUpdateAt }` |
+| `shared/widgets/bootstrap/bootstrap.api.ts`          | `GET /core/bootstrap`                                                    |
+| `shared/widgets/bootstrap/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
+| `shared/widgets/bootstrap/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userId, menuUpdateAt }` |
 | `shared/widgets/bootstrap/index.ts`                      | Public bootstrap query API                                               |
 | `shared/features/auth/api.ts`                             | `GET /auth/me` + current-user query and authentication mutations        |
 | `app/layout/hooks/tests/useMenuNavigation.test.tsx`       | Menu navigation test                                                     |
@@ -235,7 +235,9 @@ Page-specific business data remains owned by the page that renders it.
 
 The request-level unauthenticated redirect lives in the app layer, not in the shared Auth feature.
 `onAuthError` in the app's QueryClient redirects to login when an authenticated API request returns
-`401`. This is not a route guard. No authenticated-only route is currently mounted: all current
+`401` and the QueryCache error handler processes that failure. Queries that already have cached data
+return before the global error handler runs, including failed background refetches; those failures do
+not invoke `onAuthError` or show a global toast. This is not a route guard. No authenticated-only route is currently mounted: all current
 pages are public, and `/report-animal` explicitly supports guest submissions. If a future page needs
 a session, compose its guard at the router level using the shared current-user query. Login,
 registration and logout use the shared Auth mutations. Session-dependent cache cleanup is centralized
