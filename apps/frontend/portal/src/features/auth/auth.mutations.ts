@@ -5,6 +5,17 @@ import { authQueryKeys } from './auth.queryKeys';
 
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 
+const clearAuthScopedQueries = async (
+  queryClient: ReturnType<typeof useQueryClient>,
+) => {
+  const filter = {
+    predicate: (query: { meta?: Record<string, unknown> }) =>
+      query.meta?.authScoped === true,
+  };
+  await queryClient.cancelQueries(filter);
+  queryClient.removeQueries(filter);
+};
+
 export const useLogin = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -13,10 +24,7 @@ export const useLogin = () => {
     onSuccess: async (session) => {
       await queryClient.cancelQueries({ queryKey: authQueryKeys.current() });
       queryClient.setQueryData(authQueryKeys.current(), session.user);
-      await queryClient.cancelQueries({
-        queryKey: sharedQueryKeys.bootstrap.all(),
-      });
-      queryClient.removeQueries({ queryKey: sharedQueryKeys.bootstrap.all() });
+      await clearAuthScopedQueries(queryClient);
     },
   });
 };
@@ -44,11 +52,8 @@ export const useLogout = () => {
     mutationFn: postLogout,
     onSuccess: async () => {
       await queryClient.cancelQueries({ queryKey: authQueryKeys.current() });
-      await queryClient.cancelQueries({
-        queryKey: sharedQueryKeys.bootstrap.all(),
-      });
+      await clearAuthScopedQueries(queryClient);
       queryClient.setQueryData(authQueryKeys.current(), null);
-      queryClient.removeQueries({ queryKey: sharedQueryKeys.bootstrap.all() });
       queryClient.removeQueries({
         queryKey: sharedQueryKeys.rescueCases.all(),
       });
