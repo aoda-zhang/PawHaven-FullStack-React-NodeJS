@@ -107,7 +107,11 @@ describe('Auth hooks using TanStack Query', () => {
   });
 
   it('logout removes persisted bootstrap data from the previous session', async () => {
-    const bootstrapKey = ['bootstrap', 'data', { userID: 'login-user', menuUpdateAt: '' }] as const;
+    const bootstrapKey = [
+      'bootstrap',
+      'data',
+      { userID: 'login-user', menuUpdateAt: '' },
+    ] as const;
     queryClient.setQueryData(bootstrapKey, { menus: [] });
 
     const { result } = renderHook(() => useLogout(), {
