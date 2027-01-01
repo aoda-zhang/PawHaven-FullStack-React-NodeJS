@@ -4,9 +4,9 @@ import { getCurrentUser } from '../auth.api';
 import { currentUserQueryOptions } from '../auth.queries';
 import { authQueryKeys } from '../auth.queryKeys';
 
-import { apiClient } from '@/shared/utils/apiClient';
+import { apiClient } from '@/shared/lib/api-client/apiClient';
 
-vi.mock('@/shared/utils/apiClient', () => ({
+vi.mock('@/shared/lib/api-client/apiClient', () => ({
   apiClient: {
     get: vi.fn(),
   },
