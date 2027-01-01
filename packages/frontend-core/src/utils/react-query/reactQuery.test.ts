@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { QueryClient } from '@tanstack/react-query';
+import { describe, expect, it, vi } from 'vitest';
 
 import { httpRequestErrors } from '../../api/types';
 
 import { getRequestQueryOptions } from './reactQuery';
+
+vi.mock('@pawhaven/ui', () => ({
+  notificationType: { info: 'info' },
+  showToast: vi.fn(),
+}));
 
 const getRetry = (maxRetry = 2) =>
   getRequestQueryOptions({ maxRetry }).defaultOptions.queries.retry;
@@ -31,5 +37,33 @@ describe('getRequestQueryOptions retry policy', () => {
 
     expect(retry(1, { type: httpRequestErrors.SERVER })).toBe(true);
     expect(retry(2, { type: httpRequestErrors.SERVER })).toBe(false);
+  });
+});
+
+
+describe('getRequestQueryOptions error callbacks', () => {
+  it('passes normalized auth errors and request source to the application callback', async () => {
+    const onAuthError = vi.fn();
+    const client = new QueryClient(
+      getRequestQueryOptions({ onAuthError }),
+    );
+    const apiError = {
+      type: httpRequestErrors.AUTH,
+      status: 401,
+      code: 'UNAUTHORIZED',
+    };
+
+    await expect(
+      client.fetchQuery({
+        queryKey: ['auth-error-callback'],
+        queryFn: async () => {
+          throw apiError;
+        },
+        retry: false,
+      }),
+    ).rejects.toMatchObject(apiError);
+
+    expect(onAuthError).toHaveBeenCalledWith(apiError, { source: 'query' });
+    client.clear();
   });
 });
