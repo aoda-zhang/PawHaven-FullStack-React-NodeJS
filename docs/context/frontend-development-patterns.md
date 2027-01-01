@@ -75,7 +75,7 @@ only when its size or responsibilities make a real boundary necessary.
   Nothing else imports it.
 - The client unwraps the success envelope; a caller receives the payload, not the envelope.
 - Errors arrive already normalized, carrying `traceId`. Display it on error surfaces.
-- The global QueryCache/MutationCache handler shows API failures as toast notifications by default. When a query has a dedicated contextual error surface, set `meta.suppressGlobalError = true` to avoid duplicate UI; global callbacks such as `onAuthError` still run. Do not render the same failure both inline and as a global toast.
+- The global QueryCache/MutationCache handler shows API failures as toast notifications by default. When a query has a dedicated contextual error surface, set `meta.suppressGlobalToast = true` to avoid duplicate UI; global callbacks such as `onAuthError` still run. Do not render the same failure both inline and as a global toast.
 - Authentication state is server state: the shared Auth feature owns the current-user query and
   login/register/logout mutations. App/router composition decides which routes require a user and
   what unauthenticated navigation should do; the Auth feature does not import or control the router.
