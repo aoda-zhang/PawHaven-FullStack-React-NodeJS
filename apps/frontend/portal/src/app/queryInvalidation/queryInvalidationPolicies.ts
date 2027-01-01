@@ -22,7 +22,7 @@ export const invalidateReportAnimalCreatedQueries = (
 /**
  * Removes page data that must not survive an authenticated session change.
  */
-export const removeUserScopedPageQueries = (queryClient: QueryClient) => {
+export const removeSessionDependentPageQueries = (queryClient: QueryClient) => {
   queryClient.removeQueries({
     queryKey: homeQueryKeys.all(),
   });
