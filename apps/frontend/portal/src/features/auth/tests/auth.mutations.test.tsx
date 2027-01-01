@@ -9,7 +9,7 @@ import { useLogin, useLogout, useRegister } from '../auth.mutations';
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 import { authQueryKeys } from '../auth.queryKeys';
 
-vi.mock('../api/auth.api', () => ({
+vi.mock('../auth.api', () => ({
   postLogin: vi.fn().mockResolvedValue({
     user: { userId: 'u-123', email: 'test@test.com', roles: [] },
     expires_in: 900,
