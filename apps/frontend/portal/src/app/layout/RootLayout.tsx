@@ -35,7 +35,8 @@ export const RootLayout = () => {
   };
   const { data: bootstrapData } = useBootstrapQuery(scope, {
     enabled: !isAuthPage && !isCurrentUserPending && !isCurrentUserError,
-    refetchOnMount: 'always',
+    staleTime: 0,
+    refetchOnWindowFocus: false,
   });
   const menus = bootstrapData?.menus ?? [];
   const navigate = useNavigate();
