@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { currentUserQueryOptions } from '@/shared/widgets/auth/auth.queries';
+import { currentUserQueryOptions } from '@/features/auth/auth.queries';
 
 export type AuthStatus =
   'checking' | 'authenticated' | 'anonymous' | 'unavailable';
