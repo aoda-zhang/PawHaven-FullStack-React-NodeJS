@@ -1,4 +1,7 @@
-import { getRequestQueryOptions, type RequestQueryOptions } from '@pawhaven/frontend-core';
+import {
+  getRequestQueryOptions,
+  type RequestQueryOptions,
+} from '@pawhaven/frontend-core';
 import { QueryClient } from '@tanstack/react-query';
 
 let queryClient: QueryClient | null = null;
