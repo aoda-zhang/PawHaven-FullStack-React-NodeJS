@@ -231,7 +231,7 @@ describe('Auth hooks using TanStack Query', () => {
   it('a late current-user response cannot overwrite a successful registration', async () => {
     const pendingCurrentUser = createDeferred<unknown>();
     const registeredUser = { ...user, userId: 'register-user' };
-    vi.mocked(apiClient.get).mockReturnValueOnce(pendingCurrentUser.promise);
+    vi.mocked(apiClient.get).mockImplementationOnce(() => pendingCurrentUser.promise);
     vi.mocked(apiClient.post).mockResolvedValueOnce({
       ...session,
       user: registeredUser,
@@ -262,7 +262,7 @@ describe('Auth hooks using TanStack Query', () => {
 
   it('a late current-user response cannot restore a user after logout', async () => {
     const pendingCurrentUser = createDeferred<unknown>();
-    vi.mocked(apiClient.get).mockReturnValueOnce(pendingCurrentUser.promise);
+    vi.mocked(apiClient.get).mockImplementationOnce(() => pendingCurrentUser.promise);
     queryClient.setQueryData(authQueryKeys.currentUser, user);
 
     renderHook(() => useUser(), {
