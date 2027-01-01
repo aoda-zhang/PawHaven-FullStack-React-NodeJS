@@ -63,7 +63,7 @@ export const RootLayout = () => {
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  void refetchCurrentUser();
+                  refetchCurrentUser();
                 }}
               >
                 {t('auth.retry')}
