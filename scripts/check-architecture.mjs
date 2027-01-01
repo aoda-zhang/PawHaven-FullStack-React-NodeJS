@@ -309,7 +309,7 @@ for (const file of collectSource(FEATURES_DIR, TS_EXTS)) {
     ) {
       const sourceFeature = relative(FEATURES_DIR, file).split(/[\\/]/)[0];
       failures.push(
-        `A2: ${rel}: feature "${sourceFeature}" value-imports feature "${targetName}" — cross-feature value imports are forbidden; compose in App or Page`,
+        `A2: ${rel}: feature "${sourceFeature}" value-imports feature "${targetName}" via "${statement.specifier}" — cross-feature value imports are forbidden; compose in App or Page`,
       );
     }
   }
@@ -324,7 +324,7 @@ for (const file of collectSource(PAGES_DIR, TS_EXTS)) {
     if (!target || target.parts[0] !== 'pages' || !target.parts[1]) continue;
     if (target.parts[1] === sourcePage) continue;
     failures.push(
-      `A2: ${rel}: page "${sourcePage}" imports page "${target.parts[1]}" — page-to-page imports are forbidden; extract a Feature or Shared capability`,
+      `A2: ${rel}: page "${sourcePage}" imports page "${target.parts[1]}" via "${statement.specifier}" — page-to-page imports are forbidden; extract a Feature or Shared capability`,
     );
   }
 }
