@@ -198,17 +198,35 @@ function portalImportTarget(file, specifier) {
   return rel.split(/[\\/]/);
 }
 
+function isTypeOnlyClause(clause) {
+  const normalized = clause.trim();
+  if (/^type\\b/.test(normalized)) return true;
+
+  const openBrace = normalized.indexOf('{');
+  const closeBrace = normalized.lastIndexOf('}');
+  if (openBrace < 0 || closeBrace < openBrace) return false;
+  if (normalized.slice(0, openBrace).trim()) return false;
+
+  const specifiers = normalized
+    .slice(openBrace + 1, closeBrace)
+    .split(',')
+    .map((specifier) => specifier.trim())
+    .filter(Boolean);
+  return specifiers.length > 0 && specifiers.every((specifier) => /^type\\s+/.test(specifier));
+}
+
 function importStatements(source) {
   const statements = [];
-  const pattern = /\b(import|export)\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g;
+  const pattern = /\\b(import|export)\\s+([\\s\\S]*?)\\s+from\\s+['"]([^'"]+)['"]/g;
   for (const match of source.matchAll(pattern)) {
     statements.push({
       clause: match[2],
       specifier: match[3],
-      typeOnly: /^\s*type\b/.test(match[2]),
+      typeOnly: isTypeOnlyClause(match[2]),
     });
   }
   return statements;
+
 }
 
 for (const file of collectSource(FEATURES_DIR, TS_EXTS)) {
