@@ -18,7 +18,7 @@ export const bootstrapQueryOptions = (scope?: BootstrapScope) =>
     queryKey: bootstrapQueryKeys.data(scope),
     queryFn: getBootstrapData,
     staleTime: Infinity,
-    meta: { persist: true },
+    meta: { persist: true, authScoped: true },
   }) satisfies QueryOptions<
     BootstrapData,
     Error,
