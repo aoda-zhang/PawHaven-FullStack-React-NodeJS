@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useLogin, useLogout, useRegister } from '../api/auth.mutations';
 
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
+import { authQueryKeys } from '@/shared/widgets/auth/auth.queryKeys';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 vi.mock('../api/auth.api', () => ({
@@ -46,7 +47,7 @@ describe('Auth mutations — session cache handoff', () => {
     queryClient.setQueryData(sharedQueryKeys.rescueCases.all(), {});
   });
 
-  it('login caches the authenticated user without starting a bootstrap refetch', async () => {
+  it('login caches the authenticated user and removes stale bootstrap data', async () => {
     const { result } = renderHook(() => useLogin(), {
       wrapper: createWrapper(queryClient),
     });
@@ -58,17 +59,17 @@ describe('Auth mutations — session cache handoff', () => {
       });
     });
 
-    expect(
-      queryClient.getQueryData(sharedQueryKeys.auth.currentUser('u-123')),
-    ).toMatchObject({ userId: 'u-123' });
+    expect(queryClient.getQueryData(authQueryKeys.current())).toMatchObject({
+      userId: 'u-123',
+    });
     expect(
       queryClient.getQueryState(
         bootstrapQueryKeys.data({ userID: '', menuUpdateAt: '' }),
-      )?.isInvalidated,
-    ).toBe(false);
+      ),
+    ).toBeUndefined();
   });
 
-  it('registration caches the newly registered user', async () => {
+  it('registration caches the newly registered user and removes stale bootstrap data', async () => {
     const { result } = renderHook(() => useRegister(), {
       wrapper: createWrapper(queryClient),
     });
@@ -80,12 +81,23 @@ describe('Auth mutations — session cache handoff', () => {
       });
     });
 
+    expect(queryClient.getQueryData(authQueryKeys.current())).toMatchObject({
+      userId: 'u-456',
+    });
     expect(
-      queryClient.getQueryData(sharedQueryKeys.auth.currentUser('u-456')),
-    ).toMatchObject({ userId: 'u-456' });
+      queryClient.getQueryState(
+        bootstrapQueryKeys.data({ userID: '', menuUpdateAt: '' }),
+      ),
+    ).toBeUndefined();
   });
 
-  it('logout removes cached data belonging to the signed-in session', async () => {
+  it('logout cancels current-user work and clears session-scoped cached data', async () => {
+    queryClient.setQueryData(authQueryKeys.current(), {
+      userId: 'u-123',
+      email: 'test@test.com',
+      roles: [],
+    });
+
     const { result } = renderHook(() => useLogout(), {
       wrapper: createWrapper(queryClient),
     });
@@ -94,14 +106,13 @@ describe('Auth mutations — session cache handoff', () => {
       await result.current.mutateAsync();
     });
 
+    expect(queryClient.getQueryData(authQueryKeys.current())).toBeNull();
     expect(
       queryClient.getQueryState(
         bootstrapQueryKeys.data({ userID: '', menuUpdateAt: '' }),
       ),
     ).toBeUndefined();
-    expect(
-      queryClient.getQueryState(sharedQueryKeys.home.all()),
-    ).toBeUndefined();
+    expect(queryClient.getQueryState(sharedQueryKeys.home.all())).toBeUndefined();
     expect(
       queryClient.getQueryState(sharedQueryKeys.rescueCases.all()),
     ).toBeUndefined();

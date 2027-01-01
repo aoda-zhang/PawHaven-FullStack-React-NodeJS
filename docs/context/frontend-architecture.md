@@ -83,8 +83,8 @@ src/
 - A cross-page or app-wide capability that owns its own workflow belongs in
   `shared/widgets/<capability>/`. Keep its files flat by default and import each responsibility from
   its owning file; avoid re-export-only barrel files. Add a subdirectory only when the widget's size or
-  responsibilities genuinely require grouping. Application bootstrap data is one such capability;
-  `app/init/` remains responsible for the current-user query.
+  responsibilities genuinely require grouping. Application bootstrap data and current-user session
+  resolution are app-wide capabilities owned by `shared/widgets/bootstrap/` and `shared/widgets/auth/`.
 - Shared components and widgets may depend on Portal shared utilities and workspace packages, but
   never on `app/` or `pages/`. Pages import their public symbols from the files that own them.
 - `src/modules/` is forbidden. Do not recreate a second feature/module layer outside `pages/` and `shared/`.

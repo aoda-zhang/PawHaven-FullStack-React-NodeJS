@@ -1,0 +1,34 @@
+import { queryOptions } from '@tanstack/react-query';
+
+import { getCurrentUser } from './auth.api';
+import { authQueryKeys } from './auth.queryKeys';
+
+const MS_PER_SECOND = 1000;
+const SECONDS_PER_MINUTE = 60;
+const CURRENT_USER_STALE_MINUTES = 5;
+const CURRENT_USER_STALE_TIME_MS =
+  CURRENT_USER_STALE_MINUTES * SECONDS_PER_MINUTE * MS_PER_SECOND;
+const MAX_SESSION_RETRIES = 2;
+
+const isRetryableSessionError = (error: unknown): boolean => {
+  if (typeof error !== 'object' || error === null || !('status' in error)) {
+    return true;
+  }
+
+  const status = error.status;
+  return (
+    typeof status === 'number' &&
+    (status === 408 || status === 429 || status >= 500)
+  );
+};
+
+export const currentUserQueryOptions = () =>
+  queryOptions({
+    queryKey: authQueryKeys.current(),
+    queryFn: getCurrentUser,
+    staleTime: CURRENT_USER_STALE_TIME_MS,
+    retry: (failureCount, error) =>
+      failureCount < MAX_SESSION_RETRIES && isRetryableSessionError(error),
+    refetchOnReconnect: true,
+    refetchOnWindowFocus: true,
+  });

@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => ({
   followMutate: vi.fn(),
   unfollowMutate: vi.fn(),
   navigate: vi.fn(),
-  isAuthenticated: false,
+  authStatus: 'anonymous' as 'checking' | 'authenticated' | 'anonymous' | 'unavailable',
   status: undefined as AnimalFollowResult | undefined,
   isLoading: false,
   followIsPending: false,
@@ -54,7 +54,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/app/providers/GlobalProvider', () => ({
-  useGlobalContext: () => ({ isAuthenticated: mocks.isAuthenticated }),
+  useGlobalContext: () => ({ authStatus: mocks.authStatus }),
 }));
 
 vi.mock('../api/rescueDetail.queries', () => ({
@@ -96,7 +96,7 @@ describe('AnimalFollow', () => {
     mocks.followMutate.mockReset();
     mocks.unfollowMutate.mockReset();
     mocks.navigate.mockReset();
-    mocks.isAuthenticated = false;
+    mocks.authStatus = 'anonymous';
     mocks.status = status();
     mocks.isLoading = false;
     mocks.followIsPending = false;
@@ -151,7 +151,7 @@ describe('AnimalFollow', () => {
   });
 
   it('follows immediately when an authenticated user clicks follow', () => {
-    mocks.isAuthenticated = true;
+    mocks.authStatus = 'authenticated';
 
     renderFollow();
 
@@ -164,7 +164,7 @@ describe('AnimalFollow', () => {
   });
 
   it('unfollows immediately when an authenticated user clicks following', () => {
-    mocks.isAuthenticated = true;
+    mocks.authStatus = 'authenticated';
     mocks.status = status({ isFollowing: true });
 
     renderFollow();
@@ -187,8 +187,36 @@ describe('AnimalFollow', () => {
     ).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('keeps follow disabled while the session is unresolved', () => {
+    mocks.authStatus = 'checking';
+
+    renderFollow();
+
+    const button = screen.getByRole('button', {
+      name: /rescueDetail\.follow$/,
+    });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(mocks.followMutate).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('does not treat an unavailable session as an anonymous visitor', () => {
+    mocks.authStatus = 'unavailable';
+
+    renderFollow();
+
+    const button = screen.getByRole('button', {
+      name: /rescueDetail\.follow$/,
+    });
+    expect(button).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent('errorMessage.UNKNOWN_ERROR');
+    fireEvent.click(button);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('disables follow while a request is pending to prevent duplicate submissions', () => {
-    mocks.isAuthenticated = true;
+    mocks.authStatus = 'authenticated';
     mocks.followIsPending = true;
 
     renderFollow();
