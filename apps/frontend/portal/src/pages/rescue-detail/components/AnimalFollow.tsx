@@ -1,37 +1,14 @@
 import { Button, Dialog } from '@pawhaven/ui';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 
 import { FollowButton } from './FollowButton';
 import { FollowerCount } from './FollowerCount';
 
-import { routePaths } from '@/app/router/routePaths';
 import { useAnimalFollow } from '@/pages/rescue-detail/hooks/useAnimalFollow';
 
 export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const follow = useAnimalFollow(animalId);
-  const [isPromptOpen, setIsPromptOpen] = useState(false);
-
-  const handleFollow = () => {
-    if (follow.isUserError) {
-      return;
-    }
-
-    if (!follow.isAuthenticated) {
-      setIsPromptOpen(true);
-      return;
-    }
-
-    follow.follow();
-  };
-
-  const handleSignUp = () => {
-    setIsPromptOpen(false);
-    navigate(routePaths.register);
-  };
 
   return (
     <>
@@ -42,10 +19,10 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
           isPending={follow.isPending}
           isError={follow.isError}
           errorKey={follow.errorKey}
-          onRetry={follow.isUserError ? follow.retryCurrentUser : undefined}
+          onRetry={follow.retryCurrentUser}
           retryLabel={t('auth.retry')}
-          onFollow={handleFollow}
-          onUnfollow={follow.unfollow}
+          onFollow={follow.handleFollow}
+          onUnfollow={follow.handleUnfollow}
         />
         <FollowerCount
           count={follow.followerCount}
@@ -53,8 +30,8 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
         />
       </section>
       <Dialog
-        open={isPromptOpen}
-        onOpenChange={setIsPromptOpen}
+        open={follow.isPromptOpen}
+        onOpenChange={follow.setPromptOpen}
         title={t('rescueDetail.follow_signup_title')}
         description={t('rescueDetail.follow_signup_message')}
         footer={
@@ -62,11 +39,11 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
             <Button
               type="button"
               variant="outline"
-              onClick={() => setIsPromptOpen(false)}
+              onClick={() => follow.setPromptOpen(false)}
             >
               {t('rescueDetail.follow_signup_dismiss')}
             </Button>
-            <Button type="button" onClick={handleSignUp}>
+            <Button type="button" onClick={follow.handleSignUp}>
               {t('rescueDetail.follow_signup_cta')}
             </Button>
           </>
