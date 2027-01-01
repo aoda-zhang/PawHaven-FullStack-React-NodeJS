@@ -2,10 +2,22 @@ import '@testing-library/jest-dom/vitest';
 
 import type { AuthUser } from '@pawhaven/shared/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AuthLoader, useLogin, useLogout, useRegister, useUser } from '../auth';
+import {
+  AuthLoader,
+  useLogin,
+  useLogout,
+  useRegister,
+  useUser,
+} from '../auth';
 import { authQueryKeys } from '../auth.queryKeys';
 
 vi.mock('../auth.api', () => ({
@@ -101,6 +113,9 @@ describe('Auth hooks configured with react-query-auth', () => {
   });
 
   it('logout clears the current user and auth-scoped caches only', async () => {
+    queryClient.setQueryDefaults(authQueryKeys.current(), {
+      staleTime: Infinity,
+    });
     queryClient.setQueryData(authQueryKeys.current(), {
       userId: 'login-user',
       email: 'login@example.com',
