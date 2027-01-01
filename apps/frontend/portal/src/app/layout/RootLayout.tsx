@@ -33,7 +33,10 @@ export const RootLayout = () => {
     enabled:
       !isAuthPage && authStatus !== 'checking' && authStatus !== 'unavailable',
   });
-  const menus = bootstrapData?.menus ?? [];
+  const menus =
+    authStatus === 'checking' || authStatus === 'unavailable'
+      ? []
+      : (bootstrapData?.menus ?? []);
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { pathname } = useLocation();
