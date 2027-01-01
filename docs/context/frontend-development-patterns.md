@@ -21,11 +21,12 @@
 
 ### 2.1 New page
 
-The app layer is `src/app/` in five segments. `init/` coordinates application startup; authentication
-session retrieval and its server state belong to `shared/features/auth/`. Application bootstrap data is
-an app-wide capability in `shared/features/bootstrap/`; `layout/` renders what it is given and fetches
-nothing: no `apiClient`, no query, no mutation. `providers/` composes the runtime, `router/` holds the
-URL table and composes the routes, and `store/` holds Redux.
+The app layer is `src/app/` in five segments. `init/` coordinates application startup and currently
+contains the legacy route-guard query; the shared Auth capability's current-session query belongs in
+`shared/features/auth/`. Migrating existing App consumers to that capability is a separate integration
+change. Application bootstrap data is an app-wide capability in `shared/features/bootstrap/`; `layout/`
+renders what it is given and fetches nothing: no `apiClient`, no query, no mutation. `providers/`
+composes the runtime, `router/` holds the URL table and composes the routes, and `store/` holds Redux.
 
 A page slice is `pages/<slice>/`: `route.tsx` exports the routes, `index.tsx` is the page container,
 and `api/`, `components/` and `tests/` sit beside them. A slice adds `types.ts`, `constants.ts` or
@@ -182,8 +183,11 @@ direction ([Frontend Architecture](frontend-architecture.md) §2).
 - Typed Redux hooks only: `useReduxDispatch`, `useReduxSelector` from `@/app/store/reduxHooks`. Raw
   `useDispatch`/`useSelector` outside that file is a defect.
 - `useGlobalState` from `@/app/store/globalReducer` is the per-slice convenience hook.
-- The current user is read from the Auth feature's TanStack Query cache; do not duplicate it in
-  Redux or a separate React Context. The UI language comes from `useTranslation()`.
+- The shared Auth capability's authoritative current-session server state is held in TanStack Query.
+  Existing `GlobalProvider.userInfo` and page-owned auth mutations are legacy consumers not yet migrated
+  by the Auth-core change; treat the stored user snapshot as a hint, not session authority. New auth
+  consumers should use the shared Auth capability rather than add another Context/Redux copy. The UI
+  language comes from `useTranslation()`.
 - `store.getState()` appears in loaders, never in a component.
 - Query cache persistence is opt-in per query with `meta.persist = true`; the default keeps nothing on
   disk.

@@ -61,10 +61,12 @@ the current-user Query, login, registration and logout. Its current-user query i
 there is no `userId` argument to include in this query key. Query keys include variables that affect
 the requested result; this current-session lookup has no caller-supplied variable.
 
-The shared capability is implemented independently of the page routes. Wiring the existing route guard
-and login/register pages to consume this public API is an App-level integration task; the Auth feature
-itself does not own route definitions or redirect behavior.
-
+The existing page integration has not yet migrated to this capability in the Auth-core change:
+`pages/auth/route.tsx` still reads the legacy `GlobalProvider.userInfo` hint and validates it through
+`app/init/currentUser.ts`; the login/register pages still use `pages/auth/api/auth.mutations.ts`.
+Those are existing consumers, not part of the new shared Auth module. A follow-up App integration
+change should migrate those consumers to the shared Auth public API while keeping redirects and route
+composition in App/router.
 ## 2. Session Lifecycle
 
 ```mermaid
@@ -160,22 +162,26 @@ cannot outlive the token it carries.
 
 | File / directory | Role |
 | --- | --- |
-| `pages/auth/route.tsx` | Login/register route definitions and the App-facing route guard |
+| `pages/auth/route.tsx` | Existing login/register route definitions and legacy App-facing route guard |
 | `pages/auth/login/index.tsx` | §1.1 |
 | `pages/auth/register/index.tsx` | §1.2 |
 | `pages/auth/AuthLayout.tsx` | §1.3 |
-| `shared/features/auth/auth.ts` | Auth API functions, current-user Query key/options, Query hook, login/register/logout Mutations, and `AuthLoader` |
+| `pages/auth/api/auth.api.ts` | Existing page-owned Auth requests |
+| `pages/auth/api/auth.mutations.ts` | Existing page-owned login/register/logout mutations |
+| `app/init/currentUser.ts` | Existing route-guard current-user query; pending migration to shared Auth |
+| `app/providers/GlobalProvider.tsx` | Existing legacy user hint and page auth mutation composition |
+| `shared/features/auth/auth.ts` | New shared Auth API functions, current-user Query key/options, Query hook and login/register/logout Mutations |
 | `shared/features/auth/index.ts` | Public Auth capability API |
 | `shared/features/auth/tests/` | API contract and TanStack Query lifecycle tests |
 
 Validation copy comes from the shared `CredentialsSchema` as `validation.*` i18n keys, translated by
 `useZodResolver` from `@pawhaven/frontend-core`.
 
-The current-user session state is owned by TanStack Query in the shared Auth capability. It is not
-duplicated in Redux or a separate React Context. The backend HttpOnly cookie remains authoritative;
-the current-user query uses one stable cache key because the active user is resolved from that cookie.
-The Auth feature exposes authentication capabilities but leaves route definitions and navigation to
-App composition.
+The shared Auth capability's current-user server state is owned by TanStack Query. The existing
+`GlobalProvider.userInfo` snapshot and page-owned mutations are still present in this PR's branch and
+are not yet migrated; they must not be treated as the authoritative session. The backend HttpOnly
+cookie remains authoritative. Migrating the existing pages and App consumers is a separate integration
+change; route definitions and navigation remain App responsibilities.
 
 ## 7. What Does Not Exist
 
