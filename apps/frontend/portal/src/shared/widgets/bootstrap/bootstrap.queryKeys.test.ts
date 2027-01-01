@@ -17,8 +17,10 @@ describe('bootstrapQueryKeys', () => {
   });
 
   it('uses an empty user ID for the anonymous menu scope', () => {
-    expect(
-      bootstrapQueryKeys.data({ userId: '', menuUpdateAt: '' }),
-    ).toEqual(['bootstrap', 'data', { userId: '', menuUpdateAt: '' }]);
+    expect(bootstrapQueryKeys.data({ userId: '', menuUpdateAt: '' })).toEqual([
+      'bootstrap',
+      'data',
+      { userId: '', menuUpdateAt: '' },
+    ]);
   });
 });
