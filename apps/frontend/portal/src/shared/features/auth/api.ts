@@ -68,7 +68,11 @@ export const logout = async (): Promise<void> => {
   await apiClient.post<unknown>('/auth/logout');
 };
 
-export const useUser = () => useQuery(getCurrentUserQueryOptions());
+export const useUser = (options?: { enabled?: boolean }) =>
+  useQuery({
+    ...getCurrentUserQueryOptions(),
+    ...options,
+  });
 
 export const useLogin = () => {
   const queryClient = useQueryClient();
