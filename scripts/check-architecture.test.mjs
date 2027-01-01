@@ -53,14 +53,14 @@ test('allows App/Page composition through Features and Shared', () => {
   withFixture(
     {
       features: {
-        'auth/auth.ts': "import { apiClient } from '@/shared/utils/apiClient';\n",
+        'auth/auth.ts': "import { apiClient } from '@/shared/lib/api-client/apiClient';\n",
         'guide/types.ts': 'export interface Guide {}\n',
       },
       pages: {
         'animals/index.tsx':
           "import { useAuth } from '@/features/auth/auth';\nimport { Button } from '@/shared/components/Button';\n",
       },
-      shared: { 'utils/apiClient.ts': 'export const apiClient = {};\n' },
+      shared: { 'lib/api-client/apiClient.ts': 'export const apiClient = {};\n' },
     },
     (result) => assert.equal(result.status, 0, result.stderr),
   );
