@@ -53,6 +53,9 @@ export const useLogout = () => {
     mutationKey: ['auth', 'logout'],
     mutationFn: logout,
     onSuccess: () => {
+      // Bootstrap data is persisted and scoped to the authenticated session.
+      // Remove it on logout so a later login cannot reuse stale session data.
+      queryClient.removeQueries({ queryKey: ['bootstrap'] });
       queryClient.setQueryData(authQueryKeys.currentUser(), null);
     },
   });
