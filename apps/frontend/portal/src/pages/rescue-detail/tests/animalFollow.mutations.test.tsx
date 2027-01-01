@@ -13,6 +13,8 @@ import {
 } from '../api/rescueDetail.mutations';
 import { rescueDetailQueryKeys } from '../api/rescueDetail.queryKeys';
 
+import { authQueryKeys } from '@/features/auth/auth.queryKeys';
+
 vi.mock('../api/rescueDetail.api', () => ({
   followAnimal: vi.fn(),
   unfollowAnimal: vi.fn(),
@@ -49,6 +51,7 @@ describe('animalFollow mutations', () => {
 
   it('caches the returned status and follower count on follow without refetching', async () => {
     const queryClient = new QueryClient();
+    queryClient.setQueryData(authQueryKeys.current(), { userId: 'user-1' });
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
     vi.mocked(followAnimal).mockResolvedValue(followedResult);
 
@@ -71,6 +74,7 @@ describe('animalFollow mutations', () => {
 
   it('optimistically flips isFollowing before the follow request settles', async () => {
     const queryClient = new QueryClient();
+    queryClient.setQueryData(authQueryKeys.current(), { userId: 'user-1' });
     let resolveFollow: ((value: AnimalFollowResult) => void) | undefined;
     vi.mocked(followAnimal).mockReturnValue(
       new Promise((resolve) => {
@@ -121,4 +125,46 @@ describe('animalFollow mutations', () => {
     ).toEqual(unfollowedResult);
     expect(invalidateSpy).not.toHaveBeenCalled();
   });
+  it('does not restore a previous user follow result after logout', async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(authQueryKeys.current(), { userId: 'user-1' });
+    let resolveFollow: ((value: AnimalFollowResult) => void) | undefined;
+    vi.mocked(followAnimal).mockReturnValue(
+      new Promise((resolve) => {
+        resolveFollow = resolve;
+      }),
+    );
+    queryClient.setQueryData(
+      rescueDetailQueryKeys.followStatus(animalId),
+      unfollowedResult,
+    );
+
+    const { result } = renderHook(() => useFollowAnimal(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    act(() => {
+      result.current.mutate(animalId);
+    });
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryData(rescueDetailQueryKeys.followStatus(animalId)),
+      ).toMatchObject({ isFollowing: true, followerCount: 4 }),
+    );
+
+    act(() => {
+      queryClient.setQueryData(authQueryKeys.current(), null);
+      queryClient.removeQueries({
+        queryKey: rescueDetailQueryKeys.followStatus(animalId),
+      });
+      resolveFollow?.(followedResult);
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(
+      queryClient.getQueryState(rescueDetailQueryKeys.followStatus(animalId)),
+    ).toBeUndefined();
+  });
+
 });
