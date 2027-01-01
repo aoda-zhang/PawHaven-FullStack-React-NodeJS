@@ -17,10 +17,6 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
           isFollowing={follow.isFollowing}
           isLoading={follow.isLoading}
           isPending={follow.isPending}
-          isError={follow.isError}
-          errorKey={follow.errorKey}
-          onRetry={follow.retryCurrentUser}
-          retryLabel={t('auth.retry')}
           onFollow={follow.handleFollow}
           onUnfollow={follow.handleUnfollow}
         />
