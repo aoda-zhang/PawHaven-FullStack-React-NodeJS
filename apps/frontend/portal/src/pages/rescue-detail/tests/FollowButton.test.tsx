@@ -28,8 +28,7 @@ vi.mock('lucide-react', async () => {
 
 const renderButton = (
   props: Partial<React.ComponentProps<typeof FollowButton>> = {},
-) =>
-  render(<FollowButton isFollowing={false} {...props} />);
+) => render(<FollowButton isFollowing={false} {...props} />);
 
 describe('FollowButton', () => {
   beforeEach(() => {
@@ -97,6 +96,4 @@ describe('FollowButton', () => {
 
     expect(container.querySelector('.animate-spin')).not.toBeNull();
   });
-
-
 });
