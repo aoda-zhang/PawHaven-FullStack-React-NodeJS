@@ -519,7 +519,7 @@ and autoscaling stay a Phase 3+ change.
 
 Portal page-owned capabilities live in `apps/frontend/portal/src/pages/<page-slice>/`.
 A Portal business capability used by multiple pages lives in
-`apps/frontend/portal/src/shared/widgets/<widget>/`, retaining its internal `api/`,
+`apps/frontend/portal/src/features/<capability>/`, retaining its internal `api/`,
 `model/` and public `index.ts` entry point. The Portal has no outer `src/modules/` layer;
 that path is not part of the Portal source layout. See [Frontend Architecture](frontend-architecture.md)
 for the complete source layout and dependency direction.
@@ -575,7 +575,7 @@ lint presets only. Every boundary named in these documents is enforced by
 | ------------------- | -------------------------------------------------------------------------------------------- |
 | **Scalability**     | Gateway + core scale independently. Document scales separately (heavy PDF).                  |
 | **Maintainability** | 8 modules with enforced boundaries. Each module is independently understandable.             |
-| **Extensibility**   | New backend domain module = a folder under `core-service/src/modules/`; Portal capabilities live in page slices or shared widgets. |
+| **Extensibility**   | New backend domain module = a folder under `core-service/src/modules/`; Portal capabilities live in page slices or Features. |
 | **Deployability**   | 4 services. Each has a clear reason to exist. No "microservice for the sake of it."          |
 | **Observability**   | Structured logging with module tag. Trace ID across all services.                            |
 | **Future-proofing** | Modules can be extracted to separate services without code changes — just deployment config. |
