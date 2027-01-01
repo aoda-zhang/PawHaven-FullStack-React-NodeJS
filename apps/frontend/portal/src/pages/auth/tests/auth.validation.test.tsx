@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Login } from '../login';
@@ -37,9 +38,14 @@ vi.mock('@/shared/features/auth/api', () => ({
   useRegister: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+const renderAuthPage = (page: React.ReactNode) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>{page}</QueryClientProvider>,
+  );
+
 describe('Auth validation messages', () => {
   it('shows localized messages when empty login credentials are submitted', async () => {
-    render(<Login />);
+    renderAuthPage(<Login />);
 
     fireEvent.click(screen.getByTestId('auth-submit-button'));
 
@@ -54,7 +60,7 @@ describe('Auth validation messages', () => {
   });
 
   it('shows one complete password message when registering with a weak password', async () => {
-    render(<Register />);
+    renderAuthPage(<Register />);
 
     fireEvent.change(screen.getByTestId('form-input-password'), {
       target: { value: 'weak' },
