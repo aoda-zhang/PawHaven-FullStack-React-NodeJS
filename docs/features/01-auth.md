@@ -161,7 +161,7 @@ cannot outlive the token it carries.
 
 | File | Role |
 | --- | --- |
-| `pages/auth/route.config.tsx` | `loginRoute`, `registerRoute` |
+| `pages/auth/route.config.ts` | `loginRoute`, `registerRoute` |
 | `app/router/guards/AuthenticatedLayout.tsx` | Authenticated route guard |
 | `pages/auth/login/index.tsx` | Login page and form composition |
 | `pages/auth/register/index.tsx` | Register page and form composition |
