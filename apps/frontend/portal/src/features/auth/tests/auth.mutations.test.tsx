@@ -92,7 +92,7 @@ describe('Auth mutations — session cache handoff', () => {
     expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({
       heroStats: {},
     });
-    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual(
+    expect(queryClient.getQueryData(['rescueCases'])).toEqual(
       {},
     );
   });
