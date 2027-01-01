@@ -151,7 +151,9 @@ first-aid and injury-response guidance came from.
 | `constants.ts`                        | `rescueGuideCatalog`, `rescueStepIcons`, `rescueGuidePresentations`, `rescueGuideDefaultIcon` |
 | `types.ts`                            | Section-local types                                                                           |
 | `features/guide/guidePdf.api.ts`       | Canonical PDF POST and blob response                                                          |
-| `features/guide/guidePdf.api.test.ts`  | Feature API contract test                                                                     |\n| `features/guide/guidePdf.mutations.ts` | Download mutation                                                                             |\n| `features/guide/useGuidePdfPreview.ts` | Preview workflow                                                                              |
+| `features/guide/guidePdf.api.test.ts`  | Feature API contract test                                                                     |
+| `features/guide/guidePdf.mutations.ts` | Download mutation                                                                             |
+| `features/guide/useGuidePdfPreview.ts` | Preview workflow                                                                              |
 
 `rescueGuideRoute` is `lazy:` — a dynamic `import()` of its Component. It is one of **four** routes
 that do this (`report-animal`, `rescue-cases`, `rescue-detail`, `rescue-guide`); `home` and the two
