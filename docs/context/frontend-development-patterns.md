@@ -65,7 +65,7 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 - The client unwraps the success envelope; a caller receives the payload, not the envelope.
 - Errors arrive already normalized, carrying `traceId`. Display it on error surfaces.
 - `frontend-core` normalizes a `401` to `httpRequestErrors.AUTH`. The portal decides what happens:
-  `onAuthError` in `app/providers/QueryProvider.tsx` replaces the location, and `AuthenticatedLayout`
+  `onAuthError` in `app/providers/queryClient.ts` replaces the location, and `AuthenticatedLayout`
   in `app/router/guards/AuthenticatedLayout.tsx` renders a `<Navigate>` to the login page. Do not re-implement either.
 - `download`/`postBlob` responses bypass the envelope; nothing to unwrap.
 - A key belongs in `src/shared/constants/sharedQueryKeys.ts` only when something outside its owner must
