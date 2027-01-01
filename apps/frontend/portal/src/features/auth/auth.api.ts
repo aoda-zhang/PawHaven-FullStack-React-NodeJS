@@ -5,6 +5,7 @@ import {
   type CredentialsDto,
   type SessionDto,
 } from '@pawhaven/shared/types';
+
 import { apiClient } from '@/shared/utils/apiClient';
 
 const isUnauthorizedError = (error: unknown): boolean =>
