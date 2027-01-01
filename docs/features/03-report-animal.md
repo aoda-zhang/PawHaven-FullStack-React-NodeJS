@@ -111,7 +111,7 @@ unless both are present, and `status` is derived from the `urgent` checkbox.
 | Method | Path                      | Policy        | Notes                                                                                                                                                                                                           |
 | ------ | ------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | POST   | `/api/document/files`     | optional auth | document-service generic upload: multipart `files` + optional `folder`; images (JPEG/PNG/WebP), 4 MB request-body cap per file, max 5; the service re-encodes before storing; storage provider is config-driven |
-| POST   | `/api/core/report-animal` | optional auth | `AnimalReportSchema` inbound, `.parse()` outbound; `reporterPhotos` carries storage keys                                                                                                                        |
+| POST   | `/api/core/report-animal` | optional auth | Backend validates `AnimalReportSchema`; Portal validates the `{ id }` response with shared `CreateReportAnimalResultSchema`; `reporterPhotos` carries storage keys                                                                                                                        |
 
 There is no list, read, update, or delete endpoint for reports. The feed reads them through the
 rescue module's `GET /api/core/rescues` — see [Rescue Cases](04-rescue-cases.md).
