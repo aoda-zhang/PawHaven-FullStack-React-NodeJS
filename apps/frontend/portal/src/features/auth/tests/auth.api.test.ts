@@ -42,9 +42,7 @@ describe('Auth API', () => {
   it('validates the current-user response', async () => {
     vi.mocked(apiClient.get).mockResolvedValueOnce(user);
 
-    await expect(getCurrentUser()).resolves.toEqual(
-      AuthUserSchema.parse(user),
-    );
+    await expect(getCurrentUser()).resolves.toEqual(AuthUserSchema.parse(user));
   });
 
   it('preserves current-user schema validation errors', async () => {
@@ -75,16 +73,14 @@ describe('Auth API', () => {
       register({ email: 'person@example.com', password: 'Pass1+' }),
     ).resolves.toEqual(SessionSchema.parse(session).user);
 
-    expect(apiClient.post).toHaveBeenNthCalledWith(
-      1,
-      '/auth/login',
-      { email: 'person@example.com', password: 'Pass1+' },
-    );
-    expect(apiClient.post).toHaveBeenNthCalledWith(
-      2,
-      '/auth/register',
-      { email: 'person@example.com', password: 'Pass1+' },
-    );
+    expect(apiClient.post).toHaveBeenNthCalledWith(1, '/auth/login', {
+      email: 'person@example.com',
+      password: 'Pass1+',
+    });
+    expect(apiClient.post).toHaveBeenNthCalledWith(2, '/auth/register', {
+      email: 'person@example.com',
+      password: 'Pass1+',
+    });
   });
 
   it('completes logout without exposing the response payload', async () => {

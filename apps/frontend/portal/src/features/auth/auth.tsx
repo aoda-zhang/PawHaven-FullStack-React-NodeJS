@@ -1,6 +1,5 @@
-import { configureAuth } from 'react-query-auth';
-
 import type { AuthUser, CredentialsDto } from '@pawhaven/shared/types';
+import { configureAuth } from 'react-query-auth';
 
 import { getCurrentUser, login, logout, register } from './auth.api';
 import { authQueryKeys } from './auth.queryKeys';
@@ -20,10 +19,4 @@ const auth = configureAuth<
   CredentialsDto
 >(authConfig);
 
-export const {
-  useUser,
-  useLogin,
-  useRegister,
-  useLogout,
-  AuthLoader,
-} = auth;
+export const { useUser, useLogin, useRegister, useLogout, AuthLoader } = auth;

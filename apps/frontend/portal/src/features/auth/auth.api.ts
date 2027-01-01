@@ -32,9 +32,7 @@ export const getCurrentUser = async (): Promise<AuthUser | null> => {
   }
 };
 
-export const login = async (
-  credentials: CredentialsDto,
-): Promise<AuthUser> => {
+export const login = async (credentials: CredentialsDto): Promise<AuthUser> => {
   const data = await apiClient.post<unknown>('/auth/login', credentials);
   const session: SessionDto = SessionSchema.parse(data);
   return session.user;

@@ -11,13 +11,7 @@ import {
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  AuthLoader,
-  useLogin,
-  useLogout,
-  useRegister,
-  useUser,
-} from '../auth';
+import { AuthLoader, useLogin, useLogout, useRegister, useUser } from '../auth';
 import { authQueryKeys } from '../auth.queryKeys';
 
 vi.mock('../auth.api', () => ({
@@ -74,9 +68,9 @@ describe('Auth hooks configured with react-query-auth', () => {
       await result.current.mutateAsync(credentials);
     });
 
-    expect(
-      queryClient.getQueryData(authQueryKeys.currentUser()),
-    ).toMatchObject({ userId: 'login-user' });
+    expect(queryClient.getQueryData(authQueryKeys.currentUser())).toMatchObject(
+      { userId: 'login-user' },
+    );
   });
 
   it('registration stores the registered user in the current-user query cache', async () => {
@@ -88,9 +82,9 @@ describe('Auth hooks configured with react-query-auth', () => {
       await result.current.mutateAsync(credentials);
     });
 
-    expect(
-      queryClient.getQueryData(authQueryKeys.currentUser()),
-    ).toMatchObject({ userId: 'register-user' });
+    expect(queryClient.getQueryData(authQueryKeys.currentUser())).toMatchObject(
+      { userId: 'register-user' },
+    );
   });
 
   it('logout clears the current-user cache', async () => {
