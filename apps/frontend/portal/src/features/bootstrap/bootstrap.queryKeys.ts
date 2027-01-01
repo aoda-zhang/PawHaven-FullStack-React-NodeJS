@@ -7,6 +7,5 @@ export interface BootstrapScope {
 
 export const bootstrapQueryKeys = {
   all: () => sharedQueryKeys.bootstrap.all(),
-  data: (scope?: BootstrapScope) =>
-    scope ? sharedQueryKeys.bootstrap.data(scope) : [...bootstrapQueryKeys.all(), 'data'] as const,
+  data: (scope?: BootstrapScope) => sharedQueryKeys.bootstrap.data(scope),
 };
