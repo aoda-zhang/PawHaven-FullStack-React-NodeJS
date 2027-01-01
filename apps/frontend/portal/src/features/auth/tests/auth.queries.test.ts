@@ -1,3 +1,4 @@
+import { AuthUserSchema } from '@pawhaven/shared/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getCurrentUser } from '../auth.api';
@@ -26,6 +27,25 @@ describe('current user query', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/auth/me');
   });
 
+  it('validates the current-user response at the API boundary', async () => {
+    const user = {
+      userId: 'u-123',
+      email: 'test@test.com',
+      roles: [],
+      status: 'pending',
+    };
+    vi.mocked(apiClient.get).mockResolvedValueOnce(user);
+
+    await expect(getCurrentUser()).resolves.toEqual(AuthUserSchema.parse(user));
+    expect(apiClient.get).toHaveBeenCalledWith('/auth/me');
+  });
+
+  it('rejects an invalid current-user response', async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ userId: 123 });
+
+    await expect(getCurrentUser()).rejects.toMatchObject({ name: 'ZodError' });
+  });
+
   it('preserves server errors as unavailable session results', async () => {
     const error = Object.assign(new Error('Service unavailable'), {
       status: 503,
@@ -49,22 +69,24 @@ describe('current user query', () => {
     }
 
     expect(
-      retry(0, Object.assign(new Error('Network error'), { status: null })),
+      retry(0, { type: 'NETWORK', status: null, code: null }),
     ).toBe(true);
     expect(
-      retry(0, Object.assign(new Error('Unavailable'), { status: 503 })),
+      retry(0, { type: 'SERVER', status: 503, code: null }),
     ).toBe(true);
     expect(
-      retry(1, Object.assign(new Error('Unavailable'), { status: 503 })),
+      retry(1, { type: 'SERVER', status: 503, code: null }),
     ).toBe(true);
     expect(
-      retry(2, Object.assign(new Error('Unavailable'), { status: 503 })),
+      retry(2, { type: 'SERVER', status: 503, code: null }),
     ).toBe(false);
     expect(
-      retry(0, Object.assign(new Error('Bad request'), { status: 400 })),
+      retry(0, { type: 'BADREQUEST', status: 400, code: null }),
     ).toBe(false);
     expect(
-      retry(0, Object.assign(new Error('Invalid status'), { status: 600 })),
+      retry(0, { type: 'UNKNOWN', status: 600, code: null })
+    ).toBe(false);
+    expect(retry(0, new Error('Schema validation failed')),
     ).toBe(false);
   });
 });
