@@ -122,7 +122,9 @@ describe('Auth hooks using TanStack Query', () => {
       await result.current.mutateAsync();
     });
 
-    expect(queryClient.getQueryState(authQueryKeys.currentUser)).toBeUndefined();
+    expect(
+      queryClient.getQueryState(authQueryKeys.currentUser),
+    ).toBeUndefined();
   });
 
   it('useUser reads the current-user query cache', async () => {
