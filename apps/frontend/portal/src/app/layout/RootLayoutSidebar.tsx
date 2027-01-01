@@ -79,7 +79,10 @@ export const RootLayoutSidebar = ({
                 isAuthItem(item) && 'justify-center',
                 'h-auto',
               )}
-              onClick={() => navigateAndClose(item.to)}
+              onClick={() => {
+                onCloseSidebar();
+                handleMenuClick(item);
+              }}
             >
               <span>{item.label}</span>
             </Button>
