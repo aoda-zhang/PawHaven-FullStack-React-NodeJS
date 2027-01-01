@@ -161,23 +161,25 @@ cannot outlive the token it carries.
 
 | File                               | Role                                                             |
 | ---------------------------------- | ---------------------------------------------------------------- |
-| `route.tsx`                        | `loginRoute`, `registerRoute`, `AuthenticatedLayout`             |
-| `login/index.tsx`                  | §1.1                                                             |
-| `register/index.tsx`               | §1.2                                                             |
-| `AuthLayout.tsx`                   | §1.3                                                             |
-| `api/auth.api.ts`                  | The calls                                                        |
-| `api/auth.mutations.ts`            | `login` / `register` / `logout` mutations                        |
-| `features/auth/auth.api.ts` / `auth.queries.ts` | Backend-validated `/auth/me` request and shared query options |
+| File | Role |
+| --- | --- |
+| `pages/auth/route.tsx` | `loginRoute`, `registerRoute`, `AuthenticatedLayout` |
+| `pages/auth/login/index.tsx` | Login page and form composition |
+| `pages/auth/register/index.tsx` | Register page and form composition |
+| `pages/auth/AuthLayout.tsx` | Shared auth-page shell |
+| `features/auth/auth.api.ts` | `GET /auth/me`, login, register and logout requests |
+| `features/auth/auth.queries.ts` / `auth.queryKeys.ts` | Current-user query options and cache identity |
+| `features/auth/auth.mutations.ts` | Login, register and logout mutations |
+| `features/auth/tests/auth.mutations.test.tsx` | Session cache handoff and in-flight logout race |
+| `pages/auth/tests/auth.validation.test.tsx` | Localized validation messages |
 | `app/providers/GlobalProvider.tsx` | Read-only user, auth status and i18next language facade |
-| `tests/auth.mutations.test.tsx`    | Mutation cache handoff                                           |
-| `tests/auth.validation.test.tsx`   | Localized validation messages                                    |
 
 Validation copy comes from the shared `CredentialsSchema` as `validation.*` i18n keys, translated by
 `useZodResolver` from `@pawhaven/frontend-core`.
 
 The HttpOnly backend session is the sole authentication authority. `GlobalProvider` reads the
 shared current-user query and exposes `userInfo`, `authStatus` and `isAuthenticated`; it does not
-store an identity hint. Login, register and logout remain page-owned mutation hooks. The UI language
+store an identity hint. Login, register and logout remain Auth Feature mutation hooks. The UI language
 is exposed through GlobalContext as a read-through facade over i18next.
 
 ## 7. What Does Not Exist
