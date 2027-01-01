@@ -4,8 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { NavigateFunction } from 'react-router-dom';
 
-import { routePaths } from '@/app/router/routePaths';
 import { removeSessionDependentPageQueries } from '@/app/queryInvalidation/queryInvalidationPolicies';
+import { routePaths } from '@/app/router/routePaths';
 import { useLogout } from '@/shared/features/auth/api';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
