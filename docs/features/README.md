@@ -44,10 +44,10 @@ both live as sections:
 
 - **`adoption`** → [Home §4](02-home.md#4-adoptable-pets-read-only). Read-only, has no route, and
   no detail endpoint with a caller. Its two `/adopt*` links on the homepage hit `NotFound`.
-- **`animal-follow`** → [Rescue Detail §1.4](05-rescue-detail.md#14-follow). It _is_ a feature
-  folder, but no route mounts it — `rescue-detail` imports `FollowButton` and `FollowerCount`
-  across the feature boundary. It is the only place two features share UI without promotion to
-  `packages/ui`.
+- **`animal-follow`** → [Rescue Detail §1.4](05-rescue-detail.md#14-follow). This is a backend
+  module; its current Portal implementation is owned by `pages/rescue-detail/` because only that
+  page consumes the follow workflow. If another page needs it, extract a Portal Feature rather than
+  importing from the Rescue Detail Page.
 
 ## Service Boundaries
 
@@ -105,7 +105,7 @@ contract. Each is documented at the point it occurs.
 | The status chip is gated on `photos.length > 0`, so a photo-less report shows **no status at all**                                                                                                                                  | [Rescue Detail §1.1](05-rescue-detail.md#11-photo-hero)                         |
 | `Hero`'s secondary button has no `onClick`                                                                                                                                                                                          | [Home §1.1](02-home.md#11-hero)                                                 |
 | `StrayCTA` is duplicated across `home` and `report-animal`, differing by one class                                                                                                                                                  | [Home §1.4](02-home.md#14-stray-cta)                                            |
-| `RescueCasesSection` is imported by `home` across a feature boundary and never promoted to `packages/ui`                                                                                                                            | [Home §1.2](02-home.md#12-rescue-cases)                                         |
+| `RescueCasesSection` is a reusable presentation component in `shared/components/rescue-cases/`, consumed by both Home and Rescue Cases Pages                                                                                                                            | [Home §1.2](02-home.md#12-rescue-cases)                                         |
 | `AdoptablePetsSection` carries a raw inline `style={{ scrollSnapType }}` — blocking per `style-doctor`                                                                                                                              | [Home §1.3](02-home.md#13-adoptable-pets)                                       |
 | `useLoaderData()` is cast `as HomeData` instead of parsed with `HomeDataSchema`                                                                                                                                                     | [Home §6](02-home.md#6-frontend-files)                                          |
 | **13 dead link targets** across the shell, footer, and homepage — all landing on `NotFound`, including `/rescues` as a near-miss for `/rescue-cases`                                                                                | [App Shell §1.3](07-app-shell-bootstrap.md#13-outlet-error-boundary-and-footer) |
