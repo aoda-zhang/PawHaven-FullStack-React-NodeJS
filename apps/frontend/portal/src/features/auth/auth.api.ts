@@ -1,4 +1,5 @@
 import {
+  AuthUserSchema,
   SessionSchema,
   type AuthUser,
   type CredentialsDto,
@@ -17,7 +18,8 @@ const isUnauthorized = (error: unknown): boolean =>
 
 export const getCurrentUser = async (): Promise<AuthUser | null> => {
   try {
-    return await apiClient.get<AuthUser>('/auth/me');
+    const data = await apiClient.get<unknown>('/auth/me');
+    return AuthUserSchema.parse(data);
   } catch (error) {
     if (isUnauthorized(error)) return null;
     throw error;
