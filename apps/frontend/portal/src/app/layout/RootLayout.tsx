@@ -1,4 +1,4 @@
-import { Loading, NotificationBanner, Toast } from '@pawhaven/ui';
+import { Button, Loading, NotificationBanner, Toast } from '@pawhaven/ui';
 import { Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +28,7 @@ export const RootLayout = () => {
     data: currentUser,
     isPending: isCurrentUserPending,
     isError: isCurrentUserError,
+    refetch: refetchCurrentUser,
   } = useUser();
   const scope: BootstrapScope = {
     userId: currentUser?.userId ?? '',
@@ -52,6 +53,14 @@ export const RootLayout = () => {
       {isNavigating && <Loading />}
       {!isAuthPage && (
         <header className="z-sticky border-border bg-background/88 sticky top-0 border-b backdrop-blur-md">
+          {isCurrentUserError && (
+            <div className="border-border bg-card flex items-center justify-between gap-3 border-b px-4 py-2 text-sm" role="alert">
+              <span>{t('auth.current_user_check_failed')}</span>
+              <Button type="button" size="sm" variant="outline" onClick={() => void refetchCurrentUser()}>
+                {t('auth.retry')}
+              </Button>
+            </div>
+          )}
           {isSysMaintain && (
             <NotificationBanner
               banner={{
