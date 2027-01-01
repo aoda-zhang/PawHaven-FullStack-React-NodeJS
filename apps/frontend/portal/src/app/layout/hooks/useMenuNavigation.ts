@@ -4,9 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { NavigateFunction } from 'react-router-dom';
 
-import { useLogout } from '@/shared/features/auth/api';
-import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 import { routePaths } from '@/app/router/routePaths';
+import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
+import { useLogout } from '@/shared/features/auth/api';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 const LOGOUT_MENU_CLASS = 'logout';
