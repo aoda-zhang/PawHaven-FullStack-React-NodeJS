@@ -12,6 +12,7 @@ import {
   useUnfollowAnimal,
 } from '../api/rescueDetail.mutations';
 import { rescueDetailQueryKeys } from '../api/rescueDetail.queryKeys';
+import { followStatusQueryOptions } from '../api/rescueDetail.queries';
 
 import { authQueryKeys } from '@/features/auth/auth.queryKeys';
 
@@ -44,6 +45,15 @@ const createWrapper = (queryClient: QueryClient) => {
 };
 
 describe('animalFollow mutations', () => {
+  it('marks personalized follow status as auth-scoped while keeping detail data public', () => {
+    expect(followStatusQueryOptions(animalId).meta).toMatchObject({
+      authScoped: true,
+    });
+    expect(followStatusQueryOptions(animalId).queryKey).toEqual(
+      rescueDetailQueryKeys.followStatus(animalId),
+    );
+  });
+
   beforeEach(() => {
     vi.mocked(followAnimal).mockReset();
     vi.mocked(unfollowAnimal).mockReset();
@@ -125,6 +135,29 @@ describe('animalFollow mutations', () => {
       queryClient.getQueryData(rescueDetailQueryKeys.followStatus(animalId)),
     ).toEqual(unfollowedResult);
     expect(invalidateSpy).not.toHaveBeenCalled();
+  });
+
+  it('rolls back an optimistic follow when the request fails for the same user', async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(authQueryKeys.current(), { userId: 'user-1' });
+    queryClient.setQueryData(
+      rescueDetailQueryKeys.followStatus(animalId),
+      unfollowedResult,
+    );
+    vi.mocked(followAnimal).mockRejectedValueOnce(new Error('Request failed'));
+
+    const { result } = renderHook(() => useFollowAnimal(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    act(() => {
+      result.current.mutate(animalId);
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(
+      queryClient.getQueryData(rescueDetailQueryKeys.followStatus(animalId)),
+    ).toEqual(unfollowedResult);
   });
 
   it('does not restore a previous user follow result after logout', async () => {
