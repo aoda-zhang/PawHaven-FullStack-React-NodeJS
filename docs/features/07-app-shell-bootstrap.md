@@ -228,9 +228,8 @@ The shell lives in `app/layout/` and holds no data access. Bootstrap data lives 
 | `app/providers/queryClient.ts` | Shared QueryClient defaults and global 401 handling |
 
 The unauthenticated redirect lives in the app layer, not in `pages/auth/`: `onAuthError` in
-`app/providers/QueryProvider.tsx` replaces the location when a request comes back `401`, and
-`AuthenticatedLayout` in `app/router/guards/AuthenticatedLayout.tsx` renders a `<Navigate>` to the login page. The auth
-page owns the mutations that invalidate the current-user query those two read.
+`app/providers/queryClient.ts` replaces the location when a request comes back `401`, and
+`AuthenticatedLayout` in `app/router/guards/AuthenticatedLayout.tsx` renders a `<Navigate>` to the login page. The Auth Feature owns the mutations and current-user cache transitions; auth pages compose those operations.
 
 The cache key is built from a `{ userID, menuUpdateAt }` scope object rather than a flat key, which
 is the correct shape for a query that varies per user.
