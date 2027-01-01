@@ -6,7 +6,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { useRegister } from '../api/auth.mutations';
+import { useRegister } from '@/features/auth/auth.mutations';
 import { AuthLayout } from '../AuthLayout';
 
 import { routePaths } from '@/app/router/routePaths';
