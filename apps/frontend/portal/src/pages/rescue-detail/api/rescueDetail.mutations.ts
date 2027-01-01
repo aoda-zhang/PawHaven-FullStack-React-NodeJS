@@ -1,8 +1,10 @@
-import type { AnimalFollowResult } from '@pawhaven/shared/types';
+import type { AnimalFollowResult, AuthUser } from '@pawhaven/shared/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { followAnimal, unfollowAnimal } from './rescueDetail.api';
 import { rescueDetailQueryKeys } from './rescueDetail.queryKeys';
+
+import { authQueryKeys } from '@/features/auth/auth.queryKeys';
 
 const useFollowStatusMutation = (
   mutationFn: (animalId: string) => Promise<AnimalFollowResult>,
@@ -14,12 +16,16 @@ const useFollowStatusMutation = (
     mutationKey: ['animalFollow', type],
     mutationFn,
     onMutate: async (animalId) => {
+      const userId = queryClient.getQueryData<AuthUser | null>(
+        authQueryKeys.current(),
+      )?.userId;
       await queryClient.cancelQueries({
         queryKey: rescueDetailQueryKeys.followStatus(animalId),
       });
       const previous = queryClient.getQueryData<AnimalFollowResult>(
         rescueDetailQueryKeys.followStatus(animalId),
       );
+      if (!userId) return { previous, userId };
       queryClient.setQueryData<AnimalFollowResult>(
         rescueDetailQueryKeys.followStatus(animalId),
         (old) => {
@@ -32,9 +38,13 @@ const useFollowStatusMutation = (
           };
         },
       );
-      return { previous };
+      return { previous, userId };
     },
     onError: (_err, animalId, context) => {
+      const currentUserId = queryClient.getQueryData<AuthUser | null>(
+        authQueryKeys.current(),
+      )?.userId;
+      if (context?.userId !== currentUserId) return;
       if (context?.previous) {
         queryClient.setQueryData(
           rescueDetailQueryKeys.followStatus(animalId),
@@ -42,7 +52,14 @@ const useFollowStatusMutation = (
         );
       }
     },
-    onSettled: (data, _err, animalId) => {
+    onSettled: (data, _err, animalId, context) => {
+      const currentUserId = queryClient.getQueryData<AuthUser | null>(
+        authQueryKeys.current(),
+      )?.userId;
+      if (context?.userId !== currentUserId || !context?.userId) return;
+      if (!queryClient.getQueryState(rescueDetailQueryKeys.followStatus(animalId))) {
+        return;
+      }
       if (data) {
         queryClient.setQueryData(
           rescueDetailQueryKeys.followStatus(animalId),
