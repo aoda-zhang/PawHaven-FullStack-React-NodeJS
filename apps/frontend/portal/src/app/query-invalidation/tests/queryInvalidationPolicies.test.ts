@@ -110,6 +110,7 @@ describe('query invalidation policies', () => {
     expect(
       queryClient.getQueryCache().find({
         queryKey: bootstrapQueryKeys.all(),
+        exact: false,
       }),
     ).toBeUndefined();
     expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
