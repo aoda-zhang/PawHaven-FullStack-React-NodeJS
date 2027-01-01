@@ -40,10 +40,9 @@ describe('query invalidation policies', () => {
     queryClient = new QueryClient();
     queryClient.setQueryData(homeQueryKeys.content(), { title: 'Home' });
     queryClient.setQueryData(rescueCasesQueryKeys.list(), []);
-    queryClient.setQueryData(
-      rescueDetailQueryKeys.followStatus('PAW-0001'),
-      { isFollowing: true },
-    );
+    queryClient.setQueryData(rescueDetailQueryKeys.followStatus('PAW-0001'), {
+      isFollowing: true,
+    });
 
     removeSessionDependentPageQueries(queryClient);
 
@@ -65,10 +64,9 @@ describe('query invalidation policies', () => {
     queryClient.setQueryData(bootstrapKey, { menus: [] });
     queryClient.setQueryData(homeQueryKeys.content(), { title: 'Home' });
     queryClient.setQueryData(rescueCasesQueryKeys.list(), []);
-    queryClient.setQueryData(
-      rescueDetailQueryKeys.followStatus('PAW-0001'),
-      { isFollowing: true },
-    );
+    queryClient.setQueryData(rescueDetailQueryKeys.followStatus('PAW-0001'), {
+      isFollowing: true,
+    });
 
     removeSessionDependentQueries(queryClient);
 
@@ -93,10 +91,9 @@ describe('query invalidation policies', () => {
     );
     queryClient.setQueryData(homeQueryKeys.content(), { title: 'Home' });
     queryClient.setQueryData(rescueCasesQueryKeys.list(), []);
-    queryClient.setQueryData(
-      rescueDetailQueryKeys.followStatus('PAW-0001'),
-      { isFollowing: true },
-    );
+    queryClient.setQueryData(rescueDetailQueryKeys.followStatus('PAW-0001'), {
+      isFollowing: true,
+    });
 
     await resetSessionAfterUnauthorized(queryClient);
 
