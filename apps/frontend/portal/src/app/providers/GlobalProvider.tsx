@@ -1,6 +1,12 @@
 import type { AuthUser } from '@pawhaven/shared/types';
 import { useQuery } from '@tanstack/react-query';
-import { createContext, useContext, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { currentUserQueryOptions } from '@/features/auth/auth.queries';
@@ -32,20 +38,26 @@ export const GlobalProvider = ({ children }: { children: ReactNode }) => {
     authStatus = 'authenticated';
   }
 
-  const changeLanguage = async (language: string): Promise<void> => {
-    await i18n.changeLanguage(language);
-  };
+  const changeLanguage = useCallback(
+    async (language: string): Promise<void> => {
+      await i18n.changeLanguage(language);
+    },
+    [i18n],
+  );
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const contextValue = useMemo(
+    () => ({
+      userInfo,
+      authStatus,
+      isAuthenticated: authStatus === 'authenticated',
+      language,
+      changeLanguage,
+    }),
+    [userInfo, authStatus, language, changeLanguage],
+  );
 
   return (
-    <GlobalContext.Provider
-      value={{
-        userInfo,
-        authStatus,
-        isAuthenticated: authStatus === 'authenticated',
-        language: i18n.resolvedLanguage ?? i18n.language,
-        changeLanguage,
-      }}
-    >
+    <GlobalContext.Provider value={contextValue}>
       {children}
     </GlobalContext.Provider>
   );
