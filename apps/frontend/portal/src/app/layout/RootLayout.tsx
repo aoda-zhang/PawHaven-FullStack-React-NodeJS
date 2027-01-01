@@ -24,7 +24,6 @@ export const RootLayout = () => {
   const { isMenuAvailable, isFooterAvailable, isAuthPage } =
     useMenuVisibility();
   const scope: BootstrapScope = {
-    userID: '',
     menuUpdateAt: '',
   };
   const { data: bootstrapData } = useBootstrapQuery(scope, {
