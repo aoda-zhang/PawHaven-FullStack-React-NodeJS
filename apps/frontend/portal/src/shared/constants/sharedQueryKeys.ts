@@ -7,7 +7,7 @@
  * invalidate bootstrap data, so its prefix and scoped key are exposed here as a
  * cross-feature cache contract.
  *
- * Every other key stays in its owner's `api/<name>.queryKeys.ts`, which nests
+ * Every other key stays in its owner's `<name>.queryKeys.ts`, which nests
  * its private keys under the base key it imports from here — so each cache
  * string exists exactly once and cannot drift between two declarations.
  *
