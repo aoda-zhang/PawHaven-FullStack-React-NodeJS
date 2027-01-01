@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
-import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Login } from '../login';
@@ -40,7 +40,9 @@ vi.mock('@/shared/features/auth/api', () => ({
 
 const renderAuthPage = (page: React.ReactNode) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>{page}</QueryClientProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      {page}
+    </QueryClientProvider>,
   );
 
 describe('Auth validation messages', () => {

@@ -23,7 +23,7 @@ export const Login = () => {
   const loginMutation = useLogin();
 
   const from = searchParams.get(routeSearchParams.redirect) ?? routePaths.home;
-  const isPending = loginMutation.isPending;
+  const { isPending } = loginMutation;
 
   return (
     <AuthLayout>

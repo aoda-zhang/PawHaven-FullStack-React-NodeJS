@@ -20,7 +20,7 @@ export const Register = () => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const registerMutation = useRegister();
-  const isPending = registerMutation.isPending;
+  const { isPending } = registerMutation;
 
   return (
     <AuthLayout>
