@@ -11,7 +11,7 @@ import {
   useLogout,
   useRegister,
   useUser,
-} from '../api/auth';
+} from '../api';
 
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 import { apiClient } from '@/shared/utils/apiClient';
