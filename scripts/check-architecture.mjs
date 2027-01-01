@@ -200,7 +200,7 @@ function portalImportTarget(file, specifier) {
 
 function isTypeOnlyClause(clause) {
   const normalized = clause.trim();
-  if (/^type\\b/.test(normalized)) return true;
+  if (/^type\b/.test(normalized)) return true;
 
   const openBrace = normalized.indexOf('{');
   const closeBrace = normalized.lastIndexOf('}');
@@ -212,12 +212,12 @@ function isTypeOnlyClause(clause) {
     .split(',')
     .map((specifier) => specifier.trim())
     .filter(Boolean);
-  return specifiers.length > 0 && specifiers.every((specifier) => /^type\\s+/.test(specifier));
+  return specifiers.length > 0 && specifiers.every((specifier) => /^type\s+/.test(specifier));
 }
 
 function importStatements(source) {
   const statements = [];
-  const pattern = /\\b(import|export)\\s+([\\s\\S]*?)\\s+from\\s+['"]([^'"]+)['"]/g;
+  const pattern = /\b(import|export)\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g;
   for (const match of source.matchAll(pattern)) {
     statements.push({
       clause: match[2],
@@ -226,7 +226,6 @@ function importStatements(source) {
     });
   }
   return statements;
-
 }
 
 for (const file of collectSource(FEATURES_DIR, TS_EXTS)) {
