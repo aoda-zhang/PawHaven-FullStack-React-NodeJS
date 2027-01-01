@@ -3,8 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { postLogin, postLogout, postRegister } from './auth.api';
 import { authQueryKeys } from './auth.queryKeys';
 
-import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
-
 const clearAuthScopedQueries = async (
   queryClient: ReturnType<typeof useQueryClient>,
 ) => {
@@ -51,10 +49,6 @@ export const useLogout = () => {
       await queryClient.cancelQueries({ queryKey: authQueryKeys.current() });
       await clearAuthScopedQueries(queryClient);
       queryClient.setQueryData(authQueryKeys.current(), null);
-      queryClient.removeQueries({
-        queryKey: sharedQueryKeys.rescueCases.all(),
-      });
-      queryClient.removeQueries({ queryKey: sharedQueryKeys.home.all() });
     },
   });
 };
