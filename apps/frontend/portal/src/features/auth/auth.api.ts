@@ -5,7 +5,7 @@ import {
   type SessionDto,
 } from '@pawhaven/shared/types';
 
-import { apiClient } from '@/shared/utils/apiClient';
+import { apiClient } from '@/shared/lib/api-client/apiClient';
 
 const UNAUTHORIZED_STATUS = 401;
 
