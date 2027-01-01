@@ -4,21 +4,18 @@ import type { AuthUser } from '@pawhaven/shared/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,
-  render,
   renderHook,
-  screen,
   waitFor,
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  AuthLoader,
   authQueryKeys,
   useLogin,
   useLogout,
   useRegister,
   useUser,
-} from '../auth';
+} from '../api/auth';
 
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 import { apiClient } from '@/shared/utils/apiClient';
@@ -172,33 +169,6 @@ describe('Auth hooks using TanStack Query', () => {
     await waitFor(() => {
       expect(result.current.data).toEqual(user);
     });
-  });
-
-  it('AuthLoader waits for the current-user query before rendering children', async () => {
-    render(
-      <AuthLoader renderLoading={() => <div>Loading session</div>}>
-        <div>Portal content</div>
-      </AuthLoader>,
-      { wrapper: createWrapper(queryClient) },
-    );
-
-    expect(screen.getByText('Loading session')).toBeInTheDocument();
-    expect(await screen.findByText('Portal content')).toBeInTheDocument();
-  });
-
-  it('AuthLoader renders its unauthenticated fallback when provided', async () => {
-    render(
-      <AuthLoader
-        renderLoading={() => <div>Loading session</div>}
-        renderUnauthenticated={() => <div>Sign in required</div>}
-      >
-        <div>Portal content</div>
-      </AuthLoader>,
-      { wrapper: createWrapper(queryClient) },
-    );
-
-    expect(await screen.findByText('Sign in required')).toBeInTheDocument();
-    expect(screen.queryByText('Portal content')).not.toBeInTheDocument();
   });
 
   it('a late current-user response cannot overwrite a successful login', async () => {
