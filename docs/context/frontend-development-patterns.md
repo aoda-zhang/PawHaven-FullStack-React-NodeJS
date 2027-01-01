@@ -72,8 +72,8 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 - Mark user-specific cached data with `meta.authScoped = true`. Auth session transitions cancel and remove only those queries through metadata predicates; public Home and Rescue Cases data must survive login/logout.
 - Query retry policy follows error classification and data lifecycle. Retry transient network, timeout, rate-limit and server failures only; do not retry validation errors, authorization outcomes or arbitrary status-less exceptions.
 - A key belongs in `src/shared/constants/sharedQueryKeys.ts` only when something outside its owner must
-  reach it — `sharedQueryKeys.rescueCases.all()` and `sharedQueryKeys.home.all()`, because
-  `report-animal` invalidates public data owned by those Pages. Every other key stays with its owner.
+  reach it — `sharedQueryKeys.home.all()`, because `report-animal` changes the Home aggregate
+  count. Rescue Cases excludes pending-review reports, so its query key stays Page-owned.
 - Server state never enters Redux.
 - Page-primary reads use `useSuspenseQuery` with their canonical options; the layout `Suspense` fallback owns their loading UI, so
   no query carries a loading `meta` and no page renders a skeleton. The lazy-route chunk window is
