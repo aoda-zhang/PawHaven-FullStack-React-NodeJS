@@ -3,7 +3,6 @@ import { HTTP_STATUS } from '@pawhaven/shared';
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 import { loadConfig } from '@/config';
 import { authQueryKeys } from '@/features/auth/auth.queryKeys';
-import { bootstrapQueryKeys } from '@/features/bootstrap/bootstrap.queryKeys';
 import { getSharedQueryClient } from '@/shared/lib/query-client/queryClient';
 
 const FIVE_MINUTES_MS = 300_000;
@@ -37,7 +36,9 @@ export const getQueryClient = () => {
       // Do not expose stale identity or bootstrap data after an unauthorized response.
       const queryClient = getSharedQueryClient();
       queryClient.setQueryData(authQueryKeys.current(), null);
-      queryClient.removeQueries({ queryKey: bootstrapQueryKeys.all() });
+      queryClient.removeQueries({
+        predicate: (query) => query.meta?.authScoped === true,
+      });
       window.location.replace(
         `${routePaths.login}?${routeSearchParams.redirect}=${encodeURIComponent(`${pathname}${search}`)}`,
       );
