@@ -57,22 +57,22 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | File                  | Owns                      | Rule                                                                |
 | --------------------- | ------------------------- | ------------------------------------------------------------------- |
 | `<name>.api.ts`       | raw endpoint request functions | the only place a page or Feature owns endpoint request calls       |
-| `<name>.queries.ts`   | read hooks                | one per read; key factory decides cache identity                    |
+| `<name>.queries.ts`   | canonical query options   | one `queryOptions` factory per read; key factory decides cache identity |
 | `<name>.queryKeys.ts` | the key factory           | no string literals outside it; private keys nest under the base key |
-| `<name>.mutations.ts` | write hooks               | on success write the query or invalidate it — never leave both      |
+| `<name>.mutations.ts` | write hooks               | document and test the cache contract: set, update, invalidate, cancel or remove |
 
 - The configured Portal API client lives in `src/shared/lib/api-client/apiClient.ts`. Page and Feature `*.api.ts` files own endpoint request functions; shared infrastructure may use the client only for genuinely cross-cutting requests. The generic `uploadFiles` helper stays beside the client.
-- The client unwraps the success envelope; a caller receives the payload, not the envelope.
+- The client unwraps the success envelope; a caller receives the payload, not the envelope. For JSON responses, request `unknown` at the transport boundary and parse with the owning shared Zod schema; typed generics alone do not validate runtime data.
 - Errors arrive already normalized, carrying `traceId`. Display it on error surfaces.
 - `frontend-core` normalizes a `401` to `httpRequestErrors.AUTH`. The portal decides what happens:
   `onAuthError` in `app/providers/queryClient.ts` replaces the location, and `AuthenticatedLayout`
   in `app/router/guards/AuthenticatedLayout.tsx` renders a `<Navigate>` to the login page. Do not re-implement either.
-- `download`/`postBlob` responses bypass the envelope; nothing to unwrap.
+- `download`/`postBlob` responses bypass the envelope; binary payloads are intentionally not Zod-parsed.\n- Each read has one canonical `queryOptions` factory in its owning `*.queries.ts`. Components, loaders and App composition reuse it with `useQuery` / `useSuspenseQuery`; do not add a wrapper that only renames TanStack Query APIs.\n- Mark user-specific cached data with `meta.authScoped = true`. Auth session transitions cancel and remove only those queries through metadata predicates; public Home and Rescue Cases data must survive login/logout.\n- Query retry policy follows error classification and data lifecycle. Retry transient network, timeout, rate-limit and server failures only; do not retry validation errors, authorization outcomes or arbitrary status-less exceptions.
 - A key belongs in `src/shared/constants/sharedQueryKeys.ts` only when something outside its owner must
   reach it — `sharedQueryKeys.rescueCases.all()`, because `report-animal` clears a slice it does not
   own. Every other key stays with its owner.
 - Server state never enters Redux.
-- Page-primary reads use `useSuspenseQuery`; the layout `Suspense` fallback owns their loading UI, so
+- Page-primary reads use `useSuspenseQuery` with their canonical options; the layout `Suspense` fallback owns their loading UI, so
   no query carries a loading `meta` and no page renders a skeleton. The lazy-route chunk window is
   the only other loading phase, driven by `useNavigation().state === 'loading'` in `RootLayout`.
 
