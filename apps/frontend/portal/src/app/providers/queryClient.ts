@@ -1,5 +1,4 @@
-import { getRequestQueryOptions } from '@pawhaven/frontend-core';
-import { QueryClient } from '@tanstack/react-query';
+import { getSharedQueryClient } from '@/shared/lib/query-client/queryClient';
 
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 import { loadConfig } from '@/config';
@@ -9,38 +8,34 @@ import { bootstrapQueryKeys } from '@/features/bootstrap/bootstrap.queryKeys';
 const FIVE_MINUTES_MS = 300_000;
 const THIRTY_MINUTES_MS = 1_800_000;
 
-let client: QueryClient | null = null;
-
-export const getQueryClient = (): QueryClient => {
-  if (client) {
-    return client;
-  }
-
+/**
+ * App composition: inject Portal-specific behavior into shared QueryClient
+ * infrastructure. Shared code does not know about routes or feature query keys.
+ */
+export const getQueryClient = () => {
   const queryConfig = loadConfig().query;
 
-  client = new QueryClient(
-    getRequestQueryOptions({
-      refetchOnReconnect: queryConfig?.refetchOnReconnect ?? true,
-      refetchOnWindowFocus: queryConfig?.refetchOnWindowFocus ?? false,
-      staleTime: queryConfig?.staleTime ?? FIVE_MINUTES_MS,
-      gcTime: queryConfig?.gcTime ?? THIRTY_MINUTES_MS,
-      onAuthError: () => {
-        const { pathname, search } = window.location;
-        const isAuthPage =
-          pathname === routePaths.login || pathname === routePaths.register;
+  return getSharedQueryClient({
+    refetchOnReconnect: queryConfig?.refetchOnReconnect ?? true,
+    refetchOnWindowFocus: queryConfig?.refetchOnWindowFocus ?? false,
+    staleTime: queryConfig?.staleTime ?? FIVE_MINUTES_MS,
+    gcTime: queryConfig?.gcTime ?? THIRTY_MINUTES_MS,
+    onAuthError: () => {
+      const { pathname, search } = window.location;
+      const isAuthPage =
+        pathname === routePaths.login || pathname === routePaths.register;
 
-        if (isAuthPage) {
-          return;
-        }
+      if (isAuthPage) {
+        return;
+      }
 
-        client?.setQueryData(authQueryKeys.current(), null);
-        client?.removeQueries({ queryKey: bootstrapQueryKeys.all() });
-        window.location.replace(
-          `${routePaths.login}?${routeSearchParams.redirect}=${encodeURIComponent(`${pathname}${search}`)}`,
-        );
-      },
-    }),
-  );
-
-  return client;
+      // Do not expose stale identity or bootstrap data after an unauthorized response.
+      const queryClient = getSharedQueryClient();
+      queryClient.setQueryData(authQueryKeys.current(), null);
+      queryClient.removeQueries({ queryKey: bootstrapQueryKeys.all() });
+      window.location.replace(
+        `${routePaths.login}?${routeSearchParams.redirect}=${encodeURIComponent(`${pathname}${search}`)}`,
+      );
+    },
+  });
 };
