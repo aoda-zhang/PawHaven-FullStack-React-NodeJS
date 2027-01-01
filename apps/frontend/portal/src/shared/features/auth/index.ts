@@ -1,5 +1,4 @@
 export {
-  AuthLoader,
   authQueryKeys,
   getCurrentUser,
   getCurrentUserQueryOptions,
