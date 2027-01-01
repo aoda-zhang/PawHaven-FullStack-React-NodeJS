@@ -63,5 +63,8 @@ describe('current user query', () => {
     expect(
       retry(0, Object.assign(new Error('Bad request'), { status: 400 })),
     ).toBe(false);
+    expect(
+      retry(0, Object.assign(new Error('Invalid status'), { status: 600 })),
+    ).toBe(false);
   });
 });
