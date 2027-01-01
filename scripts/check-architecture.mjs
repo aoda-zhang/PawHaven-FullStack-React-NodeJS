@@ -187,15 +187,26 @@ const FEATURES_DIR = join(PORTAL_SRC, 'features');
 const PAGES_DIR = join(PORTAL_SRC, 'pages');
 
 function portalImportTarget(file, specifier) {
+  let resolved;
   if (specifier.startsWith('@/')) {
-    const parts = specifier.slice(2).split('/');
-    return parts;
+    resolved = resolve(PORTAL_SRC, specifier.slice(2));
+  } else if (specifier.startsWith('.')) {
+    resolved = resolve(dirname(file), specifier);
+  } else {
+    return null;
   }
-  if (!specifier.startsWith('.')) return null;
-  const resolved = resolve(dirname(file), specifier);
-  const rel = relative(PORTAL_SRC, resolved);
-  if (rel.startsWith('..')) return null;
-  return rel.split(/[\\/]/);
+
+  const portalRelative = relative(PORTAL_SRC, resolved);
+  const repoRelative = relative(repoRoot, resolved);
+  return {
+    absolutePath: resolved,
+    parts: portalRelative.split(/[\\/]/),
+    repoParts: repoRelative.split(/[\\/]/),
+    outsidePortal:
+      portalRelative === '..' ||
+      portalRelative.startsWith('../') ||
+      portalRelative.startsWith('..\\\\'),
+  };
 }
 
 function isTypeOnlyClause(clause) {
@@ -217,34 +228,58 @@ function isTypeOnlyClause(clause) {
 
 function importStatements(source) {
   const statements = [];
-  const pattern = /\b(import|export)\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g;
-  for (const match of source.matchAll(pattern)) {
+  // A semicolon bounds each import/export declaration. This prevents an
+  // unrelated earlier export from consuming a later type-only re-export.
+  const declarationPattern =
+    /\\b(import|export)\\s+([^;]*?)\\s+from\\s+(['"])([^'"]+)\\3\\s*;?/g;
+  for (const match of source.matchAll(declarationPattern)) {
     statements.push({
       clause: match[2],
-      specifier: match[3],
+      specifier: match[4],
       typeOnly: isTypeOnlyClause(match[2]),
     });
   }
 
-  const sideEffectPattern = /\bimport\s*(['"])([^'"]+)\1/g;
+  const sideEffectPattern = /\\bimport\\s*(['"])([^'"]+)\\1/g;
   for (const match of source.matchAll(sideEffectPattern)) {
-    statements.push({
-      clause: '',
-      specifier: match[2],
-      typeOnly: false,
-    });
+    statements.push({ clause: '', specifier: match[2], typeOnly: false });
   }
 
-  const dynamicPattern = /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g;
+  const typeImportRanges = [...source.matchAll(
+    /\\btype\\s+[\\w$]+\\s*=\\s*import\\s*\\(\\s*(['"])([^'"]+)\\1\\s*\\)(?:\\s*\\.\\s*[\\w$]+)?/g,
+  )].map((match) => ({
+    start: match.index ?? 0,
+    end: (match.index ?? 0) + match[0].length,
+  }));
+
+  const dynamicPattern = /\\bimport\\s*\\(\\s*(['"])([^'"]+)\\1\\s*\\)/g;
   for (const match of source.matchAll(dynamicPattern)) {
+    const start = match.index ?? 0;
     statements.push({
       clause: '',
       specifier: match[2],
-      typeOnly: false,
+      typeOnly: typeImportRanges.some(
+        (range) => start >= range.start && start < range.end,
+      ),
     });
   }
 
   return statements;
+}
+
+// Portal source may use workspace packages, but it must never reach into a
+// sibling application through a relative path. Keep this separate from Portal
+// layer checks so relative imports into packages/ remain valid.
+for (const file of collectSource(PORTAL_SRC, TS_EXTS)) {
+  const rel = relative(repoRoot, file);
+  const body = readFileSync(file, 'utf8');
+  for (const statement of importStatements(body)) {
+    const target = portalImportTarget(file, statement.specifier);
+    if (!target?.outsidePortal || target.repoParts[0] !== 'apps') continue;
+    failures.push(
+      'A1: ' + rel + ': cross-app import "' + statement.specifier + '" — Portal source must not import another app source',
+    );
+  }
 }
 
 for (const file of collectSource(FEATURES_DIR, TS_EXTS)) {
@@ -253,8 +288,8 @@ for (const file of collectSource(FEATURES_DIR, TS_EXTS)) {
   for (const statement of importStatements(body)) {
     const target = portalImportTarget(file, statement.specifier);
     if (!target) continue;
-    const layer = target[0];
-    const targetName = target[1];
+    const layer = target.parts[0];
+    const targetName = target.parts[1];
     if (layer === 'app' || layer === 'pages') {
       failures.push(
         `A2: ${rel}: feature imports "${statement.specifier}" — Features must not depend on App or Pages`,
@@ -281,10 +316,10 @@ for (const file of collectSource(PAGES_DIR, TS_EXTS)) {
   const body = readFileSync(file, 'utf8');
   for (const statement of importStatements(body)) {
     const target = portalImportTarget(file, statement.specifier);
-    if (!target || target[0] !== 'pages' || !target[1]) continue;
-    if (target[1] === sourcePage) continue;
+    if (!target || target.parts[0] !== 'pages' || !target.parts[1]) continue;
+    if (target.parts[1] === sourcePage) continue;
     failures.push(
-      `A2: ${rel}: page "${sourcePage}" imports page "${target[1]}" — page-to-page imports are forbidden; extract a Feature or Shared capability`,
+      `A2: ${rel}: page "${sourcePage}" imports page "${target.parts[1]}" — page-to-page imports are forbidden; extract a Feature or Shared capability`,
     );
   }
 }
@@ -410,7 +445,7 @@ if (existsSync(SHARED_SRC)) {
     const body = readFileSync(file, 'utf8');
     for (const statement of importStatements(body)) {
       const target = portalImportTarget(file, statement.specifier);
-      if (!target || !['app', 'pages', 'features'].includes(target[0])) continue;
+      if (!target || !['app', 'pages', 'features'].includes(target.parts[0])) continue;
       failures.push(
         `A5: ${rel}: shared imports "${statement.specifier}" — Shared must not depend on App, Pages or Features`,
       );
