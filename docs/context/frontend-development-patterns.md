@@ -24,7 +24,7 @@
 The app layer is `src/app/` in five segments. `init/` coordinates application startup; current-session
 state and authentication operations belong in `shared/features/auth/`. App/router consumers use that
 capability for route decisions and redirects. Application bootstrap data is an app-wide capability in
-`shared/widgets/bootstrap/`; Application bootstrap data is an app-wide capability in `shared/features/bootstrap/`; `layout/`
+`shared/widgets/bootstrap/`; `layout/`
 renders what it is given and fetches nothing: no `apiClient`, no query, no mutation. `providers/`
 composes the runtime, `router/` holds the URL table and composes the routes, and `store/` holds Redux.
 
