@@ -60,8 +60,8 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | `<name>.queryKeys.ts` | the key factory           | no string literals outside it; private keys nest under the base key |
 | `<name>.mutations.ts` | write hooks               | on success write the query or invalidate it — never leave both      |
 
-- `apiClient` is reached from page `*.api.ts` files, shared feature `*.api.ts` files, and
-  `app/init/` for the current-user query. Nothing else imports it.
+- `apiClient` is reached from page `*.api.ts` files and shared capability modules that own requests.
+  Nothing else imports it.
 - The client unwraps the success envelope; a caller receives the payload, not the envelope.
 - Errors arrive already normalized, carrying `traceId`. Display it on error surfaces.
 - Authentication state is server state: the shared Auth feature owns the current-user query and
@@ -104,7 +104,7 @@ Before moving a component into a package, remove its app dependencies: pass reso
 literal values as props, and pass render slots (`footer?: ReactNode`). A package must never import from
 `apps/`.
 
-#### Portal shared widget
+#### Portal shared feature
 
 Use `packages/ui` for generic, business-agnostic UI primitives. When Portal-specific presentation
 is reused by multiple Portal pages, place it in `src/shared/components/<domain>/`. Keep it

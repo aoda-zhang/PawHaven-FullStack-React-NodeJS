@@ -20,8 +20,8 @@ import {
   useUser,
 } from '../auth';
 
-import { apiClient } from '@/shared/utils/apiClient';
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
+import { apiClient } from '@/shared/utils/apiClient';
 
 vi.mock('@/shared/utils/apiClient', () => ({
   apiClient: {
@@ -52,7 +52,7 @@ const unauthorized = () =>
   Object.assign(new Error('Unauthorized'), { status: 401 });
 
 const createDeferred = <T,>() => {
-  let resolve!: (value: T) => void;
+  let resolve: (value: T) => void = () => {};
   const promise = new Promise<T>((resolvePromise) => {
     resolve = resolvePromise;
   });
@@ -201,7 +201,7 @@ describe('Auth hooks using TanStack Query', () => {
 
   it('a late current-user response cannot overwrite a successful login', async () => {
     const pendingCurrentUser = createDeferred<unknown>();
-    vi.mocked(apiClient.get).mockReturnValueOnce(pendingCurrentUser.promise);
+    vi.mocked(apiClient.get).mockImplementationOnce(() => pendingCurrentUser.promise);
 
     renderHook(() => useUser(), {
       wrapper: createWrapper(queryClient),

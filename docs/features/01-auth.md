@@ -61,9 +61,9 @@ the current-user Query, login, registration and logout. Its current-user query i
 there is no `userId` argument to include in this query key. Query keys include variables that affect
 the requested result; this current-session lookup has no caller-supplied variable.
 
-The current route integration is a separate concern from this capability implementation. App/router
-composition consumes the Auth public API when wiring authenticated routes; the Auth feature itself
-does not own route definitions or redirect behavior.
+The shared capability is implemented independently of the page routes. Wiring the existing route guard
+and login/register pages to consume this public API is an App-level integration task; the Auth feature
+itself does not own route definitions or redirect behavior.
 
 ## 2. Session Lifecycle
 
@@ -158,26 +158,24 @@ cannot outlive the token it carries.
 
 ## 6. Frontend Files
 
-| File                               | Role                                                             |
-| ---------------------------------- | ---------------------------------------------------------------- |
-| `route.tsx`                        | `loginRoute`, `registerRoute`, `AuthenticatedLayout`             |
-| `login/index.tsx`                  | §1.1                                                             |
-| `register/index.tsx`               | §1.2                                                             |
-| `AuthLayout.tsx`                   | §1.3                                                             |
-| `api/auth.api.ts`                  | The calls                                                        |
-| `api/auth.mutations.ts`            | `login` / `register` / `logout` mutations                        |
-| `app/init/currentUser.ts`          | `currentUserQueryOptions` — the `me` query the guard suspends on |
-| `app/providers/GlobalProvider.tsx` | `locale` + `userInfo` context, `login` / `logout`                |
-| `tests/auth.mutations.test.tsx`    | Mutation cache handoff                                           |
-| `tests/auth.validation.test.tsx`   | Localized validation messages                                    |
+| File / directory | Role |
+| --- | --- |
+| `pages/auth/route.tsx` | Login/register route definitions and the App-facing route guard |
+| `pages/auth/login/index.tsx` | §1.1 |
+| `pages/auth/register/index.tsx` | §1.2 |
+| `pages/auth/AuthLayout.tsx` | §1.3 |
+| `shared/features/auth/auth.ts` | Auth API functions, current-user Query key/options, Query hook, login/register/logout Mutations, and `AuthLoader` |
+| `shared/features/auth/index.ts` | Public Auth capability API |
+| `shared/features/auth/tests/` | API contract and TanStack Query lifecycle tests |
 
 Validation copy comes from the shared `CredentialsSchema` as `validation.*` i18n keys, translated by
 `useZodResolver` from `@pawhaven/frontend-core`.
 
-Session state lives in the global context (`app/providers/GlobalProvider.tsx`) and is mirrored to
-`localStorage` under `userInfo` as `{ userId, expiresAt }` — a display hint, not a credential. It is
-dropped when it expires, when any request answers `401`, and on logout; `/auth/me` remains the
-authority. There is no profile feature, so nothing else consumes the user record.
+The current-user session state is owned by TanStack Query in the shared Auth capability. It is not
+duplicated in Redux or a separate React Context. The backend HttpOnly cookie remains authoritative;
+the current-user query uses one stable cache key because the active user is resolved from that cookie.
+The Auth feature exposes authentication capabilities but leaves route definitions and navigation to
+App composition.
 
 ## 7. What Does Not Exist
 
