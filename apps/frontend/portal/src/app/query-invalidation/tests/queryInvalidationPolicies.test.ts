@@ -67,7 +67,7 @@ describe('query invalidation policies', () => {
     ).toBeUndefined();
   });
 
-  it('resets the current user and session-dependent data after an unauthorized response', () => {
+  it('resets the current user and session-dependent data after an unauthorized response', async () => {
     queryClient = new QueryClient();
     queryClient.setQueryData(authQueryKeys.currentUser, {
       userId: 'user-1',
@@ -79,7 +79,7 @@ describe('query invalidation policies', () => {
     queryClient.setQueryData(homeQueryKeys.content(), { title: 'Home' });
     queryClient.setQueryData(rescueCasesQueryKeys.list(), []);
 
-    resetSessionAfterUnauthorized(queryClient);
+    await resetSessionAfterUnauthorized(queryClient);
 
     expect(queryClient.getQueryData(authQueryKeys.currentUser)).toBeNull();
     expect(queryClient.getQueryCache().find({
