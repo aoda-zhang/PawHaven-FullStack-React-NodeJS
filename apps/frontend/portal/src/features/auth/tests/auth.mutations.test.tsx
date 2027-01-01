@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 
+import type { AuthUser } from '@pawhaven/shared/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -8,6 +9,7 @@ import { useLogin, useLogout, useRegister } from '../auth.mutations';
 
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 import { authQueryKeys } from '../auth.queryKeys';
+import { currentUserQueryOptions } from '../auth.queries';
 
 vi.mock('../auth.api', () => ({
   postLogin: vi.fn().mockResolvedValue({
@@ -90,12 +92,16 @@ describe('Auth mutations — session cache handoff', () => {
     ).toBeUndefined();
   });
 
-  it('logout cancels current-user work and clears session-scoped cached data', async () => {
-    queryClient.setQueryData(authQueryKeys.current(), {
-      userId: 'u-123',
-      email: 'test@test.com',
-      roles: [],
+  it('logout cancels an in-flight current-user request before clearing session-scoped data', async () => {
+    let resolveCurrentUser: (value: AuthUser) => void = () => {};
+    const currentUserRequest = new Promise<AuthUser>((resolve) => {
+      resolveCurrentUser = resolve;
     });
+    const pendingQuery = queryClient.fetchQuery({
+      ...currentUserQueryOptions(),
+      queryFn: () => currentUserRequest,
+    });
+    const pendingQuerySettled = pendingQuery.catch(() => undefined);
 
     const { result } = renderHook(() => useLogout(), {
       wrapper: createWrapper(queryClient),
@@ -104,6 +110,17 @@ describe('Auth mutations — session cache handoff', () => {
     await act(async () => {
       await result.current.mutateAsync();
     });
+
+    expect(queryClient.getQueryData(authQueryKeys.current())).toBeNull();
+
+    resolveCurrentUser({
+      userId: 'u-123',
+      email: 'test@test.com',
+      roles: [],
+      status: 'pending',
+    });
+    await currentUserRequest;
+    await pendingQuerySettled;
 
     expect(queryClient.getQueryData(authQueryKeys.current())).toBeNull();
     expect(
