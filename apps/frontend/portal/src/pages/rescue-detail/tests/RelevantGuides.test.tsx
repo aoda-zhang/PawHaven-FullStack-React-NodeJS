@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RelevantGuides } from '../components/RelevantGuides';
 
-import { useGuidePdfPreview } from '@/shared/widgets/guide/useGuidePdfPreview';
+import { useGuidePdfPreview } from '@/features/guide/useGuidePdfPreview';
 
 vi.mock('@pawhaven/ui', async () => {
   const actual =
@@ -33,7 +33,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock('@/shared/widgets/guide/useGuidePdfPreview', () => ({
+vi.mock('@/features/guide/useGuidePdfPreview', () => ({
   useGuidePdfPreview: vi.fn(),
 }));
 
