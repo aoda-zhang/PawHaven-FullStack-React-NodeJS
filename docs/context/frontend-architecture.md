@@ -66,9 +66,11 @@ src/
 │   │   └── <domain>/              # Portal-specific presentation reused across pages
 │   │       └── <component>.tsx   # shared presentation
 │   ├── features/
-│   │   └── <capability>/         # cross-page capability with its own workflow/API/model
+│   │   └── <capability>/         # cross-page workflow/capability with its own API or model
 │   │       ├── <capability>.*    # related capability code and tests, flat by default
 │   │       └── <capability>.*
+│   ├── widgets/
+│   │   └── <widget>/             # reusable app-wide UI/data widget with a public entry point
 │   ├── hooks/
 │   ├── lib/
 │   ├── utils/
@@ -81,11 +83,16 @@ src/
 - Portal-specific presentation reused by multiple pages belongs in `shared/components/<domain>/`.
   Keep it presentation-only; consumers import the intended component from its owning file. Pages own
   page-specific composition and navigation.
-- A cross-page or app-wide capability that owns its own workflow, API or model belongs in
-  `shared/features/<capability>/`. Keep files flat by default; group related operations by capability
-  rather than creating a directory layer for every technical concern. Add subdirectories only when the
-  feature's size or responsibilities genuinely require grouping.
-- Shared components and features may depend on Portal shared libraries and workspace packages, but
+- A cross-page or app-wide business capability whose primary responsibility is a cohesive workflow
+  belongs in `shared/features/<capability>/`. It owns that workflow's API, query/mutation hooks and
+  domain-facing model; consumers use its public capability API rather than importing another Page.
+- A reusable app-wide widget that provides a distinct UI/data surface and public entry point belongs in
+  `shared/widgets/<widget>/`. Widgets may own the API/query model needed to render that surface; they
+  are not a generic bucket for every cross-page workflow. Bootstrap is such an app-wide data widget.
+- Choose `features/` for a capability/workflow and `widgets/` for a reusable app-wide surface. Neither
+  may depend on `app/` or `pages/`; App composition and Pages consume their public APIs. Keep either
+  structure flat by default and add subdirectories only when real complexity requires them.
+- Shared components, features and widgets may depend on Portal shared libraries and workspace packages, but
   never on `app/` or `pages/`. Pages and App composition consume the feature's public API.
 - `src/modules/` is forbidden. Do not recreate a second feature/module layer outside `pages/` and
   `shared/`.
