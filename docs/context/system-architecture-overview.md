@@ -558,10 +558,10 @@ lint presets only. Every boundary named in these documents is enforced by
 | Rule | Enforces                                                                                              |
 | ---- | ----------------------------------------------------------------------------------------------------- |
 | A1   | Package dependency direction, and that a backend service imports packages rather than another service |
-| A2   | Frontend cross-feature value imports, except an explicit allowlist                                    |
+| A2   | Feature isolation (no Feature → App/Page or cross-Feature value imports) and no Page → Page imports |
 | A3   | `core-service` cross-module imports only from `home`, via an explicit allowlist                       |
 | A4   | Only `portal` exists; there is no `apps/frontend/admin`                                               |
-| A5   | Frontend dependency direction — each layer reads only the layers below it                             |
+| A5   | Shared is the bottom Portal source layer and cannot import App, Pages or Features                    |
 
 `pnpm token-check` separately gates styling against the design-token source.
 
