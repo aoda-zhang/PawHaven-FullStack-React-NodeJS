@@ -13,7 +13,7 @@ it is.
 
 ## Documents
 
-| #   | Portal feature       | Document                                                 | Route                           |
+| #   | Page / capability    | Document                                                 | Route                           |
 | --- | -------------------- | -------------------------------------------------------- | ------------------------------- |
 | 01  | `auth`               | [`01-auth.md`](01-auth.md)                               | `/auth/login`, `/auth/register` |
 | 02  | `home`               | [`02-home.md`](02-home.md)                               | `/`                             |
