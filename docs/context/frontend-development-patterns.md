@@ -21,10 +21,10 @@
 
 ### 2.1 New page
 
-The app layer is `src/app/` in five segments. `init/` coordinates application startup and currently
-contains the legacy route-guard query; the shared Auth capability's current-session query belongs in
-`shared/features/auth/`. Migrating existing App consumers to that capability is a separate integration
-change. Application bootstrap data is an app-wide capability in `shared/features/bootstrap/`; `layout/`
+The app layer is `src/app/` in five segments. `init/` coordinates application startup; current-session
+state and authentication operations belong in `shared/features/auth/`. App/router consumers use that
+capability for route decisions and redirects. Application bootstrap data is an app-wide capability in
+`shared/widgets/bootstrap/`; Application bootstrap data is an app-wide capability in `shared/features/bootstrap/`; `layout/`
 renders what it is given and fetches nothing: no `apiClient`, no query, no mutation. `providers/`
 composes the runtime, `router/` holds the URL table and composes the routes, and `store/` holds Redux.
 
@@ -66,7 +66,7 @@ The table above describes the common page-slice convention. It is not a mandator
 shared capability. For `shared/features/<capability>/`, group related code around the capability's
 workflow: keep a request function beside its Query options/hook or Mutation when those pieces form one
 operation. Do not mechanically create separate API, Query, Query Key and Mutation files. The Auth
-feature follows the Next.js Auth pattern from Bulletproof React: `auth.ts` owns the request functions,
+feature follows the Next.js Auth pattern from Bulletproof React: `api.ts` owns the request functions,
 the stable current-user key and Query options, and the login/register/logout mutations. Split the file
 only when its size or responsibilities make a real boundary necessary.
 
