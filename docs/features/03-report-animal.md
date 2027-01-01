@@ -124,7 +124,7 @@ its JPEG/PNG/WebP types and per-request body limit apply regardless of folder or
 anonymous callers may use any folder. Storage sits behind a **provider-agnostic** `FileStorage` port;
 the Vercel Blob adapter is selected by `storage.provider`, so switching or adding a provider is a
 config + adapter change. The reusable client helper is `uploadFiles(files, folder?)` in
-`apps/frontend/portal/src/shared/utils/apiClient.ts`; the report form calls it with
+`apps/frontend/portal/src/shared/lib/api-client/apiClient.ts`; the report form calls it with
 `folder: 'report-animal'`, then submits `reporterPhotos` as the returned **storage keys** in the JSON body.
 The endpoint accepts JPEG/PNG/WebP images with a hard 4 MB request-body cap per file, max 5 files
 (`FILE_UPLOAD_LIMITS.maxSizeBytes = 4 MB`; Vercel's own body limit is 4.5 MB).
@@ -246,7 +246,7 @@ a friendly one.
 | `components/types.ts`                       | Re-exports `ANIMAL_TYPES`, `SIZES`, `BEHAVIORS`, `RescueAgeValues` and their types from `@pawhaven/shared/types`                                                    |
 | `utils/reportSubmitError.ts`                | Maps submit failures to the inline message key; returns `null` for errors already shown by the shared toast                                                         |
 | `api/reportAnimal.api.ts` / `.mutations.ts` | The call; the mutation invalidates the rescue-feed and home keys                                                                                                    |
-| `../../shared/utils/apiClient.ts`           | `uploadFiles(files, folder?)` — generic Blob upload helper (shared, not feature-local)                                                                              |
+| `../../shared/lib/api-client/apiClient.ts`           | `uploadFiles(files, folder?)` — generic Blob upload helper (shared, not feature-local)                                                                              |
 | `tests/`                                    | Component, validation, DTO-mapping and API tests, plus `ReportAnimal.submit` (400/429/500, unreadable photos, real `id`)                                            |
 
 Validation is schema-first on both sides, and the two schemas are deliberately different shapes:
