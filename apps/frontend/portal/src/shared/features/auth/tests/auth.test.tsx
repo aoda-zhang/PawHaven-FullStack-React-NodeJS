@@ -13,7 +13,6 @@ import {
   useUser,
 } from '../api';
 
-import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 import { apiClient } from '@/shared/utils/apiClient';
 
 vi.mock('@/shared/utils/apiClient', () => ({
