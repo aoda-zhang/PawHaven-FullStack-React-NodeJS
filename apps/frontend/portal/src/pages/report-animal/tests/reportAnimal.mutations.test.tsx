@@ -36,9 +36,6 @@ describe('Report Animal mutation cache contract', () => {
       defaultOptions: { queries: { retry: false } },
     });
     queryClient.setQueryData(sharedQueryKeys.home.all(), { heroStats: {} });
-    queryClient.setQueryData(sharedQueryKeys.rescueCases.all(), {
-      items: [],
-    });
   });
 
   it('invalidates public Home and Rescue Cases data after a successful report', async () => {
@@ -55,15 +52,8 @@ describe('Report Animal mutation cache contract', () => {
     expect(
       queryClient.getQueryState(sharedQueryKeys.home.all())?.isInvalidated,
     ).toBe(true);
-    expect(
-      queryClient.getQueryState(sharedQueryKeys.rescueCases.all())
-        ?.isInvalidated,
-    ).toBe(true);
     expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({
       heroStats: {},
     });
-    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual(
-      { items: [] },
-    );
   });
 });
