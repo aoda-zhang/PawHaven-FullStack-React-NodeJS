@@ -1,10 +1,9 @@
 import { getRequestQueryOptions } from '@pawhaven/frontend-core';
 import { QueryClient } from '@tanstack/react-query';
 
-import { removeSessionDependentPageQueries } from '@/app/query-invalidation/queryInvalidationPolicies';
+import { removeSessionDependentQueries } from '@/app/query-invalidation/queryInvalidationPolicies';
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 import { loadConfig } from '@/config';
-import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 const FIVE_MINUTES_MS = 300_000;
 const THIRTY_MINUTES_MS = 1_800_000;
@@ -25,9 +24,8 @@ export const getQueryClient = (): QueryClient => {
       staleTime: queryConfig?.staleTime ?? FIVE_MINUTES_MS,
       gcTime: queryConfig?.gcTime ?? THIRTY_MINUTES_MS,
       onAuthError: () => {
-        client?.removeQueries({ queryKey: bootstrapQueryKeys.all() });
         if (client) {
-          removeSessionDependentPageQueries(client);
+          removeSessionDependentQueries(client);
         }
         const { pathname, search } = window.location;
         const isAuthPage =
