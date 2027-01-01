@@ -29,7 +29,7 @@ export const RootLayout = () => {
     isPending: isCurrentUserPending,
     isError: isCurrentUserError,
     refetch: refetchCurrentUser,
-  } = useUser();
+  } = useUser({ enabled: !isAuthPage });
   const scope: BootstrapScope = {
     userId: currentUser?.userId ?? '',
     menuUpdateAt: '',
