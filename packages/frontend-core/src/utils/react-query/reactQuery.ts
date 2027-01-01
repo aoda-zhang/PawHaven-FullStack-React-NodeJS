@@ -11,7 +11,7 @@ interface RequestMeta {
   isNetworkError?: boolean;
   isShowClientError?: boolean;
   isCriticalRequest?: boolean;
-  suppressGlobalError?: boolean;
+  suppressGlobalToast?: boolean;
   toastOptions?: { type?: ToastType; duration?: number };
 }
 
@@ -67,12 +67,12 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
     isNetworkError: true,
     ...meta,
   };
-  const shouldShowGlobalError = !metaData.suppressGlobalError;
+  const shouldShowGlobalToast = !metaData.suppressGlobalToast;
 
   switch (errorInfo.type) {
     case httpRequestErrors.AUTH:
       queryOptions?.onAuthError?.();
-      if (shouldShowGlobalError) {
+      if (shouldShowGlobalToast) {
         showErrorToast(errorMessage, {
           ...(metaData?.toastOptions ?? {}),
           type: metaData?.toastOptions?.type ?? notificationType.info,
@@ -83,7 +83,7 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
       break;
     case httpRequestErrors.PERMISSION:
       queryOptions?.onPermissionError?.();
-      if (shouldShowGlobalError) {
+      if (shouldShowGlobalToast) {
         showErrorToast(errorMessage, {
           ...(metaData?.toastOptions ?? {}),
           type: metaData?.toastOptions?.type ?? notificationType.info,
@@ -101,7 +101,7 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
         queryOptions?.onSysError?.();
         return;
       }
-      if (shouldShowGlobalError) {
+      if (shouldShowGlobalToast) {
         showErrorToast(errorMessage, {
           ...(metaData?.toastOptions ?? {}),
           type: metaData?.toastOptions?.type ?? notificationType.info,
@@ -114,7 +114,7 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
     // client------------
     case httpRequestErrors.BADREQUEST:
     case httpRequestErrors.RATELIMIT:
-      if (metaData?.isShowClientError && shouldShowGlobalError) {
+      if (metaData?.isShowClientError && shouldShowGlobalToast) {
         showErrorToast(errorMessage, {
           ...(metaData?.toastOptions ?? {}),
           type: metaData?.toastOptions?.type ?? notificationType.info,
@@ -125,7 +125,7 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
       break;
     // Network ----------
     case httpRequestErrors.NETWORK:
-      if (metaData?.isNetworkError && shouldShowGlobalError) {
+      if (metaData?.isNetworkError && shouldShowGlobalToast) {
         showErrorToast(errorMessage, {
           ...(metaData?.toastOptions ?? {}),
           type: metaData?.toastOptions?.type ?? notificationType.info,
