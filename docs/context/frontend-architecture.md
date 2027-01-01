@@ -72,7 +72,6 @@ src/
 │   ├── widgets/
 │   │   └── <widget>/             # reusable app-wide UI/data widget with a public entry point
 │   ├── hooks/
-│   ├── lib/
 │   ├── utils/
 │   └── constants/
 └── config/
