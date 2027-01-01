@@ -105,13 +105,9 @@ export const useLogout = () => {
       await queryClient.cancelQueries({
         queryKey: authQueryKeys.currentUser,
       });
-
-      // Bootstrap data is persisted and scoped to the authenticated session.
-      // Remove it on logout so a later login cannot reuse stale session data.
-      queryClient.removeQueries({ queryKey: ['bootstrap'] });
-      queryClient.removeQueries({ queryKey: ['rescueCases'] });
-      queryClient.removeQueries({ queryKey: ['home'] });
-      queryClient.setQueryData(authQueryKeys.currentUser, null);
+      queryClient.removeQueries({
+        queryKey: authQueryKeys.currentUser,
+      });
     },
   });
 };
