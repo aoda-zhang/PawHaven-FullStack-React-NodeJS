@@ -55,18 +55,14 @@ accessible name.
 The route guard remains an App/router responsibility. It decides whether a route requires an authenticated
 user and performs redirects; the shared Auth capability does not import React Router or navigate.
 
-The shared capability lives in `src/shared/features/auth/`. It exposes current-user retrieval,
-the current-user Query, login, registration and logout. Its current-user query is keyed by the stable
-`['auth', 'current-user']` key: the backend resolves the active session from HttpOnly cookies, so
-there is no `userId` argument to include in this query key. Query keys include variables that affect
-the requested result; this current-session lookup has no caller-supplied variable.
+The shared capability lives in `src/shared/features/auth/api.ts`. It exposes current-user retrieval,
+the stable current-user Query key/options, and login/register/logout mutations. The backend resolves
+the active session from HttpOnly cookies, so the current-user query has no caller-supplied user ID.
 
-The existing page integration has not yet migrated to this capability in the Auth-core change:
-`pages/auth/route.tsx` still reads the legacy `GlobalProvider.userInfo` hint and validates it through
-`app/init/currentUser.ts`; the login/register pages still use `pages/auth/api/auth.mutations.ts`.
-Those are existing consumers, not part of the new shared Auth module. A follow-up App integration
-change should migrate those consumers to the shared Auth public API while keeping redirects and route
-composition in App/router.
+The shared Auth feature is the only frontend owner of authentication state. The app does not keep a
+parallel user snapshot in GlobalProvider, another Context, Redux or localStorage. Login/register pages,
+route guards, layout actions and page features consume the shared Auth hooks.
+
 ## 2. Session Lifecycle
 
 ```mermaid
@@ -177,11 +173,9 @@ cannot outlive the token it carries.
 Validation copy comes from the shared `CredentialsSchema` as `validation.*` i18n keys, translated by
 `useZodResolver` from `@pawhaven/frontend-core`.
 
-The shared Auth capability's current-user server state is owned by TanStack Query. The existing
-`GlobalProvider.userInfo` snapshot and page-owned mutations are still present in this PR's branch and
-are not yet migrated; they must not be treated as the authoritative session. The backend HttpOnly
-cookie remains authoritative. Migrating the existing pages and App consumers is a separate integration
-change; route definitions and navigation remain App responsibilities.
+The shared Auth capability's current-user server state and authentication mutations are the sole
+frontend source of truth. The backend HttpOnly cookie remains authoritative. App/router consumers
+decide where authentication is required and handle redirects; they do not duplicate user state.
 
 ## 7. What Does Not Exist
 
