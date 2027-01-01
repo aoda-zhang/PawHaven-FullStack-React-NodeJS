@@ -23,7 +23,7 @@ The shared capability lives in
   represents an authenticated session and a `401` is represented as `null` (anonymous).
 - `useLogin()` and `useRegister()` — execute the corresponding mutation and write the returned
   user into the current-user Query cache.
-- `useLogout()` — executes logout and removes the current-user Query from the cache.
+- `useLogout()` — executes logout and sets the current-user Query cache to `null`, so active observers receive the anonymous state.
 
 The backend HttpOnly cookie is authoritative. The frontend does not maintain a second user snapshot
 in Context, Redux or localStorage. Components and App/router composition consume the Auth feature's
@@ -49,7 +49,7 @@ TanStack Query is configured by
 - **Queries**: current user, bootstrap data, rescue cases, home data and PDF guides.
 - **Mutations**: login, logout, register, create report and follow/unfollow animal.
 - **Authentication cache**: the shared Auth feature owns the stable current-user query key and
-  updates/removes that cache on authentication mutations.
+  updates that cache on authentication mutations.
 - **Persistence**: opt-in per query with `meta.persist === true`; today bootstrap is persisted.
 - **Query Key ownership**: each Page defines and maintains its own Query Keys next to its Query Options.
 - **Cross-Page cache effects**: `app/query-invalidation/queryInvalidationPolicies.ts` coordinates workflows that affect multiple Pages. For example, successful animal reporting invalidates Home and Rescue Cases through their own Query Key factories. Session cleanup uses the same application-level policy boundary. Pages do not import one another's Query Keys, and there is no global `sharedQueryKeys` registry.
