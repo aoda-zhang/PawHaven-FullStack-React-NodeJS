@@ -108,7 +108,8 @@ only when its size or responsibilities make a real boundary necessary.
 | Shell chrome and error surfaces — brand, language selector, image upload, not-found, system error, router error fallback | `packages/frontend-core/src/components/`                                    |
 | Shared logic and hooks — date formatting, locale, storage, query defaults                                                | `packages/frontend-core/src/utils/` and `packages/frontend-core/src/hooks/` |
 | Portal-only shared code                                                                                                  | `apps/frontend/portal/src/shared/`                                          |
-| Cross-page Portal capability with its own API or model                                                                    | `apps/frontend/portal/src/shared/features/<capability>/`                      |
+| Cross-page Portal workflow/capability with its own API or model                                                            | `apps/frontend/portal/src/shared/features/<capability>/`                      |
+| Reusable app-wide UI/data surface with a distinct public entry point                                                       | `apps/frontend/portal/src/shared/widgets/<widget>/`                           |
 | Environment config                                                                                                       | `src/config/`                                                               |
 
 Before moving a component into a package, remove its app dependencies: pass resolved hook state and
