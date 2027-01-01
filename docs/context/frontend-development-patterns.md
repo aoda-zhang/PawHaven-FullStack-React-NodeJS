@@ -21,10 +21,11 @@
 
 ### 2.1 New page
 
-The app layer is `src/app/` in five segments. `init/` owns the current-user query. Application
-bootstrap data is an app-wide capability in `shared/features/bootstrap/`; `layout/` renders what it is given and
-fetches nothing: no `apiClient`, no query, no mutation. `providers/` composes the runtime, `router/`
-holds the URL table and composes the routes, `store/` holds Redux.
+The app layer is `src/app/` in five segments. `init/` coordinates application startup; authentication
+session retrieval and its server state belong to `shared/features/auth/`. Application bootstrap data is
+an app-wide capability in `shared/features/bootstrap/`; `layout/` renders what it is given and fetches
+nothing: no `apiClient`, no query, no mutation. `providers/` composes the runtime, `router/` holds the
+URL table and composes the routes, and `store/` holds Redux.
 
 A page slice is `pages/<slice>/`: `route.tsx` exports the routes, `index.tsx` is the page container,
 and `api/`, `components/` and `tests/` sit beside them. A slice adds `types.ts`, `constants.ts` or
