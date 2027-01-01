@@ -12,6 +12,7 @@ import { authQueryKeys } from '../auth.queryKeys';
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 
 vi.mock('../auth.api', () => ({
+  getCurrentUser: vi.fn().mockResolvedValue(null),
   postLogin: vi.fn().mockResolvedValue({
     user: { userId: 'u-123', email: 'test@test.com', roles: [] },
     expires_in: 900,
