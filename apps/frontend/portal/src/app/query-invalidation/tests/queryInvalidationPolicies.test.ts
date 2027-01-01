@@ -14,7 +14,7 @@ import { rescueDetailQueryKeys } from '@/pages/rescue-detail/api/rescueDetail.qu
 import { authQueryKeys } from '@/shared/features/auth/api';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
-const createDeferred = <T,>() => {
+const createDeferred = <T>() => {
   let resolve: (value: T) => void = () => {};
   const promise = new Promise<T>((resolvePromise) => {
     resolve = resolvePromise;
