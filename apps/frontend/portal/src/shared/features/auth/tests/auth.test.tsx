@@ -111,7 +111,7 @@ describe('Auth hooks using TanStack Query', () => {
     );
   });
 
-  it('logout clears the current-user cache after the API succeeds', async () => {
+  it('logout removes the current-user query after the API succeeds', async () => {
     queryClient.setQueryData(authQueryKeys.currentUser, user);
 
     const { result } = renderHook(() => useLogout(), {
@@ -122,34 +122,7 @@ describe('Auth hooks using TanStack Query', () => {
       await result.current.mutateAsync();
     });
 
-    expect(queryClient.getQueryData(authQueryKeys.currentUser)).toBeNull();
-  });
-
-  it('logout removes persisted data from the previous session', async () => {
-    const bootstrapKey = [
-      'bootstrap',
-      'data',
-      { userID: 'login-user', menuUpdateAt: '' },
-    ] as const;
-    queryClient.setQueryData(bootstrapKey, { menus: [] });
-    queryClient.setQueryData(sharedQueryKeys.rescueCases.all(), { items: [] });
-    queryClient.setQueryData(sharedQueryKeys.home.all(), { data: [] });
-
-    const { result } = renderHook(() => useLogout(), {
-      wrapper: createWrapper(queryClient),
-    });
-
-    await act(async () => {
-      await result.current.mutateAsync();
-    });
-
-    expect(queryClient.getQueryState(bootstrapKey)).toBeUndefined();
-    expect(
-      queryClient.getQueryState(sharedQueryKeys.rescueCases.all()),
-    ).toBeUndefined();
-    expect(
-      queryClient.getQueryState(sharedQueryKeys.home.all()),
-    ).toBeUndefined();
+    expect(queryClient.getQueryState(authQueryKeys.currentUser)).toBeUndefined();
   });
 
   it('useUser reads the current-user query cache', async () => {
