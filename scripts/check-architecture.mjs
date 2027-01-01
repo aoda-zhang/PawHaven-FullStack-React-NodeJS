@@ -12,8 +12,7 @@
 //   in exactly one place").
 // - A4: frontend-portal.md ("There is no `apps/frontend/admin`") and
 //   service-boundaries.md §9 ("apps/frontend/portal is the only frontend app").
-// - A5: frontend-architecture.md §2 (Dependencies — a layer reads only the
-//   layers below it; `src/shared/` is the bottom one in the portal).
+// - A5: docs/context/frontend-architecture.md §3 (Shared is the bottom Portal layer).
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,7 +115,7 @@ for (const file of collectSource(UI_SRC, TS_EXTS)) {
   const rel = relative(repoRoot, file);
   const body = readFileSync(file, 'utf8');
   for (const match of body.matchAll(
-    /from\s+['"](@pawhaven\/frontend-core[^'"]*|@\/pages\/[^'"]*|apps\/[^'"]*)['"]/g,
+    /from\s+['"](@pawhaven\/frontend-core[^'"]*|@\/(?:app|features|pages)\/[^'"]*|apps\/[^'"]*)['"]/g,
   )) {
     failures.push(
       `A1: ${rel}: @pawhaven/ui imports "${match[1]}" — ui must reach only design-system and i18n (frontend-architecture §3.3, §4.2)`,
