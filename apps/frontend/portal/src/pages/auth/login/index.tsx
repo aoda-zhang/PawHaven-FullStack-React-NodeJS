@@ -9,9 +9,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { AuthLayout } from '../AuthLayout';
 
+import { removeSessionDependentQueries } from '@/app/query-invalidation/queryInvalidationPolicies';
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 import { useLogin } from '@/shared/features/auth/api';
-import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 export const Login = () => {
   const resolver = useZodResolver(CredentialsSchema);
@@ -47,9 +47,7 @@ export const Login = () => {
                 },
                 {
                   onSuccess: () => {
-                    queryClient.removeQueries({
-                      queryKey: bootstrapQueryKeys.all(),
-                    });
+                    removeSessionDependentQueries(queryClient);
                     navigate(from, { replace: true });
                   },
                 },
