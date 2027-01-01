@@ -8,7 +8,6 @@ import { useLogin, useLogout, useRegister } from '../auth.mutations';
 
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 import { authQueryKeys } from '../auth.queryKeys';
-import { bootstrapQueryKeys } from '../../bootstrap/bootstrap.queryKeys';
 
 vi.mock('../api/auth.api', () => ({
   postLogin: vi.fn().mockResolvedValue({
@@ -40,7 +39,7 @@ describe('Auth mutations — session cache handoff', () => {
       defaultOptions: { queries: { retry: false } },
     });
     queryClient.setQueryData(
-      bootstrapQueryKeys.data({ userID: '', menuUpdateAt: '' }),
+      sharedQueryKeys.bootstrap.data({ userID: '', menuUpdateAt: '' }),
       { menus: [] },
     );
     queryClient.setQueryData(sharedQueryKeys.home.all(), { heroStats: {} });
@@ -64,7 +63,7 @@ describe('Auth mutations — session cache handoff', () => {
     });
     expect(
       queryClient.getQueryState(
-        bootstrapQueryKeys.data({ userID: '', menuUpdateAt: '' }),
+        sharedQueryKeys.bootstrap.data({ userID: '', menuUpdateAt: '' }),
       ),
     ).toBeUndefined();
   });
@@ -86,7 +85,7 @@ describe('Auth mutations — session cache handoff', () => {
     });
     expect(
       queryClient.getQueryState(
-        bootstrapQueryKeys.data({ userID: '', menuUpdateAt: '' }),
+        sharedQueryKeys.bootstrap.data({ userID: '', menuUpdateAt: '' }),
       ),
     ).toBeUndefined();
   });
@@ -109,7 +108,7 @@ describe('Auth mutations — session cache handoff', () => {
     expect(queryClient.getQueryData(authQueryKeys.current())).toBeNull();
     expect(
       queryClient.getQueryState(
-        bootstrapQueryKeys.data({ userID: '', menuUpdateAt: '' }),
+        sharedQueryKeys.bootstrap.data({ userID: '', menuUpdateAt: '' }),
       ),
     ).toBeUndefined();
     expect(
