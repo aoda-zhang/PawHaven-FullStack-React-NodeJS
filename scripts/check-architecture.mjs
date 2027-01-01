@@ -202,13 +202,12 @@ function portalImportTarget(file, specifier) {
 
 function importStatements(source) {
   const statements = [];
-  const pattern = /\\b(import|export)\\s+([\\s\\S]*?)\\s+from\\s+['"]([^'"]+)['"]/g;
+  const pattern = /\b(import|export)\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g;
   for (const match of source.matchAll(pattern)) {
     statements.push({
       clause: match[2],
       specifier: match[3],
-      typeOnly: /^\\s*type\\b/.test(match[2]),
-      index: match.index ?? 0,
+      typeOnly: /^\s*type\b/.test(match[2]),
     });
   }
   return statements;
