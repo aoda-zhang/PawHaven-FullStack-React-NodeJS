@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GuideDownloadCard } from '../components/GuideDownloadCard';
 import type { RescueGuideDownloadItem } from '../types';
 
-import { useDownloadGuidePdf } from '@/shared/widgets/guide/guidePdf.mutations';
-import { useGuidePdfPreview } from '@/shared/widgets/guide/useGuidePdfPreview';
+import { useDownloadGuidePdf } from '@/features/guide/guidePdf.mutations';
+import { useGuidePdfPreview } from '@/features/guide/useGuidePdfPreview';
 
 vi.mock('@pawhaven/ui', async () => {
   const actual =
@@ -55,11 +55,11 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock('@/shared/widgets/guide/guidePdf.mutations', () => ({
+vi.mock('@/features/guide/guidePdf.mutations', () => ({
   useDownloadGuidePdf: vi.fn(),
 }));
 
-vi.mock('@/shared/widgets/guide/useGuidePdfPreview', () => ({
+vi.mock('@/features/guide/useGuidePdfPreview', () => ({
   useGuidePdfPreview: vi.fn(),
 }));
 
