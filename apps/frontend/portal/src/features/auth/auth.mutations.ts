@@ -4,7 +4,6 @@ import { postLogin, postLogout, postRegister } from './auth.api';
 
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 import { authQueryKeys } from './auth.queryKeys';
-import { bootstrapQueryKeys } from '../bootstrap/bootstrap.queryKeys';
 
 export const useLogin = () => {
   const queryClient = useQueryClient();
@@ -14,8 +13,8 @@ export const useLogin = () => {
     onSuccess: async (session) => {
       await queryClient.cancelQueries({ queryKey: authQueryKeys.current() });
       queryClient.setQueryData(authQueryKeys.current(), session.user);
-      await queryClient.cancelQueries({ queryKey: bootstrapQueryKeys.all() });
-      queryClient.removeQueries({ queryKey: bootstrapQueryKeys.all() });
+      await queryClient.cancelQueries({ queryKey: sharedQueryKeys.bootstrap.all() });
+      queryClient.removeQueries({ queryKey: sharedQueryKeys.bootstrap.all() });
     },
   });
 };
@@ -28,8 +27,8 @@ export const useRegister = () => {
     onSuccess: async (session) => {
       await queryClient.cancelQueries({ queryKey: authQueryKeys.current() });
       queryClient.setQueryData(authQueryKeys.current(), session.user);
-      await queryClient.cancelQueries({ queryKey: bootstrapQueryKeys.all() });
-      queryClient.removeQueries({ queryKey: bootstrapQueryKeys.all() });
+      await queryClient.cancelQueries({ queryKey: sharedQueryKeys.bootstrap.all() });
+      queryClient.removeQueries({ queryKey: sharedQueryKeys.bootstrap.all() });
     },
   });
 };
@@ -41,9 +40,9 @@ export const useLogout = () => {
     mutationFn: postLogout,
     onSuccess: async () => {
       await queryClient.cancelQueries({ queryKey: authQueryKeys.current() });
-      await queryClient.cancelQueries({ queryKey: bootstrapQueryKeys.all() });
+      await queryClient.cancelQueries({ queryKey: sharedQueryKeys.bootstrap.all() });
       queryClient.setQueryData(authQueryKeys.current(), null);
-      queryClient.removeQueries({ queryKey: bootstrapQueryKeys.all() });
+      queryClient.removeQueries({ queryKey: sharedQueryKeys.bootstrap.all() });
       queryClient.removeQueries({
         queryKey: sharedQueryKeys.rescueCases.all(),
       });
