@@ -4,6 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { StatusBadge } from './StatusBadge';
 
+vi.mock('@pawhaven/ui', () => ({
+  cn: (...classNames: string[]) => classNames.filter(Boolean).join(' '),
+}));
+
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
