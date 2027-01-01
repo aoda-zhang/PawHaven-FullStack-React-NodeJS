@@ -106,6 +106,21 @@ describe('Auth hooks using TanStack Query', () => {
     expect(queryClient.getQueryData(authQueryKeys.currentUser())).toBeNull();
   });
 
+  it('logout removes persisted bootstrap data from the previous session', async () => {
+    const bootstrapKey = ['bootstrap', 'data', { userID: 'login-user', menuUpdateAt: '' }] as const;
+    queryClient.setQueryData(bootstrapKey, { menus: [] });
+
+    const { result } = renderHook(() => useLogout(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+
+    expect(queryClient.getQueryState(bootstrapKey)).toBeUndefined();
+  });
+
   it('useUser reads the current-user query cache', async () => {
     queryClient.setQueryDefaults(authQueryKeys.currentUser(), {
       staleTime: Infinity,
