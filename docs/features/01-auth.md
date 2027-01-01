@@ -52,7 +52,7 @@ accessible name.
 
 ### 1.4 Route guard
 
-`route.tsx` exports `AuthenticatedLayout`, which validates access through the shared
+`app/router/guards/AuthenticatedLayout.tsx` exports `AuthenticatedLayout`, which validates access through the shared
 `currentUserQueryOptions()` query owned by `features/auth/`. The query calls `GET /auth/me`;
 the backend validates the HttpOnly session cookie and returns the current user. The query key is the
 stable session key `['auth', 'current']`; it never accepts a user id from local storage or the URL.
@@ -163,7 +163,7 @@ cannot outlive the token it carries.
 | ---------------------------------- | ---------------------------------------------------------------- |
 | File | Role |
 | --- | --- |
-| `pages/auth/route.tsx` | `loginRoute`, `registerRoute`, `AuthenticatedLayout` |
+| `app/router/guards/AuthenticatedLayout.tsx` | `loginRoute`, `registerRoute`, `AuthenticatedLayout` |
 | `pages/auth/login/index.tsx` | Login page and form composition |
 | `pages/auth/register/index.tsx` | Register page and form composition |
 | `pages/auth/AuthLayout.tsx` | Shared auth-page shell |
