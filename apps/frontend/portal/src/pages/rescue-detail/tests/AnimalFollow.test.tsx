@@ -25,8 +25,7 @@ const mocks = vi.hoisted(() => ({
   followMutate: vi.fn(),
   unfollowMutate: vi.fn(),
   navigate: vi.fn(),
-  authStatus: 'anonymous' as
-    'checking' | 'authenticated' | 'anonymous' | 'unavailable',
+  authStatus: 'anonymous' as 'checking' | 'authenticated' | 'anonymous' | 'unavailable',
   status: undefined as AnimalFollowResult | undefined,
   isLoading: false,
   followIsPending: false,
@@ -211,9 +210,7 @@ describe('AnimalFollow', () => {
       name: /rescueDetail\.follow$/,
     });
     expect(button).toBeDisabled();
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'errorMessage.UNKNOWN_ERROR',
-    );
+    expect(screen.getByRole('alert')).toHaveTextContent('errorMessage.UNKNOWN_ERROR');
     fireEvent.click(button);
     expect(screen.queryByRole('dialog')).toBeNull();
   });

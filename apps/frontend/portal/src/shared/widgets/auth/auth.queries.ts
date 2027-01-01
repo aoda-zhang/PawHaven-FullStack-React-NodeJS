@@ -9,6 +9,9 @@ const CURRENT_USER_STALE_MINUTES = 5;
 const CURRENT_USER_STALE_TIME_MS =
   CURRENT_USER_STALE_MINUTES * SECONDS_PER_MINUTE * MS_PER_SECOND;
 const MAX_SESSION_RETRIES = 2;
+const REQUEST_TIMEOUT_STATUS = 408;
+const RATE_LIMIT_STATUS = 429;
+const SERVER_ERROR_STATUS = 500;
 
 const isRetryableSessionError = (error: unknown): boolean => {
   if (typeof error !== 'object' || error === null || !('status' in error)) {
@@ -22,7 +25,9 @@ const isRetryableSessionError = (error: unknown): boolean => {
 
   return (
     typeof status === 'number' &&
-    (status === 408 || status === 429 || status >= 500)
+    (status === REQUEST_TIMEOUT_STATUS ||
+      status === RATE_LIMIT_STATUS ||
+      status >= SERVER_ERROR_STATUS)
   );
 };
 

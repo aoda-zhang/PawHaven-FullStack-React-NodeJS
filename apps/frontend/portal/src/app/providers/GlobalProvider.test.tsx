@@ -47,7 +47,7 @@ const Probe = () => {
       <span data-testid="authenticated">{String(isAuthenticated)}</span>
       <span data-testid="user-id">{userInfo?.userId ?? 'none'}</span>
       <span data-testid="language">{language}</span>
-      <button type="button" onClick={() => void changeLanguage('de-DE')}>
+      <button type="button" onClick={() => changeLanguage('de-DE')}>
         change language
       </button>
     </>

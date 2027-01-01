@@ -6,7 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { currentUserQueryOptions } from '@/shared/widgets/auth/auth.queries';
 
 export type AuthStatus =
-  'checking' | 'authenticated' | 'anonymous' | 'unavailable';
+  | 'checking'
+  | 'authenticated'
+  | 'anonymous'
+  | 'unavailable';
 
 interface GlobalContextType {
   userInfo: AuthUser | null;
