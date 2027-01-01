@@ -37,10 +37,7 @@ export const useRegister = () => {
     onSuccess: async (session) => {
       await queryClient.cancelQueries({ queryKey: authQueryKeys.current() });
       queryClient.setQueryData(authQueryKeys.current(), session.user);
-      await queryClient.cancelQueries({
-        queryKey: sharedQueryKeys.bootstrap.all(),
-      });
-      queryClient.removeQueries({ queryKey: sharedQueryKeys.bootstrap.all() });
+      await clearAuthScopedQueries(queryClient);
     },
   });
 };
