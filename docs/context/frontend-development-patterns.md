@@ -56,12 +56,12 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 
 | File                  | Owns                      | Rule                                                                |
 | --------------------- | ------------------------- | ------------------------------------------------------------------- |
-| `<name>.api.ts`       | the raw request functions | the only place a page slice touches `apiClient`                     |
+| `<name>.api.ts`       | raw endpoint request functions | the only place a page or Feature owns endpoint request calls       |
 | `<name>.queries.ts`   | read hooks                | one per read; key factory decides cache identity                    |
 | `<name>.queryKeys.ts` | the key factory           | no string literals outside it; private keys nest under the base key |
 | `<name>.mutations.ts` | write hooks               | on success write the query or invalidate it — never leave both      |
 
-- `apiClient` is reached from page-slice and Feature `*.api.ts` files. Nothing else imports it.
+- The configured Portal API client lives in `src/shared/lib/api-client/apiClient.ts`. Page and Feature `*.api.ts` files own endpoint request functions; shared infrastructure may use the client only for genuinely cross-cutting requests. The generic `uploadFiles` helper stays beside the client.
 - The client unwraps the success envelope; a caller receives the payload, not the envelope.
 - Errors arrive already normalized, carrying `traceId`. Display it on error surfaces.
 - `frontend-core` normalizes a `401` to `httpRequestErrors.AUTH`. The portal decides what happens:
