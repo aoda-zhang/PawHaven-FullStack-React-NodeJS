@@ -13,7 +13,7 @@ request, and the only place the adoptable-pets catalogue appears at all.
 | Order | Section        | Component                                          | Data key        |
 | ----- | -------------- | -------------------------------------------------- | --------------- |
 | 1     | Hero           | `components/Hero.tsx`                              | `heroStats`     |
-| 2     | Rescue cases   | `pages/rescue-cases/components/RescueCasesSection` | `latestRescues` |
+| 2     | Rescue cases   | `shared/components/rescue-cases/RescueCasesSection` | `latestRescues` |
 | 3     | Adoptable pets | `components/AdoptablePetsSection.tsx`              | `adoptablePets` |
 | 4     | Stray CTA      | `components/StrayCTA.tsx`                          | static          |
 
@@ -40,9 +40,9 @@ so the highlighted span is a component slot rather than a concatenated string.
 
 ### 1.2 Rescue cases
 
-`RescueCasesSection` lives in the `rescue-cases` slice at
-`pages/rescue-cases/components/RescueCasesSection.tsx` and is reused by both pages. The
-`home → rescue-cases` value import is the pinned A2 exception in `check-architecture.mjs`.
+`RescueCasesSection` is presentation shared by both pages at
+`shared/components/rescue-cases/RescueCasesSection.tsx`. Both pages supply their own data and callbacks;
+there is no Page-to-Page dependency. Full detail in [Rescue Cases](04-rescue-cases.md).
 Full detail in [Rescue Cases](04-rescue-cases.md).
 
 The homepage passes `showStatusSummary={false}` and leaves `isLoading` at its default, so the
