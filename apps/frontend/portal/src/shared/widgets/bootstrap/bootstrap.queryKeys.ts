@@ -1,4 +1,5 @@
 export interface BootstrapScope {
+  userId: string;
   menuUpdateAt: string;
 }
 
