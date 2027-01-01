@@ -1,4 +1,4 @@
-# Feature: Auth (`portal/src/pages/auth`)
+# Feature: Auth (`portal/src/features/auth + portal/src/pages/auth`)
 
 > **Status**: Implemented · **Verified against**: `auth-service`, `gateway/identity`, `portal/pages/auth`
 > **Feature docs**: [README](README.md) · **Sources**: [Trust Boundary](../context/backend-architecture.md#4-the-trust-boundary) · [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page) · [Product Blueprint §2](../product/product-strategy.md)
@@ -53,7 +53,7 @@ accessible name.
 ### 1.4 Route guard
 
 `route.tsx` exports `AuthenticatedLayout`, which validates access through the shared
-`currentUserQueryOptions()` query owned by `shared/widgets/auth/`. The query calls `GET /auth/me`;
+`currentUserQueryOptions()` query owned by `features/auth/`. The query calls `GET /auth/me`;
 the backend validates the HttpOnly session cookie and returns the current user. The query key is the
 stable session key `['auth', 'current']`; it never accepts a user id from local storage or the URL.
 
@@ -167,7 +167,7 @@ cannot outlive the token it carries.
 | `AuthLayout.tsx`                   | §1.3                                                             |
 | `api/auth.api.ts`                  | The calls                                                        |
 | `api/auth.mutations.ts`            | `login` / `register` / `logout` mutations                        |
-| `shared/widgets/auth/auth.api.ts` / `auth.queries.ts` | Backend-validated `/auth/me` request and shared query options |
+| `features/auth/auth.api.ts` / `auth.queries.ts` | Backend-validated `/auth/me` request and shared query options |
 | `app/providers/GlobalProvider.tsx` | Read-only user, auth status and i18next language facade |
 | `tests/auth.mutations.test.tsx`    | Mutation cache handoff                                           |
 | `tests/auth.validation.test.tsx`   | Localized validation messages                                    |
