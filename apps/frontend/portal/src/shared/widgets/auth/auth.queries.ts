@@ -16,6 +16,10 @@ const isRetryableSessionError = (error: unknown): boolean => {
   }
 
   const status = error.status;
+  if (status === null || status === undefined) {
+    return true;
+  }
+
   return (
     typeof status === 'number' &&
     (status === 408 || status === 429 || status >= 500)

@@ -40,7 +40,7 @@ describe('current user query', () => {
     expect(authQueryKeys.current()).toEqual(['auth', 'current']);
   });
 
-  it('retries transient errors a bounded number of times', () => {
+  it('retries transient network and server errors a bounded number of times', () => {
     const retry = currentUserQueryOptions().retry;
 
     expect(typeof retry).toBe('function');
@@ -48,6 +48,7 @@ describe('current user query', () => {
       return;
     }
 
+    expect(retry(0, Object.assign(new Error('Network error'), { status: null }))).toBe(true);
     expect(retry(0, Object.assign(new Error('Unavailable'), { status: 503 }))).toBe(true);
     expect(retry(1, Object.assign(new Error('Unavailable'), { status: 503 }))).toBe(true);
     expect(retry(2, Object.assign(new Error('Unavailable'), { status: 503 }))).toBe(false);

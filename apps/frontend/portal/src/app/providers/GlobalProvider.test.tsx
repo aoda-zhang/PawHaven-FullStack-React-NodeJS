@@ -34,6 +34,7 @@ const user: AuthUser = {
   userId: 'user-1',
   email: 'user@example.com',
   roles: [],
+  status: 'pending',
 };
 
 const Probe = () => {
