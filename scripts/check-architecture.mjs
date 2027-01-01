@@ -205,13 +205,15 @@ function portalImportTarget(file, specifier) {
     outsidePortal:
       portalRelative === '..' ||
       portalRelative.startsWith('../') ||
-      portalRelative.startsWith('..\\\\'),
+      portalRelative.startsWith('..\\'),
   };
 }
 
 function isTypeOnlyClause(clause) {
   const normalized = clause.trim();
-  if (/^type\b/.test(normalized)) return true;
+  // "import type from 'x'" binds a default export named "type"; it is not
+  // the TypeScript type-only modifier. The modifier always has a binding after it.
+  if (/^type\s+\S/.test(normalized)) return true;
 
   const openBrace = normalized.indexOf('{');
   const closeBrace = normalized.lastIndexOf('}');
@@ -223,7 +225,10 @@ function isTypeOnlyClause(clause) {
     .split(',')
     .map((specifier) => specifier.trim())
     .filter(Boolean);
-  return specifiers.length > 0 && specifiers.every((specifier) => /^type\s+/.test(specifier));
+  return (
+    specifiers.length > 0 &&
+    specifiers.every((specifier) => /^type\s+/.test(specifier))
+  );
 }
 
 function importStatements(source) {
@@ -231,7 +236,7 @@ function importStatements(source) {
   // A semicolon bounds each import/export declaration. This prevents an
   // unrelated earlier export from consuming a later type-only re-export.
   const declarationPattern =
-    /\\b(import|export)\\s+([^;]*?)\\s+from\\s+(['"])([^'"]+)\\3\\s*;?/g;
+    /\b(import|export)\s+([^;]*?)\s+from\s+(['"])([^'"]+)\3\s*;?/g;
   for (const match of source.matchAll(declarationPattern)) {
     statements.push({
       clause: match[2],
@@ -240,19 +245,19 @@ function importStatements(source) {
     });
   }
 
-  const sideEffectPattern = /\\bimport\\s*(['"])([^'"]+)\\1/g;
+  const sideEffectPattern = /\bimport\s*(['"])([^'"]+)\1/g;
   for (const match of source.matchAll(sideEffectPattern)) {
     statements.push({ clause: '', specifier: match[2], typeOnly: false });
   }
 
   const typeImportRanges = [...source.matchAll(
-    /\\btype\\s+[\\w$]+\\s*=\\s*import\\s*\\(\\s*(['"])([^'"]+)\\1\\s*\\)(?:\\s*\\.\\s*[\\w$]+)?/g,
+    /\btype\s+[\w$]+\s*=\s*import\s*\(\s*(['"])([^'"]+)\1\s*\)(?:\s*\.\s*[\w$]+)?/g,
   )].map((match) => ({
     start: match.index ?? 0,
     end: (match.index ?? 0) + match[0].length,
   }));
 
-  const dynamicPattern = /\\bimport\\s*\\(\\s*(['"])([^'"]+)\\1\\s*\\)/g;
+  const dynamicPattern = /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g;
   for (const match of source.matchAll(dynamicPattern)) {
     const start = match.index ?? 0;
     statements.push({
