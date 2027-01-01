@@ -51,7 +51,7 @@ describe('Auth mutations — session cache handoff', () => {
     queryClient.setQueryData(sharedQueryKeys.rescueCases.all(), {});
   });
 
-  it('login caches the authenticated user and removes stale bootstrap data', async () => {
+  it('login caches the authenticated user and removes auth-scoped cache data', async () => {
     const { result } = renderHook(() => useLogin(), {
       wrapper: createWrapper(queryClient),
     });
@@ -73,7 +73,7 @@ describe('Auth mutations — session cache handoff', () => {
     ).toBeUndefined();
   });
 
-  it('registration caches the newly registered user and removes stale bootstrap data', async () => {
+  it('registration caches the newly registered user and removes auth-scoped cache data', async () => {
     const { result } = renderHook(() => useRegister(), {
       wrapper: createWrapper(queryClient),
     });
