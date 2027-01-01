@@ -84,7 +84,7 @@ test('allows type-only references between Features but rejects value imports', (
         'guide/useGuide.ts': 'export const useGuide = () => {};\n',
         'guide/register.ts': 'export {};\n',
         'guide/lazy.ts': 'export {};\n',
-        'animals/use.ts': "import { useGuide } from '../guide/useGuide';\n",
+        'animals/use.ts': "import { useGuide } from '../guide/useGuide';\nvoid import('../guide/lazy');\n",
       },
     },
     (result) => {
@@ -99,7 +99,7 @@ test('rejects Feature dependencies on Pages and App, including type-only imports
     {
       features: {
         'auth/auth.ts':
-          "import type { PageModel } from '@/pages/profile/types';\nimport { useGlobal } from '@/app/providers/GlobalProvider';\n",
+          "import type { PageModel } from '@/pages/profile/types';\nimport '@/pages/profile/sideEffects';\nimport { useGlobal } from '@/app/providers/GlobalProvider';\n",
       },
     },
     (result) => {
@@ -131,6 +131,7 @@ test('rejects Shared imports into App, Pages and Features through aliases or rel
         'utils/fromFeature.ts': "import { useAuth } from '@/features/auth/auth';\n",
         'utils/fromApp.ts': "import { useGlobal } from '../../app/providers/GlobalProvider';\n",
         'utils/fromPage.ts': "import { Profile } from '@/pages/profile/types';\n",
+        'utils/dynamic.ts': "void import('../../features/auth/auth');\n",
       },
     },
     (result) => {
