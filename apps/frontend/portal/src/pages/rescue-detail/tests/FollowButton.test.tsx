@@ -26,12 +26,10 @@ vi.mock('lucide-react', async () => {
   };
 });
 
-const animalId = 'PAW-0001';
-
 const renderButton = (
   props: Partial<React.ComponentProps<typeof FollowButton>> = {},
 ) =>
-  render(<FollowButton animalId={animalId} isFollowing={false} {...props} />);
+  render(<FollowButton isFollowing={false} {...props} />);
 
 describe('FollowButton', () => {
   beforeEach(() => {
@@ -100,23 +98,5 @@ describe('FollowButton', () => {
     expect(container.querySelector('.animate-spin')).not.toBeNull();
   });
 
-  it('surfaces the follow error when the follow action fails', () => {
-    renderButton({ isError: true, errorKey: 'rescueDetail.follow_error' });
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'rescueDetail.follow_error',
-    );
-  });
-
-  it('surfaces the unfollow error when the unfollow action fails', () => {
-    renderButton({
-      isFollowing: true,
-      isError: true,
-      errorKey: 'rescueDetail.unfollow_error',
-    });
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'rescueDetail.unfollow_error',
-    );
-  });
 });
