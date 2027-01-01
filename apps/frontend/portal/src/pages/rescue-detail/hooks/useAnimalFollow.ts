@@ -16,6 +16,7 @@ export const useAnimalFollow = (animalId: string) => {
   const {
     data: user,
     isLoading: isUserLoading,
+    isError: isUserError,
   } = useUser();
   const { data: status, isLoading: isFollowStatusLoading } =
     useFollowStatus(animalId);
