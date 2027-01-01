@@ -3,7 +3,6 @@ import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 interface FollowButtonProps {
-  animalId: string;
   isFollowing: boolean;
   isLoading?: boolean;
   isPending?: boolean;
@@ -45,7 +44,7 @@ export const FollowButton = ({
         variant={isFollowing ? 'secondary' : 'outline'}
         className="w-full"
         loading={isPending}
-        disabled={isLoading}
+        disabled={isLoading || isPending}
         aria-pressed={isFollowing}
         onClick={handleClick}
       >
