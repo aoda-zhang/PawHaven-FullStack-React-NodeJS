@@ -24,9 +24,9 @@ export const getQueryClient = (): QueryClient => {
       staleTime: queryConfig?.staleTime ?? FIVE_MINUTES_MS,
       gcTime: queryConfig?.gcTime ?? THIRTY_MINUTES_MS,
       onAuthError: () => {
-        if (client) {
-          return resetSessionAfterUnauthorized(client);
-        }
+        const resetPromise = client
+          ? resetSessionAfterUnauthorized(client)
+          : Promise.resolve();
         const { pathname, search } = window.location;
         const isAuthPage =
           pathname === routePaths.login || pathname === routePaths.register;
@@ -35,6 +35,7 @@ export const getQueryClient = (): QueryClient => {
             `${routePaths.login}?${routeSearchParams.redirect}=${encodeURIComponent(`${pathname}${search}`)}`,
           );
         }
+        return resetPromise;
       },
     }),
   );
