@@ -1,4 +1,3 @@
-import type { ApiErrorInfo } from '@pawhaven/frontend-core';
 import { queryOptions } from '@tanstack/react-query';
 
 import { getCurrentUser } from './auth.api';
@@ -20,8 +19,7 @@ const isRetryableSessionError = (error: unknown): boolean => {
     return false;
   }
 
-  const apiError = error as ApiErrorInfo;
-  const { status, type } = apiError;
+  const { status, type } = error;
 
   if (status === 401 || status === 403) return false;
 
