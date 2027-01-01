@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { homeQueryKeys } from '@/pages/home/api/home.queryKeys';
 import { rescueCasesQueryKeys } from '@/pages/rescue-cases/api/rescueCases.queryKeys';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
+import { authQueryKeys } from '@/shared/features/auth/api';
 
 /**
  * Application-level cache effects for workflows that span independent Pages.
@@ -40,4 +41,16 @@ export const removeSessionDependentQueries = (queryClient: QueryClient) => {
     queryKey: bootstrapQueryKeys.all(),
   });
   removeSessionDependentPageQueries(queryClient);
+};
+
+/**
+ * Resets the current-user state after an authenticated API request is rejected.
+ */
+export const resetSessionAfterUnauthorized = (queryClient: QueryClient) => {
+  void queryClient.cancelQueries({
+    queryKey: authQueryKeys.currentUser,
+    exact: true,
+  });
+  queryClient.setQueryData(authQueryKeys.currentUser, null);
+  removeSessionDependentQueries(queryClient);
 };
