@@ -117,5 +117,4 @@ describe('QueryCache global error handling', () => {
     expect(mocks.showToast).toHaveBeenCalledOnce();
     queryClient.clear();
   });
-
 });
