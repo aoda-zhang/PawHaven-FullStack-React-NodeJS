@@ -1,8 +1,8 @@
 import { getRequestQueryOptions } from '@pawhaven/frontend-core';
 import { QueryClient } from '@tanstack/react-query';
 
-import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 import { removeSessionDependentPageQueries } from '@/app/queryInvalidation/queryInvalidationPolicies';
+import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 import { loadConfig } from '@/config';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
