@@ -23,7 +23,7 @@ redeploying the frontend routing tree" is not true of this codebase.
 only when `isMenuAvailable`. The auth routes set `handle: { isMenuAvailable: false,
 isFooterAvailable: false }` and are excluded by path anyway, so both mechanisms suppress it.
 
-Menu items come from `useBootstrapQuery()` as `bootstrapData?.menus ?? []` — never from a constant.
+Menu items come from the canonical `bootstrapQueryOptions(scope)` factory consumed by `useQuery`, as `bootstrapData?.menus ?? []` — never from a constant.
 
 `useMenuVisibility` reads the current route's `handle` for the two flags, defaulting both to
 `true`, and computes `isAuthPage` from a path list rather than from `handle`. So there are two
@@ -131,7 +131,7 @@ flowchart TD
     F -- yes --> G[Bootstrap query disabled]
     F -- no --> H{Auth resolved?}
     H -- checking / unavailable --> G
-    H -- authenticated / anonymous --> I[useBootstrapQuery]
+    H -- authenticated / anonymous --> I[useQuery with bootstrapQueryOptions]
     I --> J[GET /api/core/bootstrap]
     J --> K[Controller reads claims.kind]
     K --> L[normalizeRoles and resolve active roles]
@@ -219,7 +219,7 @@ The shell lives in `app/layout/` and holds no data access. Bootstrap data lives 
 | `app/layout/RootLayoutFooter.tsx` | Footer links |
 | `app/layout/hooks/useMenuVisibility.ts` | Route metadata and auth-page visibility |
 | `features/bootstrap/bootstrap.api.ts` | `GET /core/bootstrap` request |
-| `features/bootstrap/bootstrap.queries.ts` | `bootstrapQueryOptions(scope)` and query hooks |
+| `features/bootstrap/bootstrap.queries.ts` | Canonical `bootstrapQueryOptions(scope)` factory, composed by App with `useQuery` |
 | `features/bootstrap/bootstrap.queryKeys.ts` | `BootstrapScope` and scoped cache key |
 | `features/auth/auth.api.ts` | `GET /auth/me` and authentication requests |
 | `features/auth/auth.queries.ts` / `auth.queryKeys.ts` | Current-user query and cache identity |
