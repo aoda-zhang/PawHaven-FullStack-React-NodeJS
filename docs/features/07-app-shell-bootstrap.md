@@ -228,8 +228,10 @@ The shell lives in `app/layout/` and holds no data access. Bootstrap data lives 
 
 The unauthenticated redirect lives in the app layer, not in the shared Auth feature. `onAuthError`
 in the app's QueryClient redirects on a `401`, and `AuthenticatedLayout` consumes the shared
-current-user query before rendering a protected route. Login/register/logout use the shared Auth
-mutations; App-level composition clears bootstrap and user-dependent page caches when the session changes.
+current-user query before rendering a protected route. Login/register/logout use the shared Auth mutations. Cache cleanup is operation-specific: successful
+login and registration remove the Bootstrap query so the new session's menu is fetched; successful
+logout and a global authentication `401` remove Bootstrap plus the session-dependent Home and Rescue
+Cases page queries. Do not assume that every Auth mutation clears every page cache.
 
 ## 7. What Does Not Exist
 
