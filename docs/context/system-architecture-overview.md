@@ -515,14 +515,18 @@ and autoscaling stay a Phase 3+ change.
 | **Decision**     | The display name flows server-side: auth-service adds `username` to the access-token payload → gateway `identityFromPayload` maps it into `InternalJwtIdentity` and `InternalJwtService` signs it into the internal JWT → `AuthenticatedInternalJwtSchema` gains `username?: string` → core-service persists `reporterName String?` on `animalReports` from `claims.username` at both write paths and returns it as `RescueReporterSchema.reporterName: string \| null`. The client-supplied `contactInfo.name` is **deleted** from the contract. The portal renders `reporterName ?? t('common.anonymous')`. Pre-existing rows are not backfilled (test system) and simply surface as anonymous.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | **Consequences** | **Easier**: the name is server-derived, so a caller cannot attribute a report to someone else; no core→auth HTTP hop or fan-out change for a display-only field; no new i18n keys; deleting `contactInfo.name` removes two competing "reporter name" sources. **Harder**: the name is denormalized from auth into core, so it is a point-in-time snapshot and does not follow later username changes (accepted — the timeline answers "who reported this", not "what are they called now"); a row with no stored name (pre-existing rows, a user whose `username` is null, or a guest report) renders via the existing `common.anonymous` key — authenticated identity ownership stays in core-service; guest rows deliberately have no `reporterId`. **Non-obvious constraint**: `verifyInternalJwt` → `parseClaims` runs `InternalJwtSchema.parse()`, and Zod strips unknown keys — any future claim **must** be added to `AuthenticatedInternalJwtSchema` or it is silently dropped at the service boundary rather than surfacing as an error. The claim surface is enumerated by `AuthenticatedInternalJwtSchema` in `packages/backend-core` and by [Backend Architecture §4 — The trust boundary](backend-architecture.md#4-the-trust-boundary); it must be synced whenever it changes. |
 
-### DD-6: Portal Page Slices and Shared Widgets
+### DD-6: Page-oriented + Feature-based Portal Architecture
 
-Portal page-owned capabilities live in `apps/frontend/portal/src/pages/<page-slice>/`.
-A Portal business capability used by multiple pages lives in
-`apps/frontend/portal/src/features/<capability>/`, retaining its internal `api/`,
-`model/` and public `index.ts` entry point. The Portal has no outer `src/modules/` layer;
-that path is not part of the Portal source layout. See [Frontend Architecture](frontend-architecture.md)
-for the complete source layout and dependency direction.
+Portal route and page composition lives in `apps/frontend/portal/src/pages/<page-slice>/`.
+Cross-page business capabilities and workflows live in
+`apps/frontend/portal/src/features/<capability>/`; they own their API requests, TanStack Query
+options and keys, mutations, business hooks and capability UI. Reusable business-agnostic Portal
+presentation lives in `apps/frontend/portal/src/shared/components/`, while generic primitives remain
+in `@pawhaven/ui`. App composes Pages and Features; Features cannot depend on App or Pages, and
+Feature-to-Feature value imports are forbidden. Shared cannot depend on App, Pages or Features.
+The Portal has no outer `src/modules/` layer. This is a Page-oriented architecture with a
+Feature-based business-capability layer, not a feature-first route layout. See
+[Frontend Architecture](frontend-architecture.md) for the complete source layout and dependency direction.
 
 ### DD-9: Follow Relations Live in Their Own Collection, and Unfollow Hard-Deletes
 
