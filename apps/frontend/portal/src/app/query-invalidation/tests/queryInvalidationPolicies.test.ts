@@ -10,8 +10,8 @@ import {
 
 import { homeQueryKeys } from '@/pages/home/api/home.queryKeys';
 import { rescueCasesQueryKeys } from '@/pages/rescue-cases/api/rescueCases.queryKeys';
-import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 import { authQueryKeys } from '@/shared/features/auth/api';
+import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 describe('query invalidation policies', () => {
   let queryClient: QueryClient | undefined;
