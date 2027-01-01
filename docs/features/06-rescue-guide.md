@@ -150,8 +150,8 @@ first-aid and injury-response guidance came from.
 | `components/RescueSteps.tsx`          | §1.2                                                                                          |
 | `constants.ts`                        | `rescueGuideCatalog`, `rescueStepIcons`, `rescueGuidePresentations`, `rescueGuideDefaultIcon` |
 | `types.ts`                            | Section-local types                                                                           |
-| `api/pdf.api.ts`                      | The POST and its blob handling                                                                |
-| `api/pdf.api.test.ts`                 | The feature's only test                                                                       |
+| `features/guide/guidePdf.api.ts`       | Canonical PDF POST and blob response                                                          |
+| `features/guide/guidePdf.api.test.ts`  | Feature API contract test                                                                     |\n| `features/guide/guidePdf.mutations.ts` | Download mutation                                                                             |\n| `features/guide/useGuidePdfPreview.ts` | Preview workflow                                                                              |
 
 `rescueGuideRoute` is `lazy:` — a dynamic `import()` of its Component. It is one of **four** routes
 that do this (`report-animal`, `rescue-cases`, `rescue-detail`, `rescue-guide`); `home` and the two
@@ -169,8 +169,7 @@ from the first — belt and braces for data that is already validated by `GuideS
   compiled into the page, not fetched.
 - **No per-guide content in the database.** The PDFs are Chromium templates in document-service.
 - **No provenance record** — see [§5](#5-what-the-shared-schema-defines-and-nothing-uses).
-- **No on-page reader.** Every guide is a download; there is no inline preview despite
-  `POST /pdf/preview` existing.
+- **No embedded PDF reader.** The Guide Feature opens the generated PDF in a separate browser tab for preview; the Portal does not embed a PDF viewer.
 - **No email delivery of a guide**, despite document-service having a working email module with two
   endpoints.
 - **No print-optimised page.** The guides are PDFs, not a styled print stylesheet.
