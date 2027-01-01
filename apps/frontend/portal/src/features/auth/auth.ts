@@ -15,7 +15,7 @@ type AuthenticatedUser = AuthUser | null;
 
 const auth = configureAuth<
   AuthenticatedUser,
-  Error,
+  unknown,
   CredentialsDto,
   CredentialsDto
 >({
