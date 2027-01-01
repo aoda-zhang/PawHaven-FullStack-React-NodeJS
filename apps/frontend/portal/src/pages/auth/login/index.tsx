@@ -2,14 +2,16 @@ import { useZodResolver } from '@pawhaven/frontend-core';
 import { CredentialsSchema, type CredentialsDto } from '@pawhaven/shared/types';
 import { Button } from '@pawhaven/ui';
 import { FormInput } from '@pawhaven/ui/form';
+import { useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { AuthLayout } from '../AuthLayout';
 
-import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
+import { useLogin } from '@/shared/features/auth/api';
+import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 export const Login = () => {
   const resolver = useZodResolver(CredentialsSchema);
@@ -17,9 +19,11 @@ export const Login = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
-  const { login, isPending } = useGlobalContext();
+  const queryClient = useQueryClient();
+  const loginMutation = useLogin();
 
   const from = searchParams.get(routeSearchParams.redirect) ?? routePaths.home;
+  const isPending = loginMutation.isPending;
 
   return (
     <AuthLayout>
@@ -36,13 +40,18 @@ export const Login = () => {
             className="mt-5 space-y-3"
             noValidate
             onSubmit={formProps.handleSubmit((data) => {
-              login(
+              loginMutation.mutate(
                 {
                   email: data.email,
                   password: data.password,
                 },
                 {
-                  onSuccess: () => navigate(from, { replace: true }),
+                  onSuccess: () => {
+                    queryClient.removeQueries({
+                      queryKey: bootstrapQueryKeys.all(),
+                    });
+                    navigate(from, { replace: true });
+                  },
                 },
               );
             })}
