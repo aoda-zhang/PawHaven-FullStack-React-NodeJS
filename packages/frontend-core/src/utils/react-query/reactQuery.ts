@@ -71,7 +71,7 @@ const handleError = ({ queryOptions, errorInfo, meta }: ErrorHandleType) => {
 
   switch (errorInfo.type) {
     case httpRequestErrors.AUTH:
-      queryOptions?.onAuthError?.()
+      queryOptions?.onAuthError?.();
       if (shouldShowGlobalToast) {
         showErrorToast(errorMessage, {
           ...(metaData?.toastOptions ?? {}),
