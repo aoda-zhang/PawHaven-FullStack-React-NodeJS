@@ -229,7 +229,7 @@ The shell lives in `app/layout/` and holds no data access. Bootstrap data lives 
 
 The unauthenticated redirect lives in the app layer, not in `pages/auth/`: `onAuthError` in
 `app/providers/QueryProvider.tsx` replaces the location when a request comes back `401`, and
-`AuthenticatedLayout` in `pages/auth/route.tsx` renders a `<Navigate>` to the login page. The auth
+`AuthenticatedLayout` in `app/router/guards/AuthenticatedLayout.tsx` renders a `<Navigate>` to the login page. The auth
 page owns the mutations that invalidate the current-user query those two read.
 
 The cache key is built from a `{ userID, menuUpdateAt }` scope object rather than a flat key, which
