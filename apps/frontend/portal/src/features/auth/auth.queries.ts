@@ -1,3 +1,4 @@
+import type { ApiErrorInfo } from '@pawhaven/frontend-core';
 import { queryOptions } from '@tanstack/react-query';
 
 import { getCurrentUser } from './auth.api';
@@ -15,20 +16,22 @@ const SERVER_ERROR_MIN_STATUS = 500;
 const SERVER_ERROR_MAX_STATUS = 599;
 
 const isRetryableSessionError = (error: unknown): boolean => {
-  if (typeof error !== 'object' || error === null || !('status' in error)) {
-    return true;
+  if (typeof error !== 'object' || error === null || !('type' in error)) {
+    return false;
   }
 
-  const { status } = error;
-  if (status === null || status === undefined) {
-    return true;
-  }
+  const apiError = error as ApiErrorInfo;
+  const { status, type } = apiError;
 
   return (
-    typeof status === 'number' &&
-    (status === REQUEST_TIMEOUT_STATUS ||
-      status === RATE_LIMIT_STATUS ||
-      (status >= SERVER_ERROR_MIN_STATUS && status <= SERVER_ERROR_MAX_STATUS))
+    type === 'NETWORK' ||
+    type === 'SERVER' ||
+    type === 'MAINTENANCE' ||
+    status === REQUEST_TIMEOUT_STATUS ||
+    status === RATE_LIMIT_STATUS ||
+    (typeof status === 'number' &&
+      status >= SERVER_ERROR_MIN_STATUS &&
+      status <= SERVER_ERROR_MAX_STATUS)
   );
 };
 
