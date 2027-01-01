@@ -12,9 +12,9 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthLoader, useLogin, useLogout, useRegister, useUser } from '../auth';
+import { authQueryKeys } from '../auth.queryKeys';
 
 import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
-import { authQueryKeys } from '../auth.queryKeys';
 
 vi.mock('../auth.api', () => ({
   getCurrentUser: vi.fn().mockResolvedValue(null),
@@ -130,7 +130,9 @@ describe('Auth hooks using TanStack Query', () => {
     expect(
       queryClient.getQueryState(sharedQueryKeys.rescueCases.all()),
     ).toBeUndefined();
-    expect(queryClient.getQueryState(sharedQueryKeys.home.all())).toBeUndefined();
+    expect(
+      queryClient.getQueryState(sharedQueryKeys.home.all()),
+    ).toBeUndefined();
   });
 
   it('useUser reads the current-user query cache', async () => {
