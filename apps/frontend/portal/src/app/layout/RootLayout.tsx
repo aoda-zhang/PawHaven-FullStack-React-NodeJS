@@ -1,5 +1,6 @@
 import { Loading, NotificationBanner, Toast } from '@pawhaven/ui';
 import { Suspense } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,7 +17,7 @@ import { RootLayoutMenu } from './RootLayoutMenu';
 
 import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { useGlobalState } from '@/app/store/globalReducer';
-import { useBootstrapQuery } from '@/features/bootstrap/bootstrap.queries';
+import { bootstrapQueryOptions } from '@/features/bootstrap/bootstrap.queries';
 import type { BootstrapScope } from '@/features/bootstrap/bootstrap.queryKeys';
 import { ContentFallback } from '@/shared/components/ContentFallback';
 
@@ -29,7 +30,8 @@ export const RootLayout = () => {
     userID: userInfo?.userId ?? '',
     menuUpdateAt: '',
   };
-  const { data: bootstrapData } = useBootstrapQuery(scope, {
+  const { data: bootstrapData } = useQuery({
+    ...bootstrapQueryOptions(scope),
     enabled:
       !isAuthPage && authStatus !== 'checking' && authStatus !== 'unavailable',
   });
