@@ -11,4 +11,5 @@ export const sharedQueryKeys = {
   },
   rescueCases: {
     all: () => ['rescueCases'] as const,
+  },
 } as const;
