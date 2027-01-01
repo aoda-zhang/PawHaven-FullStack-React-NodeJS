@@ -2,7 +2,7 @@ import { getRequestQueryOptions } from '@pawhaven/frontend-core';
 import { QueryClient } from '@tanstack/react-query';
 
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
-import { removeUserScopedPageQueries } from '@/app/queryInvalidation/queryInvalidationPolicies';
+import { removeSessionDependentPageQueries } from '@/app/queryInvalidation/queryInvalidationPolicies';
 import { loadConfig } from '@/config';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
@@ -27,7 +27,7 @@ export const getQueryClient = (): QueryClient => {
       onAuthError: () => {
         client?.removeQueries({ queryKey: bootstrapQueryKeys.all() });
         if (client) {
-          removeUserScopedPageQueries(client);
+          removeSessionDependentPageQueries(client);
         }
         const { pathname, search } = window.location;
         const isAuthPage =
