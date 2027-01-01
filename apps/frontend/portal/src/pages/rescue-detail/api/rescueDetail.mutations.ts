@@ -13,7 +13,6 @@ const useFollowStatusMutation = (
   return useMutation({
     mutationKey: ['animalFollow', type],
     mutationFn,
-    meta: { isShowClientError: true },
     onMutate: async (animalId) => {
       await queryClient.cancelQueries({
         queryKey: rescueDetailQueryKeys.followStatus(animalId),
