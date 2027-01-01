@@ -1,6 +1,6 @@
-# Feature: Rescue Guide (`portal/src/features/rescue-guide`)
+# Page: Rescue Guide (`portal/src/pages/rescue-guide`)
 
-> **Status**: Implemented · **Verified against**: `core-service/modules/guide`, `document-service/modules/pdf`, `portal/features/rescue-guide`
+> **Status**: Implemented · **Verified against**: `core-service/modules/guide`, `document-service/modules/pdf`, `portal/pages/rescue-guide`, `portal/features/guide`
 > **Feature docs**: [README](README.md) · **Sources**: [System Architecture §10](../context/system-architecture-overview.md#10-design-decisions) · [Design tokens](../../packages/design-system/src/tokens)
 
 `/rescue/guides`, four printable rescue guides rendered to PDF on demand. The catalogue is four
@@ -67,7 +67,7 @@ flowchart TD
     O --> P[Browser blob download]
 ```
 
-The request body carries **only the template**. Locale travels in the `X-locale` **header**, not
+The page delegates the PDF request to the cross-page Guide Feature (`features/guide/guidePdf.api.ts`); that Feature owns the single canonical `POST /core/guide/pdf` request. The request body carries **only the template**. Locale travels in the `X-locale` **header**, not
 the body: `apiClient` attaches it, the controller reads it with `firstLocale()` (the first entry of
 a comma-separated list), and `GuideService` forwards it explicitly to document-service — because
 `PdfService` resolves the rendering locale from that header. Sending it in the body as well would
