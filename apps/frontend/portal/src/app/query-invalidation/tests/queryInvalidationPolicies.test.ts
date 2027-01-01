@@ -4,10 +4,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   invalidateReportAnimalCreatedQueries,
   removeSessionDependentPageQueries,
+  removeSessionDependentQueries,
 } from '../queryInvalidationPolicies';
 
 import { homeQueryKeys } from '@/pages/home/api/home.queryKeys';
 import { rescueCasesQueryKeys } from '@/pages/rescue-cases/api/rescueCases.queryKeys';
+import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 describe('query invalidation policies', () => {
   let queryClient: QueryClient | undefined;
@@ -38,6 +40,25 @@ describe('query invalidation policies', () => {
 
     removeSessionDependentPageQueries(queryClient);
 
+    expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
+    expect(
+      queryClient.getQueryState(rescueCasesQueryKeys.list()),
+    ).toBeUndefined();
+  });
+
+  it('removes Bootstrap and page queries when the authenticated session changes', () => {
+    queryClient = new QueryClient();
+    const bootstrapKey = bootstrapQueryKeys.data({
+      userId: 'user-1',
+      menuUpdateAt: '',
+    });
+    queryClient.setQueryData(bootstrapKey, { menus: [] });
+    queryClient.setQueryData(homeQueryKeys.content(), { title: 'Home' });
+    queryClient.setQueryData(rescueCasesQueryKeys.list(), []);
+
+    removeSessionDependentQueries(queryClient);
+
+    expect(queryClient.getQueryState(bootstrapKey)).toBeUndefined();
     expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
     expect(
       queryClient.getQueryState(rescueCasesQueryKeys.list()),
