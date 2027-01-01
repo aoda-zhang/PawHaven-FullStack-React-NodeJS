@@ -201,7 +201,7 @@ The 7 portal routes are literals in `router/router.tsx` and `routePaths.ts`:
 | `/rescue/guides`           | `routePaths.rescueGuides`     | `RescueGuide`     | Yes     | Public                |
 | `/rescue-cases`            | `routePaths.rescueCases`      | `RescueCasesPage` | Yes     | Public                |
 | `/rescue/detail/:animalID` | `routePaths.rescueCaseDetail` | `RescueDetail`    | Yes     | Public                |
-| `/report-animal`           | `routePaths.reportAnimal`     | `ReportAnimal`    | Yes     | `AuthenticatedLayout` |
+| `/report-animal`           | `routePaths.reportAnimal`     | `ReportAnimal`    | Yes     | Public (guard not mounted) |
 | `*`                        | —                             | `NotFound`        | —       | Public                |
 
 Adding a route is a code change and a rebuild. `NotFound` is the landing point for all 13 dead
@@ -229,7 +229,7 @@ The shell lives in `app/layout/` and holds no data access. Bootstrap data lives 
 
 The unauthenticated redirect lives in the app layer, not in `pages/auth/`: `onAuthError` in
 `app/providers/queryClient.ts` replaces the location when a request comes back `401`, and
-`AuthenticatedLayout` in `app/router/guards/AuthenticatedLayout.tsx` renders a `<Navigate>` to the login page. The Auth Feature owns the mutations and current-user cache transitions; auth pages compose those operations.
+`AuthenticatedLayout` in `app/router/guards/AuthenticatedLayout.tsx` is the available route guard, but is not currently mounted on `/report-animal`. The Auth Feature owns the mutations and current-user cache transitions; auth pages compose those operations.
 
 The cache key is built from a `{ userID, menuUpdateAt }` scope object rather than a flat key, which
 is the correct shape for a query that varies per user.
