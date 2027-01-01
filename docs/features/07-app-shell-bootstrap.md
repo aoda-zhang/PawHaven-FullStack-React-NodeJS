@@ -158,8 +158,8 @@ Three behaviours here are easy to miss and worth stating outright:
 The frontend cache key is `{ userID, menuUpdateAt }`, scoped with the user returned by the backend-
 validated current-user query. Anonymous visitors use an empty `userID`; authenticated visitors use
 their current user id. `menuUpdateAt` is not tracked yet and is always empty. Bootstrap is disabled
-while auth is checking or unavailable and on auth pages. Login, registration and logout clear the
-bootstrap cache so a previous session's menus cannot be reused.
+while auth is checking or unavailable and on auth pages. Bootstrap queries declare `meta.authScoped = true`; Auth mutations cancel and remove auth-scoped
+queries during session transitions, without importing the Bootstrap Feature or placing its key in Shared.
 
 ## 3. Endpoints
 
