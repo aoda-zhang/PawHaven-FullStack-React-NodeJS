@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GlobalProvider, useGlobalContext } from './GlobalProvider';
 
 import { authQueryKeys } from '@/features/auth/auth.queryKeys';
-import { apiClient } from '@/shared/utils/apiClient';
+import { apiClient } from '@/shared/lib/api-client/apiClient';
 
 const mocks = vi.hoisted(() => ({
   changeLanguage: vi.fn().mockResolvedValue(undefined),
@@ -25,7 +25,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-vi.mock('@/shared/utils/apiClient', () => ({
+vi.mock('@/shared/lib/api-client/apiClient', () => ({
   apiClient: {
     get: vi.fn(),
   },
