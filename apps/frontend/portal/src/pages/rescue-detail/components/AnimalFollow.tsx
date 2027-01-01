@@ -36,11 +36,13 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
   const isPending = followMutation.isPending || unfollowMutation.isPending;
   const isError =
     isUserError || followMutation.isError || unfollowMutation.isError;
-  const errorKey = isUserError
-    ? 'auth.current_user_check_failed'
-    : followMutation.isError
-      ? 'rescueDetail.follow_error'
-      : 'rescueDetail.unfollow_error';
+  let errorKey = 'rescueDetail.unfollow_error';
+
+  if (isUserError) {
+    errorKey = 'auth.current_user_check_failed';
+  } else if (followMutation.isError) {
+    errorKey = 'rescueDetail.follow_error';
+  }
 
   const handleFollow = () => {
     if (isUserError) {
@@ -72,7 +74,13 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
           isPending={isPending}
           isError={isError}
           errorKey={errorKey}
-          onRetry={isUserError ? () => void refetchCurrentUser() : undefined}
+          onRetry={
+            isUserError
+              ? async () => {
+                  await refetchCurrentUser();
+                }
+              : undefined
+          }
           retryLabel={t('auth.retry')}
           onFollow={handleFollow}
           onUnfollow={handleUnfollow}
