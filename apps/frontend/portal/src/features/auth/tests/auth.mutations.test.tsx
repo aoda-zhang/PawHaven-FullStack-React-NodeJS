@@ -2,8 +2,8 @@ import '@testing-library/jest-dom/vitest';
 
 import type { AuthUser } from '@pawhaven/shared/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, act } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useLogin, useLogout, useRegister } from '../auth.mutations';
 import { currentUserQueryOptions } from '../auth.queries';
@@ -67,11 +67,15 @@ describe('Auth mutations — session cache handoff', () => {
       userId: 'u-123',
     });
     expect(queryClient.getQueryState(authScopedQueryKey)).toBeUndefined();
-    expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({ heroStats: {} });
-    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual({});
+    expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({
+      heroStats: {},
+    });
+    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual(
+      {},
+    );
   });
 
-  it('registration caches the newly registered user and removes auth-scoped cache data', async () => {
+  it('registration caches the new user and preserves public page caches', async () => {
     const { result } = renderHook(() => useRegister(), {
       wrapper: createWrapper(queryClient),
     });
@@ -87,11 +91,15 @@ describe('Auth mutations — session cache handoff', () => {
       userId: 'u-456',
     });
     expect(queryClient.getQueryState(authScopedQueryKey)).toBeUndefined();
-    expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({ heroStats: {} });
-    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual({});
+    expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({
+      heroStats: {},
+    });
+    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual(
+      {},
+    );
   });
 
-  it('logout cancels an in-flight current-user request before clearing session-scoped data', async () => {
+  it('logout cancels an in-flight current-user request and clears only session-scoped data', async () => {
     let resolveCurrentUser: (value: AuthUser) => void = () => {};
     const currentUserRequest = new Promise<AuthUser>((resolve) => {
       resolveCurrentUser = resolve;
@@ -123,7 +131,11 @@ describe('Auth mutations — session cache handoff', () => {
 
     expect(queryClient.getQueryData(authQueryKeys.current())).toBeNull();
     expect(queryClient.getQueryState(authScopedQueryKey)).toBeUndefined();
-    expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({ heroStats: {} });
-    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual({});
+    expect(queryClient.getQueryData(sharedQueryKeys.home.all())).toEqual({
+      heroStats: {},
+    });
+    expect(queryClient.getQueryData(sharedQueryKeys.rescueCases.all())).toEqual(
+      {},
+    );
   });
 });
