@@ -61,7 +61,6 @@ export const RootLayout = () => {
               <span>{t('auth.current_user_check_failed')}</span>
               <Button
                 type="button"
-                size="sm"
                 variant="outline"
                 onClick={async () => {
                   await refetchCurrentUser();
