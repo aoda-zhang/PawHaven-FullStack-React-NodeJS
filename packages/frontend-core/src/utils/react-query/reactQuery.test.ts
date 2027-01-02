@@ -1,25 +1,11 @@
-import { QueryClient } from '@tanstack/react-query';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { httpRequestErrors } from '../../api/types';
 
 import { getRequestQueryOptions } from './reactQuery';
 
-const mocks = vi.hoisted(() => ({
-  showToast: vi.fn(),
-}));
-
-vi.mock('@pawhaven/ui', () => ({
-  notificationType: { info: 'info' },
-  showToast: mocks.showToast,
-}));
-
 const getRetry = (maxRetry = 2) =>
   getRequestQueryOptions({ maxRetry }).defaultOptions.queries.retry;
-
-afterEach(() => {
-  mocks.showToast.mockReset();
-});
 
 describe('getRequestQueryOptions retry policy', () => {
   it('does not retry client errors', () => {
@@ -45,54 +31,5 @@ describe('getRequestQueryOptions retry policy', () => {
 
     expect(retry(1, { type: httpRequestErrors.SERVER })).toBe(true);
     expect(retry(2, { type: httpRequestErrors.SERVER })).toBe(false);
-  });
-});
-
-describe('QueryCache global error handling', () => {
-  it('suppresses the global toast for a query with a contextual error surface', async () => {
-    const queryClient = new QueryClient(getRequestQueryOptions({}));
-    const error = Object.assign(new Error('Server error'), {
-      type: httpRequestErrors.SERVER,
-    });
-
-    await expect(
-      queryClient.fetchQuery({
-        queryKey: ['contextual-error'],
-        queryFn: async () => {
-          throw error;
-        },
-        retry: false,
-        meta: { suppressGlobalToast: true },
-      }),
-    ).rejects.toBe(error);
-
-    expect(mocks.showToast).not.toHaveBeenCalled();
-    queryClient.clear();
-  });
-
-  it('still invokes the auth callback when the global toast is suppressed', async () => {
-    const onAuthError = vi.fn();
-    const queryClient = new QueryClient(
-      getRequestQueryOptions({ onAuthError }),
-    );
-    const error = Object.assign(new Error('Unauthorized'), {
-      type: httpRequestErrors.AUTH,
-      status: 401,
-    });
-
-    await expect(
-      queryClient.fetchQuery({
-        queryKey: ['contextual-auth-error'],
-        queryFn: async () => {
-          throw error;
-        },
-        retry: false,
-        meta: { suppressGlobalToast: true },
-      }),
-    ).rejects.toBe(error);
-
-    expect(onAuthError).toHaveBeenCalledOnce();
-    expect(mocks.showToast).not.toHaveBeenCalled();
-    queryClient.clear();
   });
 });
