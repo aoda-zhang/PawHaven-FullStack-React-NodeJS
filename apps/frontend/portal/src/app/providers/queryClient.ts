@@ -1,7 +1,7 @@
 import { getRequestQueryOptions } from '@pawhaven/frontend-core';
 import { QueryClient } from '@tanstack/react-query';
 
-import { resetSessionAfterUnauthorized } from '@/app/query-invalidation/queryInvalidationPolicies';
+import { handleUnauthorizedSession } from '@/app/session/sessionLifecycle';
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 import { loadConfig } from '@/config';
 
@@ -25,7 +25,7 @@ export const getQueryClient = (): QueryClient => {
       gcTime: queryConfig?.gcTime ?? THIRTY_MINUTES_MS,
       onAuthError: () => {
         const resetPromise = client
-          ? resetSessionAfterUnauthorized(client)
+          ? handleUnauthorizedSession(client)
           : Promise.resolve();
         const { pathname, search } = window.location;
         const isAuthPage =
