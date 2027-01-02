@@ -35,7 +35,11 @@ switch (stage) {
       env.WORKFLOW_LINT,
       env.CI === 'true' || env.DEPS === 'true',
     );
-    check('dependency review', env.SECURITY, prValidationRequired && env.DEPS === 'true');
+    check(
+      'dependency review',
+      env.SECURITY,
+      prValidationRequired && (env.DEPS === 'true' || env.CI === 'true'),
+    );
     break;
   case 'core':
     check('static analysis', env.STATIC, true);
