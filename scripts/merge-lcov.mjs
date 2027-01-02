@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * Merges the per-package lcov reports into a single report at the repository root so the Sonar
- * scanner can read one `sonar.javascript.lcov.reportPaths` entry.
+ * Merge package LCOV reports into one repository-root report for SonarQube.
  *
- * Every `SF:` value is rewritten as a repository-relative path; both absolute paths and paths
- * relative to the package root are accepted. Missing reports fail the run by name so CI points at
- * the package whose coverage command did not produce output.
+ * Vitest/V8 can emit LCOV records for generated or copied assets (for example,
+ * fonts copied into an ignored source directory during the document-service
+ * prebuild). Sonar's JavaScript/TypeScript coverage importer only accepts
+ * source files, so retain existing JavaScript/TypeScript source records and
+ * discard non-code or missing paths before publishing the merged report.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,6 +25,17 @@ const PACKAGES = [
   'apps/frontend/portal',
   'apps/backend/document-service',
 ];
+
+const SOURCE_EXTENSIONS = new Set([
+  '.cjs',
+  '.cts',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.mts',
+  '.ts',
+  '.tsx',
+]);
 
 const OUTPUT = path.join(repoRoot, 'coverage/lcov.info');
 
@@ -55,7 +67,40 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-const lines = [];
+const includedRecords = [];
+const skippedNonSource = [];
+const skippedMissing = [];
+
+const appendRecord = (packageDir, recordLines) => {
+  if (recordLines.length === 0) return;
+
+  const sourceLineIndex = recordLines.findIndex((line) =>
+    line.startsWith('SF:'),
+  );
+
+  if (sourceLineIndex === -1) {
+    throw new Error(
+      `lcov record in ${packageDir} is missing its SF source-file entry`,
+    );
+  }
+
+  const sourceFile = recordLines[sourceLineIndex].slice(3).trim();
+  const relativePath = toRepoRelative(packageDir, sourceFile);
+  const extension = path.extname(relativePath).toLowerCase();
+
+  if (!SOURCE_EXTENSIONS.has(extension)) {
+    skippedNonSource.push(relativePath);
+    return;
+  }
+
+  if (!fs.existsSync(path.join(repoRoot, relativePath))) {
+    skippedMissing.push(relativePath);
+    return;
+  }
+
+  recordLines[sourceLineIndex] = `SF:${relativePath}`;
+  includedRecords.push(recordLines);
+};
 
 for (const packageDir of PACKAGES) {
   const report = fs.readFileSync(
@@ -63,19 +108,40 @@ for (const packageDir of PACKAGES) {
     'utf8',
   );
 
-  for (const line of report.split('\n')) {
-    if (line.startsWith('SF:')) {
-      lines.push(`SF:${toRepoRelative(packageDir, line.slice(3).trim())}`);
-    } else if (line.length > 0) {
-      lines.push(line);
+  let recordLines = [];
+
+  for (const line of report.split(/\r?\n/)) {
+    if (line.length > 0) recordLines.push(line);
+
+    if (line === 'end_of_record') {
+      appendRecord(packageDir, recordLines);
+      recordLines = [];
     }
+  }
+
+  if (recordLines.length > 0) {
+    throw new Error(
+      `unterminated LCOV record in ${packageDir}/coverage/lcov.info`,
+    );
   }
 }
 
+const outputLines = includedRecords.flat();
 fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
-fs.writeFileSync(OUTPUT, `${lines.join('\n')}\n`);
+fs.writeFileSync(OUTPUT, `${outputLines.join('\n')}\n`);
 
-const sources = lines.filter((line) => line.startsWith('SF:')).length;
 console.log(
-  `merge-lcov: wrote ${path.relative(repoRoot, OUTPUT)} with ${sources} source file(s) from ${PACKAGES.length} package(s)`,
+  `merge-lcov: wrote ${path.relative(repoRoot, OUTPUT)} with ${includedRecords.length} source file(s) from ${PACKAGES.length} package(s)`,
 );
+
+if (skippedNonSource.length > 0) {
+  console.log(
+    `merge-lcov: skipped ${skippedNonSource.length} non-source coverage record(s): ${skippedNonSource.join(', ')}`,
+  );
+}
+
+if (skippedMissing.length > 0) {
+  console.warn(
+    `merge-lcov: skipped ${skippedMissing.length} missing source file(s): ${skippedMissing.join(', ')}`,
+  );
+}
