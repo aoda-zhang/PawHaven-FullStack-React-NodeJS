@@ -24,10 +24,9 @@ export const RootLayout = () => {
   const { isSysMaintain } = useGlobalState();
   const { isMenuAvailable, isFooterAvailable, isAuthPage } =
     useMenuVisibility();
-  const {
-    data: currentUser,
-    isPending: isCurrentUserPending,
-  } = useUser({ enabled: !isAuthPage });
+  const { data: currentUser, isPending: isCurrentUserPending } = useUser({
+    enabled: !isAuthPage,
+  });
   const scope: BootstrapScope = {
     userId: currentUser?.userId ?? '',
     menuUpdateAt: '',
