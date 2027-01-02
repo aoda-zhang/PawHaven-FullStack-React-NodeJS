@@ -10,7 +10,7 @@ import { rescueCasesQueryKeys } from '@/pages/rescue-cases/api/rescueCases.query
 import { rescueDetailQueryKeys } from '@/pages/rescue-detail/api/rescueDetail.queryKeys';
 import { authQueryKeys } from '@/shared/features/auth/api';
 
-import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
+import { bootstrapQueryKeys } from '@/shared/features/bootstrap/bootstrap.queryKeys';
 
 const createDeferred = <T>() => {
   let resolve: (value: T) => void = () => {};
