@@ -240,11 +240,12 @@ return before the global error handler runs, including failed background refetch
 not invoke `onAuthError` or show a global toast. This is not a route guard. No authenticated-only route is currently mounted: all current
 pages are public, and `/report-animal` explicitly supports guest submissions. If a future page needs
 a session, compose its guard at the router level using the shared current-user query. Login,
-registration and logout use the shared Auth mutations. Session-dependent cache cleanup is centralized
-in the app-level `removeSessionDependentQueries` policy, which removes Bootstrap, Home, Rescue
-Cases and Rescue Detail follow-status queries after login, registration or logout. A global
-authentication `401` also cancels the current-user query, sets its cache to `null`, and removes the
-same session-dependent page data.
+registration and logout use the shared Auth mutations. Session-dependent cache cleanup is coordinated by
+`app/session/sessionLifecycle.ts`. Feature query keys remain owned by their respective features;
+the app-level `clearSessionScopedQueries` workflow removes Bootstrap, Home, Rescue Cases and
+Rescue Detail follow-status queries after login, registration or logout. A global authentication
+`401` is handled by `handleUnauthorizedSession`, which cancels the current-user query, sets its
+cache to `null`, and clears the same session-scoped data.
 
 ## 7. What Does Not Exist
 
