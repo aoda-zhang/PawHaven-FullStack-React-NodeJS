@@ -88,7 +88,7 @@ jobs:
   workflow-lint:
     name: Workflow Lint
     needs: [changes]
-    if: ${{ needs.changes.outputs.ci == 'true' || needs.changes.outputs.deps == 'true' }}
+    if: ${{ needs.changes.outputs.ci == 'true' || (needs.changes.outputs.deps == 'true' || needs.changes.outputs.ci == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
