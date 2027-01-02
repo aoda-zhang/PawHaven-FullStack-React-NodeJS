@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { NavigateFunction } from 'react-router-dom';
 
-import { removeSessionDependentQueries } from '@/app/query-invalidation/queryInvalidationPolicies';
+import { clearSessionScopedQueries } from '@/app/session/sessionLifecycle';
 import { routePaths } from '@/app/router/routePaths';
 import { useLogout } from '@/shared/features/auth/api';
 
@@ -62,7 +62,7 @@ export const useMenuNavigation = ({
     if (isLogoutItem(item) && !logoutMutation.isPending) {
       logoutMutation.mutate(undefined, {
         onSuccess: () => {
-          removeSessionDependentQueries(queryClient);
+          clearSessionScopedQueries(queryClient);
           navigate(routePaths.login, { replace: true });
         },
       });
