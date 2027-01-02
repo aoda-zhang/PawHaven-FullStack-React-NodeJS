@@ -21,13 +21,11 @@
 
 ### 2.1 New page
 
-The app layer is `src/app/` in five segments. `init/` coordinates application startup; current-session
-state and authentication operations belong in `shared/features/auth/`. App/router consumers use that
-capability for route decisions and redirects. Application bootstrap data is an app-wide capability in
-`shared/widgets/bootstrap/`. `layout/` composes the shell and may consume shared Auth and Bootstrap
-queries needed to render shell-level state such as the current-user menu; it must not fetch
-page-specific business data or call `apiClient` directly. `providers/` composes the runtime,
-`router/` holds the URL table and composes the routes, and `store/` holds Redux.
+The app layer is `src/app/` in five segments. `init/` coordinates application startup. Current-session
+state and authentication operations belong in `shared/features/auth/`; `layout/` may consume the shared
+current-user query for shell-level state. Application bootstrap data is an app-wide capability in
+`shared/widgets/bootstrap/`. `providers/` composes the runtime, `router/` holds the URL table and
+composes the routes, and `store/` holds Redux.
 
 A page slice is `pages/<slice>/`: `route.tsx` exports the routes, `index.tsx` is the page container,
 and `api/`, `components/` and `tests/` sit beside them. A slice adds `types.ts`, `constants.ts` or
@@ -63,27 +61,17 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | `<name>.queryKeys.ts` | the key factory           | no string literals outside it; private keys nest under the base key |
 | `<name>.mutations.ts` | write hooks               | on success write the query or invalidate it — never leave both      |
 
-The table above describes the common page-slice convention. It is not a mandatory file split for every
-shared capability. For `shared/features/<capability>/`, group related code around the capability's
-workflow: keep a request function beside its Query options/hook or Mutation when those pieces form one
-operation. Do not mechanically create separate API, Query, Query Key and Mutation files. The Auth
-feature follows the Next.js Auth pattern from Bulletproof React: `api.ts` owns the request functions,
-the stable current-user key and Query options, and the login/register/logout mutations. Split the file
-only when its size or responsibilities make a real boundary necessary.
-
 - `apiClient` is reached from page `*.api.ts` files and shared capability modules that own requests.
   Nothing else imports it.
 - The client unwraps the success envelope; a caller receives the payload, not the envelope.
 - Errors arrive already normalized, carrying `traceId`. Display it on error surfaces.
-- The global QueryCache/MutationCache handler shows API failures as toast notifications by default. `QueryCache.onError` returns before invoking global handlers when the query already has cached data, including after a failed background refetch; in that case neither `onAuthError` nor a toast runs. `meta.suppressGlobalToast = true` suppresses only the toast when error handling runs; it does not change that cached-data early return. Mutation errors are handled through `MutationCache` and do not use this query-cache shortcut. Do not render the same failure both inline and as a global toast.
-- Authentication state is server state: the shared Auth feature owns the current-user query and
-  login/register/logout mutations. App/router composition decides which routes require a user and
-  what unauthenticated navigation should do; the Auth feature does not import or control the router.
+- `frontend-core` normalizes a `401` to `httpRequestErrors.AUTH`. The portal handles it through the
+  app-level QueryClient callback. The shared Auth feature owns the current-user query and authentication
+  mutations; app/router composition owns redirects.
 - `download`/`postBlob` responses bypass the envelope; nothing to unwrap.
-- Query Keys stay with the Page or shared capability that owns the corresponding query. Cross-Page
-  invalidation is coordinated by an application-level policy under `app/query-invalidation/`; that
-  policy imports the owning Page's Query Key factories. Do not duplicate Page Query Keys in a global
-  `sharedQueryKeys` registry, and do not make one Page import another Page's Query Keys.
+- A key belongs in `src/shared/constants/sharedQueryKeys.ts` only when something outside its owner must
+  reach it — `sharedQueryKeys.rescueCases.all()`, because `report-animal` clears a slice it does not
+  own. Every other key stays with its owner.
 - Server state never enters Redux.
 - Page-primary reads use `useSuspenseQuery`; the layout `Suspense` fallback owns their loading UI, so
   no query carries a loading `meta` and no page renders a skeleton. The lazy-route chunk window is
@@ -110,15 +98,14 @@ only when its size or responsibilities make a real boundary necessary.
 | Shell chrome and error surfaces — brand, language selector, image upload, not-found, system error, router error fallback | `packages/frontend-core/src/components/`                                    |
 | Shared logic and hooks — date formatting, locale, storage, query defaults                                                | `packages/frontend-core/src/utils/` and `packages/frontend-core/src/hooks/` |
 | Portal-only shared code                                                                                                  | `apps/frontend/portal/src/shared/`                                          |
-| Cross-page Portal workflow/capability with its own API or model                                                            | `apps/frontend/portal/src/shared/features/<capability>/`                      |
-| Reusable app-wide UI/data surface with a distinct public entry point                                                       | `apps/frontend/portal/src/shared/widgets/<widget>/`                           |
+| Cross-page Portal capability with its own API or model                                                                    | `apps/frontend/portal/src/shared/widgets/<capability>/`                      |
 | Environment config                                                                                                       | `src/config/`                                                               |
 
 Before moving a component into a package, remove its app dependencies: pass resolved hook state and
 literal values as props, and pass render slots (`footer?: ReactNode`). A package must never import from
 `apps/`.
 
-#### Portal shared feature
+#### Portal shared widget
 
 Use `packages/ui` for generic, business-agnostic UI primitives. When Portal-specific presentation
 is reused by multiple Portal pages, place it in `src/shared/components/<domain>/`. Keep it
@@ -126,15 +113,12 @@ presentation-only: page containers own queries, mutations, navigation and filter
 receive the required data and callbacks as props. Consumers import the component from its owning file,
 never from another page slice.
 
-Use `src/shared/features/<capability>/` when a cross-page or app-wide business capability owns a
-cohesive workflow and its API/model. Use `src/shared/widgets/<widget>/` for a reusable app-wide UI/data
-surface with a distinct public entry point, such as Bootstrap. A widget may own the data access needed
-for that surface; it is not a generic bucket for every shared workflow. Keep files flat by default. Group related API, Query and Mutation code by operation/capability when
-that keeps the flow cohesive; do not split files mechanically by technical layer. Add a barrel only
-when it defines a deliberate public API for consumers. Introduce subdirectories only when the feature's
-size or responsibilities genuinely require grouping. A capability used by only one page remains in
-that page's slice. Do not create `src/modules/` or move page-owned code into shared merely to avoid
-a directory.
+Use `src/shared/widgets/<capability>/` when a cross-page or app-wide capability owns its own workflow.
+Keep files flat by default and import each responsibility from its owning file; avoid re-export-only
+`index.ts` barrels. Introduce a subdirectory only when the widget's size or responsibilities genuinely
+require grouping. Application bootstrap data belongs in `shared/widgets/bootstrap/`, not `app/init/`.
+A capability used by only one page remains in that page's slice. Do not create `src/modules/` or move
+page-owned code into shared merely to avoid a directory.
 
 ### 2.5 Token or style
 
@@ -189,15 +173,15 @@ direction ([Frontend Architecture](frontend-architecture.md) §2).
 - Typed Redux hooks only: `useReduxDispatch`, `useReduxSelector` from `@/app/store/reduxHooks`. Raw
   `useDispatch`/`useSelector` outside that file is a defect.
 - `useGlobalState` from `@/app/store/globalReducer` is the per-slice convenience hook.
-- The shared Auth feature is the sole owner of authentication state and operations. Its `useUser`,
-  `useLogin`, `useRegister` and `useLogout` hooks use TanStack Query. Do not add authentication state
-  to GlobalProvider, Redux, localStorage, or another Context. App/router composition consumes the
-  capability and owns redirects. The UI language comes from `useTranslation()`.
+- The shared Auth feature is the single owner of authentication state and operations. Consumers use
+  its current-user query and login/register/logout mutations rather than duplicating user state in
+  GlobalProvider, Redux, localStorage or another Context. The UI language comes from `useTranslation()`.
 - `store.getState()` appears in loaders, never in a component.
 - Query cache persistence is opt-in per query with `meta.persist = true`; the default keeps nothing on
   disk.
 - Query cache persistence and Redux persistence are different systems — the whitelist in
   `persistReducers.ts` decides Redux, nothing decides Query.
+
 ## 4. Types
 
 | Situation                   | Home                                     | Import                   |
