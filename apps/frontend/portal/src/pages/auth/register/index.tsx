@@ -9,8 +9,8 @@ import { useNavigate } from 'react-router-dom';
 
 import { AuthLayout } from '../AuthLayout';
 
-import { clearSessionScopedQueries } from '@/app/session/sessionLifecycle';
 import { routePaths } from '@/app/router/routePaths';
+import { clearSessionScopedQueries } from '@/app/session/sessionLifecycle';
 import { useRegister } from '@/shared/features/auth/api';
 
 export const Register = () => {

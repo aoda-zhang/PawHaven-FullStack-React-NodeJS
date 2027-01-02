@@ -4,8 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { NavigateFunction } from 'react-router-dom';
 
-import { clearSessionScopedQueries } from '@/app/session/sessionLifecycle';
 import { routePaths } from '@/app/router/routePaths';
+import { clearSessionScopedQueries } from '@/app/session/sessionLifecycle';
 import { useLogout } from '@/shared/features/auth/api';
 
 const LOGOUT_MENU_CLASS = 'logout';

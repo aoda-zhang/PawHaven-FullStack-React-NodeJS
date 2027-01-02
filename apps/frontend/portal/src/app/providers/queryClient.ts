@@ -1,8 +1,8 @@
 import { getRequestQueryOptions } from '@pawhaven/frontend-core';
 import { QueryClient } from '@tanstack/react-query';
 
-import { handleUnauthorizedSession } from '@/app/session/sessionLifecycle';
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
+import { handleUnauthorizedSession } from '@/app/session/sessionLifecycle';
 import { loadConfig } from '@/config';
 
 const FIVE_MINUTES_MS = 300_000;

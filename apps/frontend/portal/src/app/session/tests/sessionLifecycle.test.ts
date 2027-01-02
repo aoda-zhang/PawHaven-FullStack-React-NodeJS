@@ -12,7 +12,7 @@ import { rescueDetailQueryKeys } from '@/pages/rescue-detail/api/rescueDetail.qu
 import { authQueryKeys } from '@/shared/features/auth/api';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
-const createDeferred = <T,>() => {
+const createDeferred = <T>() => {
   let resolve: (value: T) => void = () => {};
   const promise = new Promise<T>((resolvePromise) => {
     resolve = resolvePromise;
@@ -45,7 +45,9 @@ describe('session lifecycle', () => {
 
     expect(queryClient.getQueryState(bootstrapKey)).toBeUndefined();
     expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
-    expect(queryClient.getQueryState(rescueCasesQueryKeys.list())).toBeUndefined();
+    expect(
+      queryClient.getQueryState(rescueCasesQueryKeys.list()),
+    ).toBeUndefined();
     expect(
       queryClient.getQueryState(rescueDetailQueryKeys.followStatus('PAW-0001')),
     ).toBeUndefined();
@@ -76,7 +78,9 @@ describe('session lifecycle', () => {
       }),
     ).toBeUndefined();
     expect(queryClient.getQueryState(homeQueryKeys.content())).toBeUndefined();
-    expect(queryClient.getQueryState(rescueCasesQueryKeys.list())).toBeUndefined();
+    expect(
+      queryClient.getQueryState(rescueCasesQueryKeys.list()),
+    ).toBeUndefined();
     expect(
       queryClient.getQueryState(rescueDetailQueryKeys.followStatus('PAW-0001')),
     ).toBeUndefined();

@@ -9,8 +9,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { AuthLayout } from '../AuthLayout';
 
-import { clearSessionScopedQueries } from '@/app/session/sessionLifecycle';
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
+import { clearSessionScopedQueries } from '@/app/session/sessionLifecycle';
 import { useLogin } from '@/shared/features/auth/api';
 
 export const Login = () => {
