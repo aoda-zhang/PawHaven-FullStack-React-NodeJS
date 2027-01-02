@@ -14,6 +14,7 @@ export const AnimalFollow = ({ animalId }: { animalId: string }) => {
     <>
       <section className="border-border bg-card rounded-card-large border p-3 shadow-sm">
         <FollowButton
+          animalId={animalId}
           isFollowing={follow.isFollowing}
           isLoading={follow.isLoading}
           isPending={follow.isPending}
