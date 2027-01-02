@@ -2,7 +2,8 @@
 import '@testing-library/jest-dom/vitest';
 
 import type { ReportAnimalFormValues } from '@pawhaven/shared/types';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { FormProvider, useForm } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -54,38 +55,35 @@ describe('AnimalCountStepper', () => {
     expect(screen.getByText('3')).toBeInTheDocument();
   });
 
-  it('increments the count when the plus button is clicked', () => {
+  it('increments the count when the plus button is clicked', async () => {
     const state = renderStepper(1);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'reportAnimal.count_increase' }),
-    );
+    await userEvent
+      .setup()
+      .click(
+        screen.getByRole('button', { name: 'reportAnimal.count_increase' }),
+      );
     expect(state.getCount()).toBe(2);
   });
 
-  it('decrements the count when the minus button is clicked', () => {
+  it('decrements the count when the minus button is clicked', async () => {
     const state = renderStepper(3);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'reportAnimal.count_decrease' }),
-    );
+    await userEvent
+      .setup()
+      .click(
+        screen.getByRole('button', { name: 'reportAnimal.count_decrease' }),
+      );
     expect(state.getCount()).toBe(2);
   });
 
-  it('does not go below 1', () => {
-    const state = renderStepper(1);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'reportAnimal.count_decrease' }),
-    );
-    expect(state.getCount()).toBe(1);
-  });
-
-  it('stays at 1 after multiple decrease attempts', () => {
+  it('stays at 1 after multiple decrease attempts', async () => {
     const state = renderStepper(1);
     const decreaseButton = screen.getByRole('button', {
       name: 'reportAnimal.count_decrease',
     });
-    fireEvent.click(decreaseButton);
-    fireEvent.click(decreaseButton);
-    fireEvent.click(decreaseButton);
+    const user = userEvent.setup();
+    await user.click(decreaseButton);
+    await user.click(decreaseButton);
+    await user.click(decreaseButton);
     expect(state.getCount()).toBe(1);
   });
 });

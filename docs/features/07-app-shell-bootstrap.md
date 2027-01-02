@@ -34,7 +34,7 @@ independent mechanisms for the same decision, and they happen to agree.
 ### 1.2 Maintenance banner
 
 When `isSysMaintain` is true in the Redux global slice, a `NotificationBanner`
-(`type: 'info'`, `variant: 'fill'`, `dismissible: false`) is pushed above the menu with the
+(`type: 'info'`, `variant: 'standard'`, `dismissible: false`) is pushed above the menu with the
 `maintenance.mock_data_warning` message. This is the only place in the portal that acknowledges the
 project's data is placeholder.
 

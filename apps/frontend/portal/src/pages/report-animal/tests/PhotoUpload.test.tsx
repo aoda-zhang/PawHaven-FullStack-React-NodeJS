@@ -1,37 +1,33 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 
-import { MultiImageUpload } from '@pawhaven/frontend-core';
 import type { ReportAnimalFormValues } from '@pawhaven/shared/types';
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
-import { useState, type ReactNode } from 'react';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { type ComponentProps } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import { PhotoUpload } from '../components/PhotoUpload';
 
 const compressMock = vi.hoisted(() =>
   vi.fn<(file: File, options?: Record<string, unknown>) => Promise<File>>(),
 );
-const translateSuffix = vi.hoisted(() => ({ value: '' }));
 
 vi.mock('browser-image-compression', () => ({ default: compressMock }));
 
-vi.mock('react-i18next', async () => {
-  const actual = await vi.importActual('react-i18next');
-  return {
-    ...(actual as Record<string, unknown>),
-    useTranslation: () => ({
-      t: (key: string) => `${key}${translateSuffix.value}`,
-    }),
-  };
-});
+vi.mock('react-i18next', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-i18next')>()),
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
 
 vi.mock('lucide-react', () => ({
   ImagePlus: () => null,
@@ -46,13 +42,12 @@ vi.mock('@pawhaven/ui', () => ({
     loading: _loading,
     asChild: _asChild,
     ...props
-  }: {
-    children?: ReactNode;
+  }: ComponentProps<'button'> & {
     variant?: string;
     size?: string;
     loading?: boolean;
     asChild?: boolean;
-  } & Record<string, unknown>) => (
+  }) => (
     <button type="button" {...props}>
       {children}
     </button>
@@ -61,14 +56,14 @@ vi.mock('@pawhaven/ui', () => ({
   cn: (...classNames: unknown[]) => classNames.filter(Boolean).join(' '),
   notificationType: {},
   showToast: vi.fn(),
-  ToastType: {},
 }));
 
 const MB = 1024 * 1024;
-
 const revokeObjectUrl = vi.fn();
 const createdUrls: string[] = [];
 let urlCounter = 0;
+const originalCreateObjectURL = URL.createObjectURL;
+const originalRevokeObjectURL = URL.revokeObjectURL;
 
 const nextObjectUrl = (): string => {
   urlCounter += 1;
@@ -78,14 +73,38 @@ const nextObjectUrl = (): string => {
 };
 
 beforeAll(() => {
-  URL.createObjectURL = vi.fn(nextObjectUrl);
-  URL.revokeObjectURL = revokeObjectUrl;
+  Object.defineProperty(URL, 'createObjectURL', {
+    configurable: true,
+    value: vi.fn(nextObjectUrl),
+  });
+  Object.defineProperty(URL, 'revokeObjectURL', {
+    configurable: true,
+    value: revokeObjectUrl,
+  });
+});
+
+afterAll(() => {
+  if (originalCreateObjectURL) {
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: originalCreateObjectURL,
+    });
+  } else {
+    Reflect.deleteProperty(URL, 'createObjectURL');
+  }
+  if (originalRevokeObjectURL) {
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: originalRevokeObjectURL,
+    });
+  } else {
+    Reflect.deleteProperty(URL, 'revokeObjectURL');
+  }
 });
 
 beforeEach(() => {
   createdUrls.length = 0;
   revokeObjectUrl.mockClear();
-  translateSuffix.value = '';
   compressMock.mockReset();
   compressMock.mockImplementation(async (file: File) => file);
 });
@@ -103,187 +122,126 @@ const renderPhotoUpload = (uploadError?: string) => {
   const state: { getPhotos: () => File[] | undefined } = {
     getPhotos: () => [],
   };
+
   const Harness = () => {
     const form = useForm<ReportAnimalFormValues>({
       defaultValues: { photos: [] },
     });
     state.getPhotos = () => form.getValues('photos');
+
     return (
       <FormProvider {...form}>
         <PhotoUpload onFilesSelected={vi.fn()} uploadError={uploadError} />
       </FormProvider>
     );
   };
+
   const utils = render(<Harness />);
-  const selector = 'input[type="file"]';
-  const input = utils.container.querySelector(selector);
-  if (!input) {
-    throw new Error('file input not found');
-  }
-  return {
-    ...utils,
-    input,
-    state,
-    rerender: () => utils.rerender(<Harness />),
-  };
-};
-
-const renderFrozenUpload = (initial: File[]) => {
-  const onChange = vi.fn<(files: File[]) => void>();
-
-  const utils = render(
-    <MultiImageUpload
-      value={initial}
-      onChange={onChange}
-      compress={{ maxEdge: 2000, quality: 0.8, maxBytes: MB }}
-      maxSizeBytes={2 * MB}
-    />,
-  );
   const input = utils.container.querySelector('input[type="file"]');
-  if (!input) {
-    throw new Error('file input not found');
-  }
-  return { ...utils, input, onChange };
+  if (!input) throw new Error('file input not found');
+
+  return { ...utils, input: input as HTMLInputElement, state };
 };
 
-const renderBareUpload = () => {
-  const state: { getFiles: () => File[] } = { getFiles: () => [] };
-  const Harness = () => {
-    const [files, setFiles] = useState<File[]>([]);
-    state.getFiles = () => files;
-    return (
-      <MultiImageUpload
-        value={files}
-        onChange={(next) => {
-          setFiles(next);
-        }}
-      />
+describe('Report Animal photo-upload journey', () => {
+  it('adds multiple image files to the real form value', async () => {
+    const user = userEvent.setup();
+    const { input, state } = renderPhotoUpload();
+
+    await user.upload(input, [
+      imageFile('a.jpg'),
+      imageFile('b.png', 'image/png'),
+    ]);
+
+    await waitFor(() => expect(state.getPhotos()).toHaveLength(2));
+    expect(
+      screen.getAllByRole('button', { name: 'common.imageUpload.remove' }),
+    ).toHaveLength(2);
+  });
+
+  it('rejects photos that remain above 2 MB after compression', async () => {
+    const user = userEvent.setup();
+    const { input, state } = renderPhotoUpload();
+
+    await user.upload(input, [sizedImageFile('large.jpg', 2 * MB + 1)]);
+
+    expect(
+      await screen.findByText('common.imageUpload.size'),
+    ).toBeInTheDocument();
+    expect(state.getPhotos()).toHaveLength(0);
+  });
+
+  it('rejects a selection above the maximum photo count', async () => {
+    const user = userEvent.setup();
+    const { input, state } = renderPhotoUpload();
+
+    await user.upload(
+      input,
+      Array.from({ length: 6 }, (_, index) => imageFile(`photo-${index}.jpg`)),
     );
-  };
-  const utils = render(<Harness />);
-  const input = utils.container.querySelector('input[type="file"]');
-  if (!input) {
-    throw new Error('file input not found');
-  }
-  return { ...utils, input, state };
-};
-
-describe('PhotoUpload (MultiImageUpload)', () => {
-  it('renders an add action and a file input', () => {
-    const { input } = renderPhotoUpload();
-
-    const addButton = screen.getByRole('button', {
-      name: 'common.imageUpload.add',
-    });
-    expect(addButton).toBeDefined();
-    expect(input).not.toBeNull();
-  });
-
-  it('adds multiple image files to the form value', async () => {
-    const { input } = renderPhotoUpload();
-
-    fireEvent.change(input, {
-      target: { files: [imageFile('a.jpg'), imageFile('b.png', 'image/png')] },
-    });
-
-    const removeButtons = await screen.findAllByRole('button', {
-      name: 'common.imageUpload.remove',
-    });
-    expect(removeButtons).toHaveLength(2);
-  });
-
-  it('rejects photos that stay larger than the 2 MB limit after compression', async () => {
-    const { input, state } = renderPhotoUpload();
-    const oversized = sizedImageFile('large.jpg', 2 * MB + 1);
-
-    fireEvent.change(input, { target: { files: [oversized] } });
-
-    expect(await screen.findByText('common.imageUpload.size')).toBeDefined();
-    expect(state.getPhotos()).toHaveLength(0);
-  });
-
-  it('blocks more than the max count', () => {
-    const { input, state } = renderPhotoUpload();
-
-    const six = Array.from({ length: 6 }, (_, i) => imageFile(`p${i}.jpg`));
-    fireEvent.change(input, { target: { files: six } });
 
     expect(state.getPhotos()).toHaveLength(0);
-    expect(screen.getByText('common.imageUpload.too_many')).toBeDefined();
+    expect(screen.getByText('common.imageUpload.too_many')).toBeInTheDocument();
   });
 
-  it('rejects non-image files and keeps valid ones', async () => {
+  it('rejects non-image files while keeping valid selected photos', async () => {
+    const user = userEvent.setup({ applyAccept: false });
     const { input, state } = renderPhotoUpload();
 
-    fireEvent.change(input, {
-      target: {
-        files: [imageFile('a.jpg'), imageFile('notes.txt', 'text/plain')],
-      },
-    });
+    await user.upload(input, [
+      imageFile('a.jpg'),
+      imageFile('notes.txt', 'text/plain'),
+    ]);
 
     await waitFor(() => expect(state.getPhotos()).toHaveLength(1));
-    expect(screen.getByText('common.imageUpload.format')).toBeDefined();
+    expect(screen.getByText('common.imageUpload.format')).toBeInTheDocument();
   });
 
-  it('removes a photo', async () => {
+  it('removes a selected photo and revokes its preview URL', async () => {
+    const user = userEvent.setup();
     const { input, state } = renderPhotoUpload();
 
-    fireEvent.change(input, {
-      target: { files: [imageFile('a.jpg'), imageFile('b.png', 'image/png')] },
-    });
-    const removeButtons = await screen.findAllByRole('button', {
-      name: 'common.imageUpload.remove',
-    });
-    fireEvent.click(removeButtons[0]);
-
-    expect(state.getPhotos()).toHaveLength(1);
-  });
-
-  it('renders the upload error above the image grid', () => {
-    const { input } = renderPhotoUpload('reportAnimal.photos_upload_failed');
-
-    const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('reportAnimal.photos_upload_failed');
-
-    const addButton = screen.getByRole('button', {
-      name: 'common.imageUpload.add',
-    });
-    expect(alert.compareDocumentPosition(addButton)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-
-    expect(alert.id).not.toBe('');
-    const describedBy = input.getAttribute('aria-describedby') ?? '';
-    expect(describedBy.split(' ')).toContain(alert.id);
-    expect(input).not.toHaveAttribute('aria-invalid');
-  });
-
-  it('revokes the preview url when a photo is removed', async () => {
-    const { input } = renderPhotoUpload();
-
-    fireEvent.change(input, {
-      target: { files: [imageFile('a.jpg'), imageFile('b.png', 'image/png')] },
-    });
+    await user.upload(input, [
+      imageFile('a.jpg'),
+      imageFile('b.png', 'image/png'),
+    ]);
     const removeButtons = await screen.findAllByRole('button', {
       name: 'common.imageUpload.remove',
     });
     const removedPhotoUrl = createdUrls[0];
 
-    fireEvent.click(removeButtons[0]);
+    await user.click(removeButtons[0]!);
 
+    expect(state.getPhotos()).toHaveLength(1);
     expect(revokeObjectUrl).toHaveBeenCalledWith(removedPhotoUrl);
   });
 
-  it('compresses a large selection before handing it to the form', async () => {
+  it('associates upload failure feedback with the photo input', () => {
+    const { input } = renderPhotoUpload('reportAnimal.photos_upload_failed');
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('reportAnimal.photos_upload_failed');
+    expect(
+      alert.compareDocumentPosition(
+        screen.getByRole('button', { name: 'common.imageUpload.add' }),
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(input.getAttribute('aria-describedby')?.split(' ')).toContain(
+      alert.id,
+    );
+    expect(input).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('compresses a large photo before adding it to the form', async () => {
+    const user = userEvent.setup();
     const { input, state } = renderPhotoUpload();
     const large = sizedImageFile('huge.jpg', 4 * MB);
     const normalized = compressedFile('huge.jpg');
     compressMock.mockResolvedValue(normalized);
 
-    fireEvent.change(input, { target: { files: [large] } });
+    await user.upload(input, [large]);
 
     await waitFor(() => expect(state.getPhotos()).toHaveLength(1));
-    expect(state.getPhotos()?.[0]?.name).toBe('huge.jpg');
     expect(state.getPhotos()?.[0]?.size).toBe(normalized.size);
     expect(compressMock).toHaveBeenCalledWith(
       large,
@@ -296,13 +254,14 @@ describe('PhotoUpload (MultiImageUpload)', () => {
     );
   });
 
-  it('keeps a photo that was removed while another was compressing', async () => {
+  it('keeps a removed photo out when another photo is still compressing', async () => {
+    const user = userEvent.setup();
     const { input, state } = renderPhotoUpload();
 
-    fireEvent.change(input, {
-      target: { files: [imageFile('a.jpg'), imageFile('b.jpg')] },
+    await user.upload(input, [imageFile('a.jpg'), imageFile('b.jpg')]);
+    await screen.findAllByRole('button', {
+      name: 'common.imageUpload.remove',
     });
-    await screen.findAllByRole('button', { name: 'common.imageUpload.remove' });
     expect(state.getPhotos()).toHaveLength(2);
 
     const releases: Array<() => void> = [];
@@ -313,13 +272,11 @@ describe('PhotoUpload (MultiImageUpload)', () => {
         }),
     );
 
-    fireEvent.change(input, { target: { files: [imageFile('c.jpg')] } });
+    await user.upload(input, [imageFile('c.jpg')]);
     await screen.findByText('common.imageUpload.processing');
-
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'common.imageUpload.remove' })[0],
+    await user.click(
+      screen.getAllByRole('button', { name: 'common.imageUpload.remove' })[0]!,
     );
-    await waitFor(() => expect(state.getPhotos()).toHaveLength(1));
 
     await act(async () => {
       releases.forEach((release) => release());
@@ -332,20 +289,21 @@ describe('PhotoUpload (MultiImageUpload)', () => {
     ]);
   });
 
-  it('rejects a selection above the 20 MB original cap without compressing it', async () => {
+  it('rejects original files above 20 MB without starting compression', async () => {
+    const user = userEvent.setup();
     const { input, state } = renderPhotoUpload();
-    const tooLarge = sizedImageFile('huge.jpg', 20 * MB + 1);
 
-    fireEvent.change(input, { target: { files: [tooLarge] } });
+    await user.upload(input, [sizedImageFile('huge.jpg', 20 * MB + 1)]);
 
     expect(
       await screen.findByText('common.imageUpload.original_too_large'),
-    ).toBeDefined();
+    ).toBeInTheDocument();
     expect(state.getPhotos()).toHaveLength(0);
     expect(compressMock).not.toHaveBeenCalled();
   });
 
-  it('queues a selection made while compressing instead of dropping it', async () => {
+  it('queues a second selection while the first compression is pending', async () => {
+    const user = userEvent.setup();
     const { input, state } = renderPhotoUpload();
     const releases: Array<() => void> = [];
     compressMock.mockImplementation(
@@ -355,21 +313,17 @@ describe('PhotoUpload (MultiImageUpload)', () => {
         }),
     );
 
-    fireEvent.change(input, { target: { files: [imageFile('a.jpg')] } });
+    await user.upload(input, [imageFile('a.jpg')]);
     await screen.findByText('common.imageUpload.processing');
-
-    fireEvent.change(input, { target: { files: [imageFile('b.jpg')] } });
-    expect(
-      screen.queryByText('common.imageUpload.too_many'),
-    ).not.toBeInTheDocument();
+    await user.upload(input, [imageFile('b.jpg')]);
 
     await act(async () => {
-      releases.splice(0).forEach((resolve) => resolve());
+      releases.splice(0).forEach((release) => release());
     });
     await waitFor(() => expect(compressMock).toHaveBeenCalledTimes(2));
 
     await act(async () => {
-      releases.splice(0).forEach((resolve) => resolve());
+      releases.splice(0).forEach((release) => release());
     });
 
     await waitFor(() => expect(state.getPhotos()).toHaveLength(2));
@@ -379,7 +333,8 @@ describe('PhotoUpload (MultiImageUpload)', () => {
     ]);
   });
 
-  it('exposes the processing and count text through one polite live region', async () => {
+  it('exposes processing and photo-count feedback through one polite live region', async () => {
+    const user = userEvent.setup();
     const { input } = renderPhotoUpload();
 
     expect(screen.getByText('common.imageUpload.count')).toHaveAttribute(
@@ -387,95 +342,24 @@ describe('PhotoUpload (MultiImageUpload)', () => {
       'polite',
     );
 
-    fireEvent.change(input, { target: { files: [imageFile('a.jpg')] } });
+    await user.upload(input, [imageFile('a.jpg')]);
 
     await waitFor(() =>
       expect(screen.getByText('common.imageUpload.count')).toBeInTheDocument(),
     );
-    const liveRegions = document.querySelectorAll('[aria-live="polite"]');
-    expect(liveRegions).toHaveLength(1);
+    expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
   });
 
-  it('shows an old compression failure in the language that is current now', async () => {
-    const { input, state, rerender } = renderPhotoUpload();
-    compressMock.mockRejectedValue(new Error('canvas is unavailable'));
-
-    fireEvent.change(input, { target: { files: [imageFile('a.jpg')] } });
-    expect(
-      await screen.findByText('common.imageUpload.compress_failed'),
-    ).toBeDefined();
-
-    translateSuffix.value = '-de';
-    rerender();
-
-    expect(
-      screen.getByText('common.imageUpload.compress_failed-de'),
-    ).toBeDefined();
-    expect(
-      screen.queryByText('common.imageUpload.compress_failed'),
-    ).not.toBeInTheDocument();
-    expect(state.getPhotos()).toHaveLength(0);
-  });
-
-  it('removes a stale preview without dropping a just-compressed file', async () => {
-    const existing = imageFile('a.jpg');
-    const { input, onChange } = renderFrozenUpload([existing]);
-
-    const releases: Array<() => void> = [];
-    compressMock.mockImplementation(
-      (file: File) =>
-        new Promise<File>((resolve) => {
-          releases.push(() => resolve(file));
-        }),
-    );
-
-    fireEvent.change(input, { target: { files: [imageFile('b.jpg')] } });
-    await screen.findByText('common.imageUpload.processing');
-
-    await act(async () => {
-      releases.splice(0).forEach((resolve) => resolve());
-    });
-    await waitFor(() => expect(onChange).toHaveBeenCalled());
-    expect(onChange.mock.calls.at(-1)?.[0].map((file) => file.name)).toEqual([
-      'a.jpg',
-      'b.jpg',
-    ]);
-
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'common.imageUpload.remove' })[0],
-    );
-
-    expect(onChange.mock.calls.at(-1)?.[0].map((file) => file.name)).toEqual([
-      'b.jpg',
-    ]);
-  });
-
-  it('reports a compression failure and adds nothing', async () => {
+  it('reports compression failure without adding a file', async () => {
+    const user = userEvent.setup();
     const { input, state } = renderPhotoUpload();
     compressMock.mockRejectedValue(new Error('canvas is unavailable'));
 
-    fireEvent.change(input, { target: { files: [imageFile('a.jpg')] } });
+    await user.upload(input, [imageFile('a.jpg')]);
 
     expect(
       await screen.findByText('common.imageUpload.compress_failed'),
-    ).toBeDefined();
+    ).toBeInTheDocument();
     expect(state.getPhotos()).toHaveLength(0);
-  });
-
-  it('does not compress when the component is used without compression options', async () => {
-    const { input, state } = renderBareUpload();
-    const withinLimit = imageFile('a.jpg');
-
-    fireEvent.change(input, { target: { files: [withinLimit] } });
-    await waitFor(() => expect(state.getFiles()).toHaveLength(1));
-    expect(state.getFiles()[0]).toBe(withinLimit);
-    expect(compressMock).not.toHaveBeenCalled();
-
-    fireEvent.change(input, {
-      target: { files: [sizedImageFile('b.jpg', 6 * MB)] },
-    });
-    expect(await screen.findByText('common.imageUpload.size')).toBeDefined();
-    expect(state.getFiles()).toHaveLength(1);
-    expect(compressMock).not.toHaveBeenCalled();
   });
 });

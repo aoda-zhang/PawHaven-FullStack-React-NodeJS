@@ -254,7 +254,7 @@ jobs:
         run: node .github/scripts/evaluate-gate-stage.cjs build
 
   a11y:
-    name: Accessibility
+    name: Browser E2E & Accessibility
     needs: [changes, gate-build]
     if: ${{ always() && needs.gate-build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest

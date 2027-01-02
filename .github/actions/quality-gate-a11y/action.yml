@@ -1,5 +1,5 @@
 name: Quality gate - a11y
-description: Encapsulated a11y checks for the pull-request quality gate.
+description: Portal browser journey and accessibility checks for the pull-request quality gate.
 runs:
   using: composite
   steps:
@@ -19,6 +19,6 @@ runs:
       shell: bash
       run: cp apps/frontend/portal/.env.example apps/frontend/portal/.env
 
-    - name: Portal pages (axe over every route)
+    - name: Portal browser journeys and accessibility
       shell: bash
-      run: pnpm exec playwright test e2e/a11y.spec.ts
+      run: pnpm test:e2e

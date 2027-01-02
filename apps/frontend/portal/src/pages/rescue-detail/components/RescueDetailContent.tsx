@@ -52,6 +52,10 @@ export const RescueDetailContent = ({ animal }: RescueDetailContentProps) => {
         {t('rescueCases.back_to_cases')}
       </Button>
 
+      <h1 className="text-foreground mb-4 font-serif text-2xl font-semibold">
+        {t('rescueDetail.page_title')}
+      </h1>
+
       {animal.photos.length > 0 && (
         <div className="rounded-card-large relative mb-4 h-48 overflow-hidden sm:h-60">
           <Carousel

@@ -1,5 +1,6 @@
 {
   "rescueDetail": {
+    "page_title": "救助详情",
     "size": "体型大小",
     "animal_count": "动物数量",
     "animal_count_value": "{{count}} 只",

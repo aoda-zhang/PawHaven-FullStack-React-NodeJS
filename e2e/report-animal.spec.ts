@@ -9,30 +9,43 @@ const PHOTO_FIXTURE = Buffer.from(
   'base64',
 );
 
+const apiSuccess = (data: unknown, status = 200) => ({
+  status,
+  isSuccess: true,
+  message: 'ok',
+  code: '0',
+  data,
+});
+
 test.describe('report animal', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/document/files', (route) => {
       const body = route.request().postData() ?? '';
       expect(body).toContain('name="folder"');
       expect(body).toContain('report-animal');
+      const fileName = /filename="([^"]+)"/.exec(body)?.[1];
+      expect(fileName).toBeDefined();
+      const fileKeys: Record<string, string> = {
+        'photo1.jpg': 'report-animal/photo-1.jpg',
+        'photo2.jpg': 'report-animal/photo-2.jpg',
+      };
+      const key = fileKeys[fileName!];
+      expect(key).toBeDefined();
+
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({
-          status: 200,
-          isSuccess: true,
-          message: 'ok',
-          code: '0',
-          data: {
+        body: JSON.stringify(
+          apiSuccess({
             files: [
               {
-                key: 'report-animal/photo-1.png',
+                key,
                 size: 10,
-                contentType: 'image/png',
+                contentType: 'image/jpeg',
               },
             ],
-          },
-        }),
+          }),
+        ),
       });
     });
   });
@@ -46,9 +59,7 @@ test.describe('report animal', () => {
     await expect(page.getByText('Behavior & urgency')).toBeVisible();
   });
 
-  test('shows validation errors for empty required fields', async ({
-    page,
-  }) => {
+  test('shows validation errors for empty required fields', async ({ page }) => {
     await page.goto(REPORT_ANIMAL_PATH);
 
     await page.getByRole('button', { name: 'Submit Report' }).click();
@@ -65,22 +76,21 @@ test.describe('report animal', () => {
     await expect(page.getByText('Please select the age').first()).toBeVisible();
   });
 
-  test('submits a valid report and shows the success state', async ({
+  test('submits the real urgent report journey with the expected API payload', async ({
     page,
   }) => {
-    await page.route('**/api/core/report-animal', (route) =>
-      route.fulfill({
+    let submittedReport: Record<string, unknown> | undefined;
+    await page.route('**/api/core/report-animal', (route) => {
+      submittedReport = route.request().postDataJSON() as Record<
+        string,
+        unknown
+      >;
+      return route.fulfill({
         status: 201,
         contentType: 'application/json',
-        body: JSON.stringify({
-          status: 201,
-          isSuccess: true,
-          message: 'ok',
-          code: '0',
-          data: { id: 'RPT-E2E-001' },
-        }),
-      }),
-    );
+        body: JSON.stringify(apiSuccess({ id: 'RPT-E2E-001' }, 201)),
+      });
+    });
 
     await page.goto(REPORT_ANIMAL_PATH);
 
@@ -104,8 +114,7 @@ test.describe('report animal', () => {
       .getByRole('radio', { name: /Friendly — approaches people/i })
       .click();
 
-    const photosInput = page.locator('input[type="file"]').first();
-    await photosInput.setInputFiles([
+    await page.locator('input[type="file"]').first().setInputFiles([
       {
         name: 'photo1.jpg',
         mimeType: 'image/jpeg',
@@ -118,10 +127,32 @@ test.describe('report animal', () => {
       },
     ]);
 
+    await page.getByTestId('form-checkbox-urgent').click();
+    await expect(
+      page.getByText(
+        'Reports marked as urgent are prioritized for volunteers.',
+      ),
+    ).toBeVisible();
+
     await page.getByRole('button', { name: 'Submit Report' }).click();
 
     await expect(page.getByText('Report submitted!')).toBeVisible({
-      timeout: 10000,
+      timeout: 10_000,
+    });
+    expect(submittedReport).toMatchObject({
+      animalType: 'cat',
+      age: 'adult',
+      size: 'small',
+      animalCount: 1,
+      appearance: { color: 'orange' },
+      location: { address: 'Near the park entrance' },
+      statusDescription: 'friendly',
+      reporterPhotos: [
+        'report-animal/photo-1.jpg',
+        'report-animal/photo-2.jpg',
+      ],
+      description: 'Found a friendly orange cat',
+      contactInfo: { email: 'guest@example.com' },
     });
   });
 
@@ -133,71 +164,5 @@ test.describe('report animal', () => {
     await page.getByRole('radio', { name: /Other/i }).click();
 
     await expect(page.getByTestId('form-input-otherAnimalType')).toBeVisible();
-  });
-
-  test('maps urgent checkbox to dangerous status', async ({ page }) => {
-    await page.route('**/api/core/report-animal', (route) =>
-      route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          status: 201,
-          isSuccess: true,
-          message: 'ok',
-          code: '0',
-          data: { id: 'RPT-E2E-002' },
-        }),
-      }),
-    );
-
-    await page.goto(REPORT_ANIMAL_PATH);
-
-    await page.getByTestId('form-input-coatColor').fill('black');
-    await page.getByTestId('form-input-coatColor').blur();
-
-    await page.getByTestId('form-input-address').fill('Central Park');
-    await page.getByTestId('form-input-address').blur();
-
-    await page.getByTestId('form-input-contactEmail').fill('guest@example.com');
-    await page.getByTestId('form-input-contactEmail').blur();
-
-    await page.getByTestId('form-textarea-description').fill('Aggressive dog');
-    await page.getByTestId('form-textarea-description').blur();
-
-    await page.getByRole('radio', { name: /Large/i }).click();
-    await page.getByRole('radio', { name: /Adult/i }).click();
-    await page
-      .getByRole('radio', { name: /Aggressive — growls or hisses/i })
-      .click();
-
-    await page
-      .locator('input[type="file"]')
-      .first()
-      .setInputFiles([
-        {
-          name: 'photo1.jpg',
-          mimeType: 'image/jpeg',
-          buffer: PHOTO_FIXTURE,
-        },
-        {
-          name: 'photo2.jpg',
-          mimeType: 'image/jpeg',
-          buffer: PHOTO_FIXTURE,
-        },
-      ]);
-
-    await page.getByTestId('form-checkbox-urgent').click();
-
-    await expect(
-      page.getByText(
-        'Reports marked as urgent are prioritized for volunteers.',
-      ),
-    ).toBeVisible();
-
-    await page.getByRole('button', { name: 'Submit Report' }).click();
-
-    await expect(page.getByText('Report submitted!')).toBeVisible({
-      timeout: 10000,
-    });
   });
 });
