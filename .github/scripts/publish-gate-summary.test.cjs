@@ -97,36 +97,78 @@ test('uses the PR head SHA and the Actions run attempt in the summary metadata',
   });
 });
 
-test('requires Dependency Review for PRs only when dependencies change', () => {
-  const forkPrWithoutDependencyChanges = readChecks({
+test('keeps PR title required and requires Dependency Review for dependency or CI changes', () => {
+  const forkPrWithoutDependencyOrCiChanges = readChecks({
     ...passingEnvironment,
     GITHUB_EVENT_NAME: 'pull_request',
     DEPS: 'false',
+    CI: 'false',
     SECURITY: 'skipped',
   });
   const prWithDependencyChanges = readChecks({
     ...passingEnvironment,
     GITHUB_EVENT_NAME: 'pull_request',
     DEPS: 'true',
+    CI: 'false',
+    SECURITY: 'success',
+  });
+  const prWithGitHubActionsChanges = readChecks({
+    ...passingEnvironment,
+    GITHUB_EVENT_NAME: 'pull_request',
+    DEPS: 'false',
+    CI: 'true',
     SECURITY: 'success',
   });
 
   assert.equal(
-    forkPrWithoutDependencyChanges.find((c) => c.env === 'SECURITY').required,
+    forkPrWithoutDependencyOrCiChanges.find((c) => c.env === 'TITLE').required,
+    true,
+  );
+  assert.equal(
+    forkPrWithoutDependencyOrCiChanges.find((c) => c.env === 'SECURITY').required,
     false,
   );
-  assert.equal(isBlockingFailure(forkPrWithoutDependencyChanges), false);
-  assert.deepEqual(dependencyBlocks({
-    ...passingEnvironment,
-    GITHUB_EVENT_NAME: 'pull_request',
-    DEPS: 'false',
-    SECURITY: 'skipped',
-    GATE_PREFLIGHT: 'success',
-  }), []);
+  assert.equal(isBlockingFailure(forkPrWithoutDependencyOrCiChanges), false);
   assert.equal(
     prWithDependencyChanges.find((c) => c.env === 'SECURITY').required,
     true,
   );
+  assert.equal(
+    prWithGitHubActionsChanges.find((c) => c.env === 'SECURITY').required,
+    true,
+  );
+});
+
+test('reports only the failed PR title when Dependency Review is not applicable', () => {
+  const causes = dependencyBlocks({
+    ...passingEnvironment,
+    GITHUB_EVENT_NAME: 'pull_request',
+    GATE_PREFLIGHT: 'failure',
+    TITLE: 'failure',
+    DEPS: 'false',
+    CI: 'false',
+    SECURITY: 'skipped',
+  });
+  assert.deepEqual(causes, [{
+    gate: 'Preflight Gate',
+    causes: ['PR title: failure'],
+  }]);
+});
+
+test('includes skipped Dependency Review when it is required for dependency changes', () => {
+  const causes = dependencyBlocks({
+    ...passingEnvironment,
+    GITHUB_EVENT_NAME: 'pull_request',
+    GATE_PREFLIGHT: 'failure',
+    TITLE: 'success',
+    DEPS: 'true',
+    CI: 'false',
+    SECURITY: 'skipped',
+  });
+  assert.deepEqual(causes, [{
+    gate: 'Preflight Gate',
+    causes: ['Dependency Review: skipped'],
+  }]);
 });
 
 test('requires PR title and Dependency Review for workflow_dispatch runs tied to a PR', () => {
