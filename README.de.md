@@ -109,9 +109,9 @@ PawHaven ist ein offenes Projekt, das kontinuierlich weiterentwickelt wird. Wenn
 
 **Du möchtest beitragen?**
 
-1. Erstelle zunächst ein Issue, um deine Idee zu besprechen.
-2. Erstelle einen Feature-Branch.
-3. Reiche einen Pull Request ein.
+Bitte lies vor deinem Beitrag den [Contributing Guide](./CONTRIBUTING.md).
+
+**Zuerst ein Issue erstellen:** Jeder Beitrag beginnt mit einem Issue. Besprich den Vorschlag und warte auf die Abstimmung des Umfangs, bevor du mit der Implementierung beginnst. Verknüpfe den Pull Request anschließend mit `Closes #<issue-number>`. Externe Mitwirkende ohne Schreibrechte arbeiten über einen Fork; Projektmitwirkende mit Schreibrechten können direkt im Hauptrepository einen Branch erstellen.
 
 Du kannst mich auch direkt über [WhatsApp](https://wa.me/8619102632826) kontaktieren, um Ideen und mögliche Beiträge zu besprechen.
 
