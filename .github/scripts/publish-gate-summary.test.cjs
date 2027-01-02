@@ -268,6 +268,52 @@ test('enforcement and stage evaluation accept optional cancellation but reject r
     WORKFLOW_LINT: 'cancelled',
   });
   assert.equal(optionalStage.status, 0, optionalStage.stderr);
+
+  const forkPrWithoutDependencyChanges = run(
+    'evaluate-gate-stage.cjs',
+    ['preflight'],
+    {
+      EVENT_NAME: 'pull_request',
+      TITLE: 'success',
+      DEPS: 'false',
+      SECURITY: 'skipped',
+    },
+  );
+  assert.equal(
+    forkPrWithoutDependencyChanges.status,
+    0,
+    forkPrWithoutDependencyChanges.stderr,
+  );
+
+  const forkPrWithoutDependencyChangesEnforcement = run(
+    'enforce-gate-check.cjs',
+    [],
+    {
+      GITHUB_EVENT_NAME: 'pull_request',
+      PR_VALIDATION: 'true',
+      TITLE: 'success',
+      DEPS: 'false',
+      SECURITY: 'skipped',
+    },
+  );
+  assert.equal(
+    forkPrWithoutDependencyChangesEnforcement.status,
+    0,
+    forkPrWithoutDependencyChangesEnforcement.stderr,
+  );
+
+  const prWithDependencyChanges = run(
+    'evaluate-gate-stage.cjs',
+    ['preflight'],
+    {
+      EVENT_NAME: 'pull_request',
+      TITLE: 'success',
+      DEPS: 'true',
+      SECURITY: 'skipped',
+    },
+  );
+  assert.equal(prWithDependencyChanges.status, 1);
+
   const requiredStage = run('evaluate-gate-stage.cjs', ['preflight'], {
     EVENT_NAME: 'pull_request',
     TITLE: 'cancelled',
