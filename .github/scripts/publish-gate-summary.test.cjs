@@ -161,6 +161,7 @@ test('includes skipped Dependency Review when it is required for dependency chan
     GITHUB_EVENT_NAME: 'pull_request',
     GATE_PREFLIGHT: 'failure',
     TITLE: 'success',
+    WORKFLOW_LINT: 'success',
     DEPS: 'true',
     CI: 'false',
     SECURITY: 'skipped',
