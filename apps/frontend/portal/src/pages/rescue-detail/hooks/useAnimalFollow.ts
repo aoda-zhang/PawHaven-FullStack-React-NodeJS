@@ -49,6 +49,10 @@ export const useAnimalFollow = (animalId: string) => {
     isFollowing: isAuthenticated && (status?.isFollowing ?? false),
     isLoading: isUserLoading || isFollowStatusLoading || isUserError,
     isPending: followMutation.isPending || unfollowMutation.isPending,
+    isError: followMutation.isError || unfollowMutation.isError,
+    errorKey: followMutation.isError
+      ? 'rescueDetail.follow_error'
+      : 'rescueDetail.unfollow_error',
     followerCount: status?.followerCount,
     isFollowStatusLoading,
     isPromptOpen,
