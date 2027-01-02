@@ -17,8 +17,8 @@ import { RootLayoutMenu } from './RootLayoutMenu';
 import { useGlobalState } from '@/app/store/globalReducer';
 import { ContentFallback } from '@/shared/components/ContentFallback';
 import { useUser } from '@/shared/features/auth/api';
-import { useBootstrapQuery } from '@/shared/widgets/bootstrap/bootstrap.queries';
-import type { BootstrapScope } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
+import { useBootstrapQuery } from '@/shared/features/bootstrap/bootstrap.queries';
+import type { BootstrapScope } from '@/shared/features/bootstrap/bootstrap.queryKeys';
 
 export const RootLayout = () => {
   const { isSysMaintain } = useGlobalState();

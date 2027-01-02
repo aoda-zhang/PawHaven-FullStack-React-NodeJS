@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bootstrapQueryKeys } from './bootstrap.queryKeys';
+import { bootstrapQueryKeys } from '../bootstrap.queryKeys';
 
 describe('bootstrapQueryKeys', () => {
   it('scopes menu data by the current user identity', () => {

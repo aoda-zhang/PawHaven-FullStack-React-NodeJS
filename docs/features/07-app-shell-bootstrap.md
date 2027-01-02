@@ -4,8 +4,8 @@
 > **Feature docs**: [README](README.md) · **Sources**: [Frontend Architecture](../context/frontend-architecture.md) · [Backend Architecture](../context/backend-architecture.md) · [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page)
 
 **This is not a portal feature folder.** `app/layout/` renders the shell every page sits inside. The app-wide bootstrap API and query workflow live in
-`shared/widgets/bootstrap/`; current-session state belongs to the shared Auth capability. One backend module feeds
-the bootstrap widget. It is documented here because it is real, working code with its own collection
+`shared/features/bootstrap/`; current-session state belongs to the shared Auth capability. One backend module feeds
+the Bootstrap feature. It is documented here because it is real, working code with its own collection
 and endpoint, not because it is a page.
 
 **Menus are config-driven; routes are not.** The frontend route tree is a static literal in
@@ -159,7 +159,7 @@ Three behaviours here are easy to miss and worth stating outright:
   and trims, drops empties, dedupes, and falls back to `['guest']` when nothing survives — which is
   every newly registered user, since registration writes `roles: []`.
 
-The bootstrap endpoint resolves the caller from the HttpOnly cookie. Before requesting bootstrap data, `RootLayout` reads the current user through the shared Auth feature (`GET /auth/me`). That response includes `userId`; the Bootstrap Query Key is scoped by `{ userId, menuUpdateAt }`. A user switch therefore selects a different cache entry and fetches that user's menu instead of reusing the previous user's menu. The shell overrides the widget's default `staleTime: Infinity` with `staleTime: 0` (and disables focus refetch). Thus a cached menu is stale when its identity scope becomes active again, so changing users—including switching back to a previously seen user—triggers a fresh request. The query is not enabled until the current-user check has resolved, preventing an initial anonymous-menu request while authentication is still pending. `menuUpdateAt` is not tracked yet and is always empty.
+The bootstrap endpoint resolves the caller from the HttpOnly cookie. Before requesting bootstrap data, `RootLayout` reads the current user through the shared Auth feature (`GET /auth/me`). That response includes `userId`; the Bootstrap Query Key is scoped by `{ userId, menuUpdateAt }`. A user switch therefore selects a different cache entry and fetches that user's menu instead of reusing the previous user's menu. The shell overrides the feature's default `staleTime: Infinity` with `staleTime: 0` (and disables focus refetch). Thus a cached menu is stale when its identity scope becomes active again, so changing users—including switching back to a previously seen user—triggers a fresh request. The query is not enabled until the current-user check has resolved, preventing an initial anonymous-menu request while authentication is still pending. `menuUpdateAt` is not tracked yet and is always empty.
 
 `rootShouldRevalidate` re-runs the loader only when crossing between an auth page and a non-auth
 page. Logging in from `/auth/login` therefore re-runs it; ordinary navigation does not.
@@ -213,7 +213,7 @@ links in §1.3.
 ## 6. Frontend Files
 
 The shell lives in `app/layout/` and composes the shared capabilities required to render the shell:
-current-session state from `shared/features/auth/` and menu data from `shared/widgets/bootstrap/`.
+current-session state from `shared/features/auth/` and menu data from `shared/features/bootstrap/`.
 Page-specific business data remains owned by the page that renders it.
 
 | File                                                      | Role                                                                     |
@@ -225,10 +225,10 @@ Page-specific business data remains owned by the page that renders it.
 | `app/layout/hooks/useMenuNavigation.ts`                   | Active-state highlighting and logout orchestration                       |
 | `app/layout/menuClasses.ts`                               | Class-name mapping for menu rendering                                    |
 | `app/layout/types.ts`                                     | `RouterInfoType`, `RouterHandle`                                         |
-| `shared/widgets/bootstrap/bootstrap.api.ts`          | `GET /core/bootstrap`                                                    |
-| `shared/widgets/bootstrap/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
-| `shared/widgets/bootstrap/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userId, menuUpdateAt }` |
-| `shared/widgets/bootstrap/index.ts`                      | Public bootstrap query API                                               |
+| `shared/features/bootstrap/bootstrap.api.ts`          | `GET /core/bootstrap`                                                    |
+| `shared/features/bootstrap/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
+| `shared/features/bootstrap/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userId, menuUpdateAt }` |
+| `shared/features/bootstrap/tests/bootstrap.queryKeys.test.ts` | User-scoped query-key tests |
 | `shared/features/auth/api.ts`                             | `GET /auth/me` + current-user query and authentication mutations        |
 | `app/layout/hooks/tests/useMenuNavigation.test.tsx`       | Menu navigation test                                                     |
 | `app/layout/tests/RouteLoadingSuspense.test.tsx`          | Layout fallback with and without router transitions                      |
