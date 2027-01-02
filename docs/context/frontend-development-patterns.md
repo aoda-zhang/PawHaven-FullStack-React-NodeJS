@@ -98,14 +98,15 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | Shell chrome and error surfaces — brand, language selector, image upload, not-found, system error, router error fallback | `packages/frontend-core/src/components/`                                    |
 | Shared logic and hooks — date formatting, locale, storage, query defaults                                                | `packages/frontend-core/src/utils/` and `packages/frontend-core/src/hooks/` |
 | Portal-only shared code                                                                                                  | `apps/frontend/portal/src/shared/`                                          |
-| Cross-page Portal capability with its own API or model                                                                    | `apps/frontend/portal/src/shared/widgets/<capability>/`                      |
+| Cross-page Portal workflow/capability with its own API or model                                                            | `apps/frontend/portal/src/shared/features/<capability>/`                     |
+| Reusable app-wide UI/data surface with a distinct public entry point                                                       | `apps/frontend/portal/src/shared/widgets/<widget>/`                          |
 | Environment config                                                                                                       | `src/config/`                                                               |
 
 Before moving a component into a package, remove its app dependencies: pass resolved hook state and
 literal values as props, and pass render slots (`footer?: ReactNode`). A package must never import from
 `apps/`.
 
-#### Portal shared widget
+#### Portal shared features and widgets
 
 Use `packages/ui` for generic, business-agnostic UI primitives. When Portal-specific presentation
 is reused by multiple Portal pages, place it in `src/shared/components/<domain>/`. Keep it
@@ -113,10 +114,10 @@ presentation-only: page containers own queries, mutations, navigation and filter
 receive the required data and callbacks as props. Consumers import the component from its owning file,
 never from another page slice.
 
-Use `src/shared/widgets/<capability>/` when a cross-page or app-wide capability owns its own workflow.
-Keep files flat by default and import each responsibility from its owning file; avoid re-export-only
-`index.ts` barrels. Introduce a subdirectory only when the widget's size or responsibilities genuinely
-require grouping. Application bootstrap data belongs in `shared/widgets/bootstrap/`, not `app/init/`.
+Use `src/shared/features/<capability>/` for a cross-page or app-wide business capability that owns a
+cohesive workflow and its API/model, such as Auth. Use `src/shared/widgets/<widget>/` for a reusable
+app-wide UI/data surface with a distinct public entry point, such as Bootstrap. Keep both flat by
+default and introduce subdirectories only when their size or responsibilities genuinely require them.
 A capability used by only one page remains in that page's slice. Do not create `src/modules/` or move
 page-owned code into shared merely to avoid a directory.
 
