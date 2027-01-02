@@ -5,7 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { useCreateReportAnimal } from './api/reportAnimal.mutations';
 import { ReportAnimalForm } from './components/ReportAnimalForm';
 
-export const ReportAnimal = () => {
+interface ReportAnimalProps {
+  onReportCreated?: () => void;
+}
+
+export const ReportAnimal = ({ onReportCreated }: ReportAnimalProps) => {
   const { t } = useTranslation();
   const [submittedCaseId, setSubmittedCaseId] = useState('');
   const [submitErrorKey, setSubmitErrorKey] = useState<string | null>(null);
@@ -19,6 +23,7 @@ export const ReportAnimal = () => {
           setSubmitErrorKey('reportAnimal.submit_failed');
           return;
         }
+        onReportCreated?.();
         setSubmittedCaseId(result.id);
         window.scrollTo(0, 0);
       },
