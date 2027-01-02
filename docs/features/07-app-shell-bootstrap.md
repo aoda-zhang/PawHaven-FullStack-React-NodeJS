@@ -264,8 +264,7 @@ same session-dependent page data.
 - **No i18n of labels server-side.** `label` is stored raw and the logout item's label is the
   literal key `auth.logout`, which the frontend translates.
 - **No `NotFound` design worth the name** — it is the destination for 13 broken links.
-- **No general offline or service-unavailable shell state.** The shell has a dedicated
-  current-user check error message; other failures use the shared QueryCache toast or the router
+- **No error, offline, or service-unavailable state** at the shell level beyond the router
   `ErrorBoundary`.
 
 ## 8. Related Docs
