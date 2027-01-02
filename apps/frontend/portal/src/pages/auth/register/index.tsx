@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { AuthLayout } from '../AuthLayout';
 
-import { removeSessionDependentQueries } from '@/app/query-invalidation/queryInvalidationPolicies';
+import { clearSessionScopedQueries } from '@/app/session/sessionLifecycle';
 import { routePaths } from '@/app/router/routePaths';
 import { useRegister } from '@/shared/features/auth/api';
 
@@ -44,7 +44,7 @@ export const Register = () => {
                 },
                 {
                   onSuccess: () => {
-                    removeSessionDependentQueries(queryClient);
+                    clearSessionScopedQueries(queryClient);
                     navigate(routePaths.home, { replace: true });
                   },
                 },
