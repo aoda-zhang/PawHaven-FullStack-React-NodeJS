@@ -3,9 +3,12 @@ import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 interface FollowButtonProps {
+  animalId: string;
   isFollowing: boolean;
   isLoading?: boolean;
   isPending?: boolean;
+  isError?: boolean;
+  errorKey?: string;
   onFollow?: () => void;
   onUnfollow?: () => void;
 }
@@ -14,6 +17,8 @@ export const FollowButton = ({
   isFollowing,
   isLoading = false,
   isPending = false,
+  isError = false,
+  errorKey = '',
   onFollow,
   onUnfollow,
 }: FollowButtonProps) => {
@@ -30,21 +35,28 @@ export const FollowButton = ({
   };
 
   return (
-    <Button
-      type="button"
-      variant={isFollowing ? 'secondary' : 'outline'}
-      className="w-full"
-      loading={isPending}
-      disabled={isLoading || isPending}
-      aria-pressed={isFollowing}
-      onClick={handleClick}
-    >
-      {isFollowing ? (
-        <BookmarkCheck className="h-4 w-4" aria-hidden="true" />
-      ) : (
-        <Bookmark className="h-4 w-4" aria-hidden="true" />
+    <div className="space-y-1">
+      <Button
+        type="button"
+        variant={isFollowing ? 'secondary' : 'outline'}
+        className="w-full"
+        loading={isPending}
+        disabled={isLoading}
+        aria-pressed={isFollowing}
+        onClick={handleClick}
+      >
+        {isFollowing ? (
+          <BookmarkCheck className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Bookmark className="h-4 w-4" aria-hidden="true" />
+        )}
+        {t(isFollowing ? 'rescueDetail.following' : 'rescueDetail.follow')}
+      </Button>
+      {isError && (
+        <p role="alert" className="text-error text-center text-xs">
+          {t(errorKey || 'rescueDetail.follow_error')}
+        </p>
       )}
-      {t(isFollowing ? 'rescueDetail.following' : 'rescueDetail.follow')}
-    </Button>
+    </div>
   );
 };
