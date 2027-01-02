@@ -33,7 +33,8 @@ const catalogueRequired = env.UI === 'true';
 const prValidationRequired =
   env.PR_VALIDATION === 'true' || env.GITHUB_EVENT_NAME === 'pull_request';
 const titleRequired = prValidationRequired;
-const securityRequired = prValidationRequired && env.DEPS === 'true';
+const securityRequired =
+  prValidationRequired && (env.DEPS === 'true' || env.CI === 'true');
 
 const checks = [
   ['changes', env.CHANGES, true],
