@@ -27,14 +27,13 @@ export const RootLayout = () => {
   const {
     data: currentUser,
     isPending: isCurrentUserPending,
-    isError: isCurrentUserError,
   } = useUser({ enabled: !isAuthPage });
   const scope: BootstrapScope = {
     userId: currentUser?.userId ?? '',
     menuUpdateAt: '',
   };
   const { data: bootstrapData } = useBootstrapQuery(scope, {
-    enabled: !isAuthPage && !isCurrentUserPending && !isCurrentUserError,
+    enabled: !isAuthPage && !isCurrentUserPending,
     staleTime: 0,
     refetchOnWindowFocus: false,
   });
@@ -52,14 +51,6 @@ export const RootLayout = () => {
       {isNavigating && <Loading />}
       {!isAuthPage && (
         <header className="z-sticky border-border bg-background/88 sticky top-0 border-b backdrop-blur-md">
-          {isCurrentUserError && (
-            <div
-              className="border-border bg-card flex items-center justify-between gap-3 border-b px-4 py-2 text-sm"
-              role="alert"
-            >
-              <span>{t('auth.current_user_check_failed')}</span>
-            </div>
-          )}
           {isSysMaintain && (
             <NotificationBanner
               banner={{
