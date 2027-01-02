@@ -96,10 +96,6 @@ PawHaven 是一个开放且持续发展的项目。如果你对动物救援、�
 
 # 🌟 贡献指南
 
-欢迎贡献代码与想法：
+欢迎贡献代码与想法。开始之前，请阅读[贡献指南](./CONTRIBUTING.md)。
 
-1. 打开 issue 讨论想法
-2. 创建功能分支
-3. 提交 Pull Request
-
-详情请查看 [LICENSE](./LICENSE) 文件。
+**先创建 Issue：** 所有贡献都应先创建并讨论 Issue，待范围达成一致后再开始实现，并在 Pull Request 中使用 `Closes #<issue-number>` 关联对应 Issue。没有仓库写入权限的贡献者请使用 Fork；有写入权限的协作者可以直接在主仓库创建分支。
