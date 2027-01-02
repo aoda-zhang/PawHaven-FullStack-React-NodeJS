@@ -97,22 +97,79 @@ test('uses the PR head SHA and the Actions run attempt in the summary metadata',
   });
 });
 
-test('requires Dependency Review only for pull request events', () => {
-  const pushChecks = readChecks({
+test('keeps PR title required and requires Dependency Review for dependency or CI changes', () => {
+  const forkPrWithoutDependencyOrCiChanges = readChecks({
     ...passingEnvironment,
-    GITHUB_EVENT_NAME: 'push',
+    GITHUB_EVENT_NAME: 'pull_request',
+    DEPS: 'false',
+    CI: 'false',
     SECURITY: 'skipped',
   });
-  const pullRequestChecks = readChecks({
+  const prWithDependencyChanges = readChecks({
     ...passingEnvironment,
+    GITHUB_EVENT_NAME: 'pull_request',
+    DEPS: 'true',
+    CI: 'false',
     SECURITY: 'success',
   });
-  assert.equal(pushChecks.find((c) => c.env === 'SECURITY').required, false);
-  assert.equal(isBlockingFailure(pushChecks), false);
+  const prWithGitHubActionsChanges = readChecks({
+    ...passingEnvironment,
+    GITHUB_EVENT_NAME: 'pull_request',
+    DEPS: 'false',
+    CI: 'true',
+    SECURITY: 'success',
+  });
+
   assert.equal(
-    pullRequestChecks.find((c) => c.env === 'SECURITY').required,
+    forkPrWithoutDependencyOrCiChanges.find((c) => c.env === 'TITLE').required,
     true,
   );
+  assert.equal(
+    forkPrWithoutDependencyOrCiChanges.find((c) => c.env === 'SECURITY').required,
+    false,
+  );
+  assert.equal(isBlockingFailure(forkPrWithoutDependencyOrCiChanges), false);
+  assert.equal(
+    prWithDependencyChanges.find((c) => c.env === 'SECURITY').required,
+    true,
+  );
+  assert.equal(
+    prWithGitHubActionsChanges.find((c) => c.env === 'SECURITY').required,
+    true,
+  );
+});
+
+test('reports only the failed PR title when Dependency Review is not applicable', () => {
+  const causes = dependencyBlocks({
+    ...passingEnvironment,
+    GITHUB_EVENT_NAME: 'pull_request',
+    GATE_PREFLIGHT: 'failure',
+    TITLE: 'failure',
+    DEPS: 'false',
+    CI: 'false',
+    SECURITY: 'skipped',
+  });
+  assert.deepEqual(causes, [{
+    gate: 'Preflight Gate',
+    causes: ['PR title: failure'],
+  }]);
+});
+
+test('includes skipped Dependency Review when it is required for dependency changes', () => {
+  const causes = dependencyBlocks({
+    ...passingEnvironment,
+    GITHUB_EVENT_NAME: 'pull_request',
+    GATE_PREFLIGHT: 'failure',
+    TITLE: 'success',
+    WORKFLOW_LINT: 'success',
+    DEPS: 'true',
+    CI: 'false',
+    SECURITY: 'skipped',
+  });
+  assert.deepEqual(causes, [{
+    gate: 'Preflight Gate',
+    causes: ['Dependency Review: skipped'],
+  }]);
 });
 
 test('requires PR title and Dependency Review for workflow_dispatch runs tied to a PR', () => {
@@ -120,6 +177,7 @@ test('requires PR title and Dependency Review for workflow_dispatch runs tied to
     ...passingEnvironment,
     GITHUB_EVENT_NAME: 'workflow_dispatch',
     PR_VALIDATION: 'true',
+    DEPS: 'true',
   });
 
   assert.equal(checks.find((check) => check.env === 'TITLE').required, true);
@@ -253,6 +311,52 @@ test('enforcement and stage evaluation accept optional cancellation but reject r
     WORKFLOW_LINT: 'cancelled',
   });
   assert.equal(optionalStage.status, 0, optionalStage.stderr);
+
+  const forkPrWithoutDependencyChanges = run(
+    'evaluate-gate-stage.cjs',
+    ['preflight'],
+    {
+      EVENT_NAME: 'pull_request',
+      TITLE: 'success',
+      DEPS: 'false',
+      SECURITY: 'skipped',
+    },
+  );
+  assert.equal(
+    forkPrWithoutDependencyChanges.status,
+    0,
+    forkPrWithoutDependencyChanges.stderr,
+  );
+
+  const forkPrWithoutDependencyChangesEnforcement = run(
+    'enforce-gate-check.cjs',
+    [],
+    {
+      GITHUB_EVENT_NAME: 'pull_request',
+      PR_VALIDATION: 'true',
+      TITLE: 'success',
+      DEPS: 'false',
+      SECURITY: 'skipped',
+    },
+  );
+  assert.equal(
+    forkPrWithoutDependencyChangesEnforcement.status,
+    0,
+    forkPrWithoutDependencyChangesEnforcement.stderr,
+  );
+
+  const prWithDependencyChanges = run(
+    'evaluate-gate-stage.cjs',
+    ['preflight'],
+    {
+      EVENT_NAME: 'pull_request',
+      TITLE: 'success',
+      DEPS: 'true',
+      SECURITY: 'skipped',
+    },
+  );
+  assert.equal(prWithDependencyChanges.status, 1);
+
   const requiredStage = run('evaluate-gate-stage.cjs', ['preflight'], {
     EVENT_NAME: 'pull_request',
     TITLE: 'cancelled',

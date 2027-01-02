@@ -21,8 +21,10 @@ function isRequired(env, e) {
   if (e.PROMOTION_PR === 'true') return false;
   switch (env) {
     case 'TITLE':
-    case 'SECURITY':
       return e.PR_VALIDATION === 'true' || e.GITHUB_EVENT_NAME === 'pull_request';
+    case 'SECURITY':
+      return (e.PR_VALIDATION === 'true' || e.GITHUB_EVENT_NAME === 'pull_request') &&
+        (e.DEPS === 'true' || e.CI === 'true');
     case 'WORKFLOW_LINT':
       return e.CI === 'true' || e.DEPS === 'true';
     case 'UNIT':
@@ -138,7 +140,9 @@ function dependencyBlocks(e) {
       ['Change classification', 'CHANGES', true],
       ['PR title', 'TITLE', e.PR_VALIDATION === 'true' || e.GITHUB_EVENT_NAME === 'pull_request'],
       ['Workflow Lint', 'WORKFLOW_LINT', e.CI === 'true' || e.DEPS === 'true'],
-      ['Dependency Review', 'SECURITY', e.PR_VALIDATION === 'true' || e.GITHUB_EVENT_NAME === 'pull_request'],
+      ['Dependency Review', 'SECURITY',
+        (e.PR_VALIDATION === 'true' || e.GITHUB_EVENT_NAME === 'pull_request') &&
+          (e.DEPS === 'true' || e.CI === 'true')],
     ]
       .filter(([, env, required]) => include(env, required))
       .map(([name, env]) => name + ': ' + e[env]);
