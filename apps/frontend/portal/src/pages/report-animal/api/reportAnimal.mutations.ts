@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { createReportAnimal } from './reportAnimal.api';
 
-import { invalidateReportAnimalCreatedQueries } from '@/app/query-invalidation/queryInvalidationPolicies';
+import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
 
 export const useCreateReportAnimal = () => {
   const queryClient = useQueryClient();
@@ -10,6 +10,11 @@ export const useCreateReportAnimal = () => {
     mutationKey: ['reportAnimal', 'create'],
     mutationFn: createReportAnimal,
     meta: { isShowClientError: true },
-    onSuccess: () => invalidateReportAnimalCreatedQueries(queryClient),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: sharedQueryKeys.rescueCases.all(),
+      });
+      queryClient.invalidateQueries({ queryKey: sharedQueryKeys.home.all() });
+    },
   });
 };
