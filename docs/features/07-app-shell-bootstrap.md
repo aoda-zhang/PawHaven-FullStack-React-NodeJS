@@ -3,8 +3,8 @@
 > **Status**: Implemented, partial · **Verified against**: `core-service/modules/bootstrap`, `portal/src/app/layout`, `portal/src/app/init`, `portal/src/app/router`
 > **Feature docs**: [README](README.md) · **Sources**: [Frontend Architecture](../context/frontend-architecture.md) · [Backend Architecture](../context/backend-architecture.md) · [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page)
 
-**This is not a portal feature folder.** `app/layout/` renders the shell every page sits inside. The app-wide bootstrap API and query workflow live in
-`shared/features/bootstrap/`; current-session state belongs to the shared Auth capability. One backend module feeds
+**The `app/layout/` directory is not a Page or shared Feature directory.** It renders the shell every Page sits inside. The app-wide Bootstrap API and query workflow live in
+`shared/features/bootstrap/`; current-session state belongs to the shared Auth feature. One backend module feeds
 the Bootstrap feature. It is documented here because it is real, working code with its own collection
 and endpoint, not because it is a page.
 
