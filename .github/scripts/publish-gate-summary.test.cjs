@@ -97,20 +97,34 @@ test('uses the PR head SHA and the Actions run attempt in the summary metadata',
   });
 });
 
-test('requires Dependency Review only for pull request events', () => {
-  const pushChecks = readChecks({
+test('requires Dependency Review for PRs only when dependencies change', () => {
+  const forkPrWithoutDependencyChanges = readChecks({
     ...passingEnvironment,
-    GITHUB_EVENT_NAME: 'push',
+    GITHUB_EVENT_NAME: 'pull_request',
+    DEPS: 'false',
     SECURITY: 'skipped',
   });
-  const pullRequestChecks = readChecks({
+  const prWithDependencyChanges = readChecks({
     ...passingEnvironment,
+    GITHUB_EVENT_NAME: 'pull_request',
+    DEPS: 'true',
     SECURITY: 'success',
   });
-  assert.equal(pushChecks.find((c) => c.env === 'SECURITY').required, false);
-  assert.equal(isBlockingFailure(pushChecks), false);
+
   assert.equal(
-    pullRequestChecks.find((c) => c.env === 'SECURITY').required,
+    forkPrWithoutDependencyChanges.find((c) => c.env === 'SECURITY').required,
+    false,
+  );
+  assert.equal(isBlockingFailure(forkPrWithoutDependencyChanges), false);
+  assert.deepEqual(dependencyBlocks({
+    ...passingEnvironment,
+    GITHUB_EVENT_NAME: 'pull_request',
+    DEPS: 'false',
+    SECURITY: 'skipped',
+    GATE_PREFLIGHT: 'success',
+  }), []);
+  assert.equal(
+    prWithDependencyChanges.find((c) => c.env === 'SECURITY').required,
     true,
   );
 });
@@ -120,6 +134,7 @@ test('requires PR title and Dependency Review for workflow_dispatch runs tied to
     ...passingEnvironment,
     GITHUB_EVENT_NAME: 'workflow_dispatch',
     PR_VALIDATION: 'true',
+    DEPS: 'true',
   });
 
   assert.equal(checks.find((check) => check.env === 'TITLE').required, true);
