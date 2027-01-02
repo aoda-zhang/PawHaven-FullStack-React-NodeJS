@@ -102,7 +102,7 @@ jobs:
   security:
     name: Dependency Review
     needs: [changes]
-    if: ${{ always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '')) && needs.changes.result == 'success' }}
+    if: ${{ always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '')) && needs.changes.result == 'success' && needs.changes.outputs.deps == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
