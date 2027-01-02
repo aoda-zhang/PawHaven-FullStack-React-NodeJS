@@ -9,7 +9,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { AuthLayout } from '../AuthLayout';
 
-import { removeSessionDependentQueries } from '@/app/query-invalidation/queryInvalidationPolicies';
+import { clearSessionScopedQueries } from '@/app/session/sessionLifecycle';
 import { routePaths, routeSearchParams } from '@/app/router/routePaths';
 import { useLogin } from '@/shared/features/auth/api';
 
@@ -47,7 +47,7 @@ export const Login = () => {
                 },
                 {
                   onSuccess: () => {
-                    removeSessionDependentQueries(queryClient);
+                    clearSessionScopedQueries(queryClient);
                     navigate(from, { replace: true });
                   },
                 },
