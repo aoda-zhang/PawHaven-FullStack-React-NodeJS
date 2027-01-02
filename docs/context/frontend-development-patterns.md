@@ -24,7 +24,7 @@
 The app layer is `src/app/` in five segments. `init/` coordinates application startup. Current-session
 state and authentication operations belong in `shared/features/auth/`; `layout/` may consume the shared
 current-user query for shell-level state. Application bootstrap data is an app-wide capability in
-`shared/widgets/bootstrap/`. `providers/` composes the runtime, `router/` holds the URL table and
+`shared/features/bootstrap/`. `providers/` composes the runtime, `router/` holds the URL table and
 composes the routes, and `store/` holds Redux.
 
 A page slice is `pages/<slice>/`: `route.tsx` exports the routes, `index.tsx` is the page container,
@@ -99,14 +99,13 @@ only `<main>` inert; the header remains usable. Do not add a page-level skeleton
 | Shared logic and hooks — date formatting, locale, storage, query defaults                                                | `packages/frontend-core/src/utils/` and `packages/frontend-core/src/hooks/` |
 | Portal-only shared code                                                                                                  | `apps/frontend/portal/src/shared/`                                          |
 | Cross-page Portal workflow/capability with its own API or model                                                            | `apps/frontend/portal/src/shared/features/<capability>/`                     |
-| Reusable app-wide UI/data surface with a distinct public entry point                                                       | `apps/frontend/portal/src/shared/widgets/<widget>/`                          |
 | Environment config                                                                                                       | `src/config/`                                                               |
 
 Before moving a component into a package, remove its app dependencies: pass resolved hook state and
 literal values as props, and pass render slots (`footer?: ReactNode`). A package must never import from
 `apps/`.
 
-#### Portal shared features and widgets
+#### Portal shared features and components
 
 Use `packages/ui` for generic, business-agnostic UI primitives. When Portal-specific presentation
 is reused by multiple Portal pages, place it in `src/shared/components/<domain>/`. Keep it
@@ -114,12 +113,14 @@ presentation-only: page containers own queries, mutations, navigation and filter
 receive the required data and callbacks as props. Consumers import the component from its owning file,
 never from another page slice.
 
-Use `src/shared/features/<capability>/` for a cross-page or app-wide business capability that owns a
-cohesive workflow and its API/model, such as Auth. Use `src/shared/widgets/<widget>/` for a reusable
-app-wide UI/data surface with a distinct public entry point, such as Bootstrap. Keep both flat by
-default and introduce subdirectories only when their size or responsibilities genuinely require them.
-A capability used by only one page remains in that page's slice. Do not create `src/modules/` or move
-page-owned code into shared merely to avoid a directory.
+Use `src/shared/features/<capability>/` for a cross-page or app-wide capability that owns its API,
+query/mutation workflow or domain model. This includes Auth, Bootstrap data and Guide PDF delivery/preview.
+The feature may expose hooks and operations consumed by Pages or App composition; it does not own Page
+composition, route decisions or App-level orchestration. Use `src/shared/components/<domain>/` for
+reusable presentation-only code. There is no separate `shared/widgets/` layer. Keep feature structures
+flat by default and introduce subdirectories only when their size or responsibilities genuinely require
+them. A capability used by only one page remains in that page's slice. Do not create `src/modules/` or
+move page-owned code into shared merely to avoid a directory.
 
 ### 2.5 Token or style
 

@@ -69,8 +69,6 @@ src/
 │   │   └── <capability>/         # cross-page workflow/capability with its own API or model
 │   │       ├── <capability>.*    # related capability code and tests, flat by default
 │   │       └── <capability>.*
-│   ├── widgets/
-│   │   └── <widget>/             # reusable app-wide UI/data widget with a public entry point
 │   ├── hooks/
 │   ├── utils/
 │   └── constants/
@@ -85,14 +83,14 @@ src/
 - A cross-page or app-wide business capability whose primary responsibility is a cohesive workflow
   belongs in `shared/features/<capability>/`. It owns that workflow's API, query/mutation hooks and
   domain-facing model; consumers use its public capability API rather than importing another Page.
-- A reusable app-wide widget that provides a distinct UI/data surface and public entry point belongs in
-  `shared/widgets/<widget>/`. Widgets may own the API/query model needed to render that surface; they
-  are not a generic bucket for every cross-page workflow. Bootstrap is such an app-wide data widget.
-- Choose `features/` for a capability/workflow and `widgets/` for a reusable app-wide surface. Neither
-  may depend on `app/` or `pages/`; App composition and Pages consume their public APIs. Keep either
-  structure flat by default and add subdirectories only when real complexity requires them.
-- Shared components, features and widgets may depend on Portal shared libraries and workspace packages, but
-  never on `app/` or `pages/`. Pages and App composition consume the feature's public API.
+- A cross-page or app-wide capability with its own API, query/mutation workflow or domain model belongs in
+  `shared/features/<capability>/`. This includes data capabilities consumed by the App shell, such as
+  Bootstrap, as well as workflows consumed by multiple Pages, such as Guide PDF delivery and preview.
+- Reusable Portal presentation belongs in `shared/components/<domain>/`; it remains presentation-only.
+  Do not introduce a separate `shared/widgets/` layer for app-wide data or workflow capabilities.
+- Shared components and features may depend on Portal shared libraries and workspace packages, but never
+  on `app/` or `pages/`. Pages and App composition consume shared capability code; App composition
+  retains routing, orchestration and cross-feature coordination. Keep feature structures flat by default.
 - `src/modules/` is forbidden. Do not recreate a second feature/module layer outside `pages/` and
   `shared/`.
 
