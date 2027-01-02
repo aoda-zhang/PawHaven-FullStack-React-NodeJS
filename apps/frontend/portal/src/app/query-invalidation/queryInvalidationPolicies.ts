@@ -1,26 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import { homeQueryKeys } from '@/pages/home/api/home.queryKeys';
-import { rescueCasesQueryKeys } from '@/pages/rescue-cases/api/rescueCases.queryKeys';
 import { rescueDetailQueryKeys } from '@/pages/rescue-detail/api/rescueDetail.queryKeys';
 import { authQueryKeys } from '@/shared/features/auth/api';
 import { bootstrapQueryKeys } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
-
-/**
- * Application-level cache effects for workflows that span independent Pages.
- * Each Page remains the owner of its Query Keys.
- */
-export const invalidateReportAnimalCreatedQueries = (
-  queryClient: QueryClient,
-) =>
-  Promise.all([
-    queryClient.invalidateQueries({
-      queryKey: homeQueryKeys.all(),
-    }),
-    queryClient.invalidateQueries({
-      queryKey: rescueCasesQueryKeys.all(),
-    }),
-  ]);
 
 /**
  * Removes page data that must not survive an authenticated session change.
