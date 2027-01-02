@@ -26,7 +26,9 @@
     "check:i18n": "node scripts/check-i18n-keys.mjs",
     "doctor:react": "npx react-doctor@0.9.12 . --scope full",
     "lint-staged": "lint-staged",
-    "agent-workflow-check": "node scripts/check-agent-workflow.mjs"
+    "agent-workflow-check": "node scripts/check-agent-workflow.mjs",
+    "audit:portal-tests": "node scripts/audit-tests.mjs --scope apps/frontend/portal",
+    "test:audit-script": "node --test scripts/audit-tests.test.mjs"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs}": [
