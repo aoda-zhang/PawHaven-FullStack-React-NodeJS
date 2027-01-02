@@ -5,7 +5,6 @@ import {
   clearSessionScopedQueries,
   handleUnauthorizedSession,
 } from '@/app/session/sessionLifecycle';
-
 import { homeQueryKeys } from '@/pages/home/api/home.queryKeys';
 import { rescueCasesQueryKeys } from '@/pages/rescue-cases/api/rescueCases.queryKeys';
 import { rescueDetailQueryKeys } from '@/pages/rescue-detail/api/rescueDetail.queryKeys';
