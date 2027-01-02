@@ -96,12 +96,8 @@ See [docs/context/development.md](./docs/context/development.md).
 
 # 🌟 Contributing
 
-Contributions are welcome.
+Contributions are welcome. Please read the [Contributing Guide](./CONTRIBUTING.md) before starting.
 
-If you would like to contribute:
-
-1. Open an issue to discuss ideas
-2. Create a feature branch
-3. Submit a pull request
+**Issue first:** open and discuss an issue, wait for the scope to be agreed, then implement the change and submit a pull request linked with `Closes #<issue-number>`. Contributors without write access should work from a fork; collaborators with write access can create branches in this repository.
 
 ---
