@@ -13,6 +13,8 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
+  issues: write
 
 concurrency:
   group: sonar-${{ github.event.pull_request.number || github.ref }}
@@ -61,5 +63,13 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: Publish SonarCloud issues on the pull request
+        if: ${{ github.event_name == 'pull_request' }}
+        run: node scripts/sonar/publish-issues.mjs
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: aoda-zhang_PawHaven-FullStack-React-NodeJS
+          GITHUB_TOKEN: ${{ github.token }}
 
 
