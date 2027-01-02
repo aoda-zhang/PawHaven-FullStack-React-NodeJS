@@ -225,13 +225,15 @@ describe('AnimalFollow', () => {
     expect(mocks.followMutate).not.toHaveBeenCalled();
   });
 
-  it('does not duplicate mutation errors with a local error surface', () => {
+  it('surfaces a follow mutation error', () => {
     mocks.user = authenticatedUser;
     mocks.followIsError = true;
 
     renderFollow();
 
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'rescueDetail.follow_error',
+    );
   });
 
   it('disables follow while a mutation is pending to prevent duplicate submissions', () => {
