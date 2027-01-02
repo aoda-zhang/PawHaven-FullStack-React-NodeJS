@@ -3,9 +3,8 @@
 > **Status**: Implemented, partial · **Verified against**: `core-service/modules/bootstrap`, `portal/src/app/layout`, `portal/src/app/init`, `portal/src/app/router`
 > **Feature docs**: [README](README.md) · **Sources**: [Frontend Architecture](../context/frontend-architecture.md) · [Backend Architecture](../context/backend-architecture.md) · [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page)
 
-**This is not a portal feature folder.** `app/layout/` renders the shell every page sits inside and
-holds no data access. The app-wide bootstrap API and query workflow live in
-`shared/widgets/bootstrap/`; `app/init/` retains the current-user query. One backend module feeds
+**This is not a portal feature folder.** `app/layout/` renders the shell every page sits inside. The app-wide bootstrap API and query workflow live in
+`shared/widgets/bootstrap/`; current-session state belongs to the shared Auth capability. One backend module feeds
 the bootstrap widget. It is documented here because it is real, working code with its own collection
 and endpoint, not because it is a page.
 
@@ -24,13 +23,13 @@ redeploying the frontend routing tree" is not true of this codebase.
 only when `isMenuAvailable`. The auth routes set `handle: { isMenuAvailable: false,
 isFooterAvailable: false }` and are excluded by path anyway, so both mechanisms suppress it.
 
-Menu items come from `useLoaderData()` as `bootstrapData?.menus ?? []` — never from a constant.
+Menu items come from `useBootstrapQuery({ userId, menuUpdateAt })` as `bootstrapData?.menus ?? []` — never from a constant. `RootLayout` reads the current user from the shared Auth query so the menu cache is scoped to the active user.
 
 `useMenuVisibility` reads the current route's `handle` for the two flags, defaulting both to
 `true`, and computes `isAuthPage` from a path list rather than from `handle`. So there are two
 independent mechanisms for the same decision, and they happen to agree.
 
-`useMenuNavigation` handles active-state highlighting against the current `pathname`.
+`useMenuNavigation` handles active-state highlighting against the current `pathname` and coordinates the logout action.
 
 ### 1.2 Maintenance banner
 
@@ -124,20 +123,26 @@ homepage.
 
 ```mermaid
 flowchart TD
-    A[App boots] --> B[rootLoader]
+    A[App boots] --> B[RootLayout]
     B --> C{Auth page?}
-    C -- yes --> Z[EMPTY_BOOTSTRAP<br/>no request at all]
-    C -- no --> D[GET /api/core/bootstrap]
-    D --> E[Controller reads claims.kind]
-    E --> F[normalizeRoles: trim · lower-case<br/>dedupe · empty becomes guest]
-    F --> G[role.findMany status=active<br/>key in roles]
-    G --> H[rolePermission.findMany<br/>→ active permissions]
-    H --> I[menu.findMany status=active<br/>to startsWith /]
-    I --> J[Keep menus whose menuPermissions<br/>the caller satisfies · none required = visible]
-    J --> K[applyAuthMenuFilter<br/>swap the login item for a logout item]
-    K --> L[BootstrapData · menus + permission codes]
-    L --> M[queryClient.ensureQueryData]
-    M --> N[RootLayout renders nav]
+    C -- yes --> Z[Skip Bootstrap query]
+    C -- no --> D[useUser: GET /api/auth/me]
+    D --> E{Current-user query resolved?}
+    E -- no --> F[Wait for auth state]
+    F --> D
+    E -- yes --> G[useBootstrapQuery]
+    G --> H[Query Key: bootstrap + userId + menuUpdateAt]
+    H --> I[GET /api/core/bootstrap]
+    I --> J[Controller reads claims.kind]
+    J --> K[normalizeRoles: trim · lower-case<br/>dedupe · empty becomes guest]
+    K --> L[role.findMany status=active<br/>key in roles]
+    L --> M[rolePermission.findMany<br/>→ active permissions]
+    M --> N[menu.findMany status=active<br/>to startsWith /]
+    N --> O[Filter menus by menuPermissions]
+    O --> P[applyAuthMenuFilter<br/>login item ↔ logout item]
+    P --> Q[BootstrapData · menus + permission codes]
+    Q --> R[Cache result under user-scoped key]
+    R --> S[RootLayout renders nav]
 ```
 
 Three behaviours here are easy to miss and worth stating outright:
@@ -154,9 +159,7 @@ Three behaviours here are easy to miss and worth stating outright:
   and trims, drops empties, dedupes, and falls back to `['guest']` when nothing survives — which is
   every newly registered user, since registration writes `roles: []`.
 
-The frontend cache key is `{ userID, menuUpdateAt }` taken from the user info `GlobalProvider` reads
-from `localStorage` when it mounts, so switching user produces a different key rather than reading
-the previous user's menus. `menuUpdateAt` is not tracked yet and is always empty.
+The bootstrap endpoint resolves the caller from the HttpOnly cookie. Before requesting bootstrap data, `RootLayout` reads the current user through the shared Auth feature (`GET /auth/me`). That response includes `userId`; the Bootstrap Query Key is scoped by `{ userId, menuUpdateAt }`. A user switch therefore selects a different cache entry and fetches that user's menu instead of reusing the previous user's menu. The shell overrides the widget's default `staleTime: Infinity` with `staleTime: 0` (and disables focus refetch). Thus a cached menu is stale when its identity scope becomes active again, so changing users—including switching back to a previously seen user—triggers a fresh request. The query is not enabled until the current-user check has resolved, preventing an initial anonymous-menu request while authentication is still pending. `menuUpdateAt` is not tracked yet and is always empty.
 
 `rootShouldRevalidate` re-runs the loader only when crossing between an auth page and a non-auth
 page. Logging in from `/auth/login` therefore re-runs it; ordinary navigation does not.
@@ -201,7 +204,7 @@ The 7 portal routes are literals in `router/router.tsx` and `routePaths.ts`:
 | `/rescue/guides`           | `routePaths.rescueGuides`     | `RescueGuide`     | Yes     | Public                |
 | `/rescue-cases`            | `routePaths.rescueCases`      | `RescueCasesPage` | Yes     | Public                |
 | `/rescue/detail/:animalID` | `routePaths.rescueCaseDetail` | `RescueDetail`    | Yes     | Public                |
-| `/report-animal`           | `routePaths.reportAnimal`     | `ReportAnimal`    | Yes     | `AuthenticatedLayout` |
+| `/report-animal`           | `routePaths.reportAnimal`     | `ReportAnimal`    | Yes     | Public                |
 | `*`                        | —                             | `NotFound`        | —       | Public                |
 
 Adding a route is a code change and a rebuild. `NotFound` is the landing point for all 13 dead
@@ -209,8 +212,9 @@ links in §1.3.
 
 ## 6. Frontend Files
 
-The shell lives in `app/layout/` and holds no data access. Bootstrap data lives in
-`shared/widgets/bootstrap/`; `app/init/` contains the current-user query.
+The shell lives in `app/layout/` and composes the shared capabilities required to render the shell:
+current-session state from `shared/features/auth/` and menu data from `shared/widgets/bootstrap/`.
+Page-specific business data remains owned by the page that renders it.
 
 | File                                                      | Role                                                                     |
 | --------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -218,33 +222,39 @@ The shell lives in `app/layout/` and holds no data access. Bootstrap data lives 
 | `app/layout/RootLayoutMenu.tsx` / `RootLayoutSidebar.tsx` | §1.1 — server-driven nav                                                 |
 | `app/layout/RootLayoutFooter.tsx`                         | §1.3 — 13 dead links                                                     |
 | `app/layout/hooks/useMenuVisibility.ts`                   | The two `handle` flags + `isAuthPage`                                    |
-| `app/layout/hooks/useMenuNavigation.ts`                   | Active-state highlighting                                                |
+| `app/layout/hooks/useMenuNavigation.ts`                   | Active-state highlighting and logout orchestration                       |
 | `app/layout/menuClasses.ts`                               | Class-name mapping for menu rendering                                    |
 | `app/layout/types.ts`                                     | `RouterInfoType`, `RouterHandle`                                         |
-| `shared/widgets/bootstrap/api/bootstrap.api.ts`          | `GET /core/bootstrap`                                                    |
-| `shared/widgets/bootstrap/model/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
-| `shared/widgets/bootstrap/model/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userID, menuUpdateAt }` |
+| `shared/widgets/bootstrap/bootstrap.api.ts`          | `GET /core/bootstrap`                                                    |
+| `shared/widgets/bootstrap/bootstrap.queries.ts`   | `bootstrapQueryOptions(scope)` and query hooks                           |
+| `shared/widgets/bootstrap/bootstrap.queryKeys.ts` | `BootstrapScope` + the key factory it keys by `{ userId, menuUpdateAt }` |
 | `shared/widgets/bootstrap/index.ts`                      | Public bootstrap query API                                               |
-| `app/init/currentUser.ts`                                 | `GET /auth/me` + the current-user query behind the guard                 |
+| `shared/features/auth/api.ts`                             | `GET /auth/me` + current-user query and authentication mutations        |
 | `app/layout/hooks/tests/useMenuNavigation.test.tsx`       | Menu navigation test                                                     |
 | `app/layout/tests/RouteLoadingSuspense.test.tsx`          | Layout fallback with and without router transitions                      |
 
-The unauthenticated redirect lives in the app layer, not in `pages/auth/`: `onAuthError` in
-`app/providers/QueryProvider.tsx` replaces the location when a request comes back `401`, and
-`AuthenticatedLayout` in `pages/auth/route.tsx` renders a `<Navigate>` to the login page. The auth
-page owns the mutations that invalidate the current-user query those two read.
-
-The cache key is built from a `{ userID, menuUpdateAt }` scope object rather than a flat key, which
-is the correct shape for a query that varies per user.
+The request-level unauthenticated redirect lives in the app layer, not in the shared Auth feature.
+`onAuthError` in the app's QueryClient redirects to login when an authenticated API request returns
+`401` and the QueryCache error handler processes that failure. Queries that already have cached data
+return before the global error handler runs, including failed background refetches; those failures do
+not invoke `onAuthError` or show a global toast. This is not a route guard. No authenticated-only route is currently mounted: all current
+pages are public, and `/report-animal` explicitly supports guest submissions. If a future page needs
+a session, compose its guard at the router level using the shared current-user query. Login,
+registration and logout use the shared Auth mutations. Session-dependent cache cleanup is coordinated by
+`app/session/sessionLifecycle.ts`. Feature query keys remain owned by their respective features;
+the app-level `clearSessionScopedQueries` workflow removes Bootstrap, Home, Rescue Cases and
+Rescue Detail follow-status queries after login, registration or logout. A global authentication
+`401` is handled by `handleUnauthorizedSession`, which cancels the current-user query, sets its
+cache to `null`, and clears the same session-scoped data.
 
 ## 7. What Does Not Exist
 
 - **No config-driven routes.** No component registry, no dynamic route construction from config, no
   lazy component mapping. `Route` and `RoutePermission` are unread models.
-- **No `RequireRole` guard and no route-level permission check.** The permission machinery gates
-  _menu visibility only_. `permissions` is returned to the client as codes and never enforced — a
-  user who hides a menu item can still call the endpoint behind it. The only authentication check
-  is the `401` redirect described above; see
+- **No authenticated route guard or `RequireRole` guard is currently mounted.** The permission
+  machinery gates _menu visibility only_. `permissions` is returned to the client as codes and
+  never enforced — a user who hides a menu item can still call the endpoint behind it. The app-level
+  `401` handler is request-level recovery, not route-level access control; see
   [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page).
 - **No menu CRUD beyond create.** `POST /bootstrap/menu` is the only write; no update, no delete, no
   reorder, and **nothing in the portal calls it**.
@@ -262,6 +272,6 @@ is the correct shape for a query that varies per user.
 
 - [Auth](01-auth.md) — the roles this feature filters on
 - [Home](02-home.md) — the other boot-time request
-- [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page) — the one guard that exists
+- [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page) — App/router route-protection ownership
 - [Frontend Architecture](../context/frontend-architecture.md) — how the shell fits
   into the route tree

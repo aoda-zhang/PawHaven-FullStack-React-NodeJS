@@ -1,10 +1,12 @@
 import type { MenuItem } from '@pawhaven/shared/types';
-import { cn, showToast } from '@pawhaven/ui';
+import { cn } from '@pawhaven/ui';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { NavigateFunction } from 'react-router-dom';
 
-import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { routePaths } from '@/app/router/routePaths';
+import { clearSessionScopedQueries } from '@/app/session/sessionLifecycle';
+import { useLogout } from '@/shared/features/auth/api';
 
 const LOGOUT_MENU_CLASS = 'logout';
 
@@ -43,13 +45,7 @@ interface UseMenuNavigationOptions {
 
 /**
  * Manages menu navigation logic including logout handling, active states, and translations.
- * Resolves menu item classes, translates labels, and handles navigation/logout actions.
- *
- * @param options - Menu navigation configuration
- * @param options.menuItems - Array of menu items to process
- * @param options.activePath - Current active path for highlighting
- * @param options.navigate - React Router navigate function
- * @returns Processed menu items, click handler, and login state
+ * Resolves menu item classes, translates labels, and handles logout actions.
  */
 export const useMenuNavigation = ({
   menuItems,
@@ -57,18 +53,17 @@ export const useMenuNavigation = ({
   navigate,
 }: UseMenuNavigationOptions) => {
   const { t } = useTranslation();
-  const { logout, isPending: isLogoutPending } = useGlobalContext();
+  const queryClient = useQueryClient();
+  const logoutMutation = useLogout();
 
   const isLoggedIn = menuItems.some(isLogoutItem);
 
   const handleMenuClick = (item: MenuItem) => {
-    if (isLogoutItem(item) && !isLogoutPending) {
-      logout({
+    if (isLogoutItem(item) && !logoutMutation.isPending) {
+      logoutMutation.mutate(undefined, {
         onSuccess: () => {
+          clearSessionScopedQueries(queryClient);
           navigate(routePaths.login, { replace: true });
-        },
-        onError: () => {
-          showToast({ type: 'error', message: t('auth.logout_failed') });
         },
       });
       return;
@@ -91,5 +86,10 @@ export const useMenuNavigation = ({
     };
   });
 
-  return { resolvedItems, handleMenuClick, isLoggedIn };
+  return {
+    resolvedItems,
+    handleMenuClick,
+    isLoggedIn,
+    isLogoutPending: logoutMutation.isPending,
+  };
 };

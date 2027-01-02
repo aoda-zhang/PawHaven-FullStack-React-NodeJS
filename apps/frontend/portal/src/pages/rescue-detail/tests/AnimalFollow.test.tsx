@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 
-import type { AnimalFollowResult } from '@pawhaven/shared/types';
+import type { AuthUser, AnimalFollowResult } from '@pawhaven/shared/types';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -25,7 +25,9 @@ const mocks = vi.hoisted(() => ({
   followMutate: vi.fn(),
   unfollowMutate: vi.fn(),
   navigate: vi.fn(),
-  isAuthenticated: false,
+  user: null as AuthUser | null,
+  userIsLoading: false,
+  userIsError: false,
   status: undefined as AnimalFollowResult | undefined,
   isLoading: false,
   followIsPending: false,
@@ -53,8 +55,12 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
-vi.mock('@/app/providers/GlobalProvider', () => ({
-  useGlobalContext: () => ({ isAuthenticated: mocks.isAuthenticated }),
+vi.mock('@/shared/features/auth/api', () => ({
+  useUser: () => ({
+    data: mocks.user,
+    isLoading: mocks.userIsLoading,
+    isError: mocks.userIsError,
+  }),
 }));
 
 vi.mock('../api/rescueDetail.queries', () => ({
@@ -89,6 +95,13 @@ const status = (
   ...overrides,
 });
 
+const authenticatedUser = {
+  userId: 'user-1',
+  email: 'user@example.com',
+  roles: ['volunteer'],
+  status: 'active',
+} satisfies AuthUser;
+
 const renderFollow = () => render(<AnimalFollow animalId={animalId} />);
 
 describe('AnimalFollow', () => {
@@ -96,7 +109,9 @@ describe('AnimalFollow', () => {
     mocks.followMutate.mockReset();
     mocks.unfollowMutate.mockReset();
     mocks.navigate.mockReset();
-    mocks.isAuthenticated = false;
+    mocks.user = null;
+    mocks.userIsLoading = false;
+    mocks.userIsError = false;
     mocks.status = status();
     mocks.isLoading = false;
     mocks.followIsPending = false;
@@ -151,7 +166,7 @@ describe('AnimalFollow', () => {
   });
 
   it('follows immediately when an authenticated user clicks follow', () => {
-    mocks.isAuthenticated = true;
+    mocks.user = authenticatedUser;
 
     renderFollow();
 
@@ -164,7 +179,7 @@ describe('AnimalFollow', () => {
   });
 
   it('unfollows immediately when an authenticated user clicks following', () => {
-    mocks.isAuthenticated = true;
+    mocks.user = authenticatedUser;
     mocks.status = status({ isFollowing: true });
 
     renderFollow();
@@ -187,8 +202,42 @@ describe('AnimalFollow', () => {
     ).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('disables follow while a request is pending to prevent duplicate submissions', () => {
-    mocks.isAuthenticated = true;
+  it('disables follow while the current user is loading', () => {
+    mocks.userIsLoading = true;
+
+    renderFollow();
+
+    expect(
+      screen.getByRole('button', { name: /rescueDetail\.follow$/ }),
+    ).toBeDisabled();
+  });
+
+  it('keeps follow unavailable when the current-user check fails', () => {
+    mocks.userIsError = true;
+
+    renderFollow();
+
+    expect(
+      screen.getByRole('button', { name: /rescueDetail\.follow$/ }),
+    ).toBeDisabled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(mocks.followMutate).not.toHaveBeenCalled();
+  });
+
+  it('surfaces a follow mutation error', () => {
+    mocks.user = authenticatedUser;
+    mocks.followIsError = true;
+
+    renderFollow();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'rescueDetail.follow_error',
+    );
+  });
+
+  it('disables follow while a mutation is pending to prevent duplicate submissions', () => {
+    mocks.user = authenticatedUser;
     mocks.followIsPending = true;
 
     renderFollow();

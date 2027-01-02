@@ -1,4 +1,4 @@
-# Feature: Auth (`portal/src/pages/auth`)
+# Feature: Auth (`portal/src/pages/auth` + `portal/src/shared/features/auth`)
 
 > **Status**: Implemented · **Verified against**: `auth-service`, `gateway/identity`, `portal/pages/auth`
 > **Feature docs**: [README](README.md) · **Sources**: [Trust Boundary](../context/backend-architecture.md#4-the-trust-boundary) · [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page) · [Product Blueprint §2](../product/product-strategy.md)
@@ -17,9 +17,9 @@ both — see [App Shell §1.1](07-app-shell-bootstrap.md#11-navigation).
 `login/index.tsx`. React Hook Form over `CredentialsDto` — exactly two fields, `email` and
 `password`, both `FormInput`. No remember-me, no forgot-password link, no social sign-in.
 
-On success it navigates to `searchParams.get('redirect') ?? '/'` with `replace: true`. The
-`redirect` param is what `AuthenticatedLayout` writes when it bounces an unauthenticated visitor, so
-signing in returns you to the page you asked for rather than always to the homepage.
+On success it navigates to `searchParams.get('redirect') ?? '/'` with `replace: true`. The app-level
+QueryClient writes the `redirect` param when an authenticated API request returns `401`; signing in
+then returns the visitor to the page they originally requested.
 
 The secondary button calls `navigate(routePaths.register)`. There is no link back from register to
 login by route — `register/index.tsx` has one, pointing at `routePaths.login`.
@@ -36,8 +36,8 @@ value is empty or invalid.
 
 `username` is derived server-side from the email local part; see [§4](#4-data-model).
 
-On success it navigates to `/` with `replace: true` — it does **not** honour a `redirect` param,
-so a user who deep-linked to a gated page and then registered lands on the homepage instead.
+On success it navigates to `/` with `replace: true`; registration does not currently honour a
+`redirect` param.
 
 ### 1.3 Auth shell
 
@@ -50,22 +50,21 @@ The two `CloseButton` instances — one per breakpoint — both navigate to `rou
 `aria-label` on that button is absent in both renderings, so it is an icon-only control with no
 accessible name.
 
-### 1.4 Route guard
+### 1.4 Route protection and shared Auth capability
 
-`route.tsx` exports `AuthenticatedLayout`, the portal's route guard for authenticated-only pages. It reads
-`userInfo` from the global context — the snapshot `GlobalProvider` loads from `localStorage` — and
-redirects to `/auth/login` immediately when there is no user, preserving `pathname + search` in the
-`redirect` param.
+Route protection belongs to App/router composition, not the shared Auth capability. The current
+route tree does not mount an authenticated-only route: `/report-animal` intentionally remains public
+and accepts guest submissions. The app-level QueryClient still redirects to login when an
+authenticated API request returns `401`; that request-level recovery is distinct from a route guard.
 
-When a local user exists the layout also validates it with
-`useSuspenseQuery(currentUserQueryOptions(userInfo.userId))` and redirects on an empty answer, so a
-stale device snapshot cannot open a protected page. That validation runs once per user, not at boot:
-an anonymous visitor issues no `/auth/me` request at all.
+The shared capability lives in `src/shared/features/auth/api.ts`. It exposes current-user retrieval,
+the stable current-user Query key/options, and login/register/logout mutations. The backend resolves
+the active session from HttpOnly cookies, so the current-user query has no caller-supplied user ID.
 
-`AuthenticatedLayout` remains available for pages that require an account, but it is not currently mounted in `app/router/router.tsx`. `/report-animal` is a public route and supports optional authentication; the remaining portal routes are public as well.
-
-`currentUserQueryOptions` sets `staleTime` to 5 minutes and `retry: false`. The `userId` it keys on
-comes from the context, never from the URL.
+The shared Auth feature is the only frontend owner of authentication state. The app does not keep a
+parallel user snapshot in GlobalProvider, another Context, Redux or localStorage. Login/register
+pages, layout actions and page features consume the shared Auth hooks. A future protected route
+should compose a guard in `app/router/` using this shared capability.
 
 ## 2. Session Lifecycle
 
@@ -160,26 +159,21 @@ cannot outlive the token it carries.
 
 ## 6. Frontend Files
 
-| File                               | Role                                                             |
-| ---------------------------------- | ---------------------------------------------------------------- |
-| `route.tsx`                        | `loginRoute`, `registerRoute`, `AuthenticatedLayout`             |
-| `login/index.tsx`                  | §1.1                                                             |
-| `register/index.tsx`               | §1.2                                                             |
-| `AuthLayout.tsx`                   | §1.3                                                             |
-| `api/auth.api.ts`                  | The calls                                                        |
-| `api/auth.mutations.ts`            | `login` / `register` / `logout` mutations                        |
-| `app/init/currentUser.ts`          | `currentUserQueryOptions` — the `me` query the guard suspends on |
-| `app/providers/GlobalProvider.tsx` | `locale` + `userInfo` context, `login` / `logout`                |
-| `tests/auth.mutations.test.tsx`    | Mutation cache handoff                                           |
-| `tests/auth.validation.test.tsx`   | Localized validation messages                                    |
+| File / directory | Role |
+| --- | --- |
+| `pages/auth/route.config.ts` | Login and registration route definitions |
+| `pages/auth/login/index.tsx` | §1.1 |
+| `pages/auth/register/index.tsx` | §1.2 |
+| `pages/auth/AuthLayout.tsx` | §1.3 |
+| `shared/features/auth/api.ts` | Current-user API/Query, login/register/logout API and mutations |
+| `shared/features/auth/tests/` | API contract and TanStack Query lifecycle tests |
 
 Validation copy comes from the shared `CredentialsSchema` as `validation.*` i18n keys, translated by
 `useZodResolver` from `@pawhaven/frontend-core`.
 
-Session state lives in the global context (`app/providers/GlobalProvider.tsx`) and is mirrored to
-`localStorage` under `userInfo` as `{ userId, expiresAt }` — a display hint, not a credential. It is
-dropped when it expires, when any request answers `401`, and on logout; `/auth/me` remains the
-authority. There is no profile feature, so nothing else consumes the user record.
+The shared Auth capability's current-user server state and authentication mutations are the sole
+frontend source of truth. The backend HttpOnly cookie remains authoritative. App/router consumers
+decide where authentication is required and handle redirects; they do not duplicate user state.
 
 ## 7. What Does Not Exist
 
@@ -201,6 +195,6 @@ authority. There is no profile feature, so nothing else consumes the user record
 ## 8. Related Docs
 
 - [Trust Boundary](../context/backend-architecture.md#4-the-trust-boundary) — the internal JWT contract and what each service is allowed to trust
-- [Frontend Patterns §2.1](../context/frontend-development-patterns.md#21-new-page) — the app layer, and where the route guard sits
+- [Frontend Patterns §2.2](../context/frontend-development-patterns.md#22-requesting-data) — API/Query/Mutation organization and the shared Auth capability pattern
 - [App Shell & Bootstrap](07-app-shell-bootstrap.md) — resolves this user's menu items
 - [Report a Stray Animal](03-report-animal.md) — public reporting with optional authentication

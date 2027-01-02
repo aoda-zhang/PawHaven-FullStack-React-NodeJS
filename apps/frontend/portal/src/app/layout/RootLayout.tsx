@@ -14,23 +14,26 @@ import { useMenuVisibility } from './hooks/useMenuVisibility';
 import { RootLayoutFooter } from './RootLayoutFooter';
 import { RootLayoutMenu } from './RootLayoutMenu';
 
-import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { useGlobalState } from '@/app/store/globalReducer';
 import { ContentFallback } from '@/shared/components/ContentFallback';
+import { useUser } from '@/shared/features/auth/api';
 import { useBootstrapQuery } from '@/shared/widgets/bootstrap/bootstrap.queries';
 import type { BootstrapScope } from '@/shared/widgets/bootstrap/bootstrap.queryKeys';
 
 export const RootLayout = () => {
   const { isSysMaintain } = useGlobalState();
-  const { userInfo } = useGlobalContext();
   const { isMenuAvailable, isFooterAvailable, isAuthPage } =
     useMenuVisibility();
+  const { data: currentUser, isPending: isCurrentUserPending } = useUser({
+    enabled: !isAuthPage,
+  });
   const scope: BootstrapScope = {
-    userID: userInfo?.userId ?? '',
+    userId: currentUser?.userId ?? '',
     menuUpdateAt: '',
   };
   const { data: bootstrapData } = useBootstrapQuery(scope, {
-    enabled: !isAuthPage,
+    enabled: !isAuthPage && !isCurrentUserPending,
+    staleTime: 0,
   });
   const menus = bootstrapData?.menus ?? [];
   const navigate = useNavigate();

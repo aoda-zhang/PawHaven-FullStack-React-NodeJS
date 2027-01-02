@@ -25,10 +25,6 @@ vi.mock('@/shared/utils/apiClient', () => ({
   },
 }));
 
-vi.mock('@/app/providers/GlobalProvider', () => ({
-  useGlobalContext: () => ({ isAuthenticated: false }),
-}));
-
 vi.mock('../components/StrayCTA', () => ({
   StrayCTA: () => null,
 }));

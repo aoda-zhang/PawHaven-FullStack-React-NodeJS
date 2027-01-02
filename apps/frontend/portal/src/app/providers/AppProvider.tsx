@@ -4,7 +4,6 @@ import { Loading } from '@pawhaven/ui';
 import { type ReactNode } from 'react';
 import { ErrorBoundary, type FallbackProps } from 'react-error-boundary';
 
-import { GlobalProvider } from './GlobalProvider';
 import { QueryErrorBoundary } from './QueryErrorBoundary';
 import { QueryProvider } from './QueryProvider';
 import { StoreProvider } from './StoreProvider';
@@ -28,9 +27,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
       <I18nProvider loadingFallback={<Loading />}>
         <StoreProvider>
           <QueryProvider>
-            <GlobalProvider>
-              <QueryErrorBoundary>{children}</QueryErrorBoundary>
-            </GlobalProvider>
+            <QueryErrorBoundary>{children}</QueryErrorBoundary>
           </QueryProvider>
         </StoreProvider>
       </I18nProvider>

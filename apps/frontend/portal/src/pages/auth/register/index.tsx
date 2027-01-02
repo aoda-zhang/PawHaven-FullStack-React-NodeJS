@@ -2,21 +2,25 @@ import { useZodResolver } from '@pawhaven/frontend-core';
 import { CredentialsSchema, type CredentialsDto } from '@pawhaven/shared/types';
 import { Button } from '@pawhaven/ui';
 import { FormInput } from '@pawhaven/ui/form';
+import { useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { AuthLayout } from '../AuthLayout';
 
-import { useGlobalContext } from '@/app/providers/GlobalProvider';
 import { routePaths } from '@/app/router/routePaths';
+import { clearSessionScopedQueries } from '@/app/session/sessionLifecycle';
+import { useRegister } from '@/shared/features/auth/api';
 
 export const Register = () => {
   const resolver = useZodResolver(CredentialsSchema);
   const formProps = useForm<CredentialsDto>({ resolver });
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { register, isPending } = useGlobalContext();
+  const queryClient = useQueryClient();
+  const registerMutation = useRegister();
+  const { isPending } = registerMutation;
 
   return (
     <AuthLayout>
@@ -33,13 +37,16 @@ export const Register = () => {
             className="mt-5 space-y-3"
             noValidate
             onSubmit={formProps.handleSubmit((data) => {
-              register(
+              registerMutation.mutate(
                 {
                   email: data.email,
                   password: data.password,
                 },
                 {
-                  onSuccess: () => navigate(routePaths.home, { replace: true }),
+                  onSuccess: () => {
+                    clearSessionScopedQueries(queryClient);
+                    navigate(routePaths.home, { replace: true });
+                  },
                 },
               );
             })}
