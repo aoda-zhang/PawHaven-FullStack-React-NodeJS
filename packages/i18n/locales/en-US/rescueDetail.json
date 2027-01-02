@@ -1,5 +1,6 @@
 {
   "rescueDetail": {
+    "page_title": "Rescue case details",
     "size": "Size",
     "animal_count": "Number of animals",
     "animal_count_value": "{{count}} animals",

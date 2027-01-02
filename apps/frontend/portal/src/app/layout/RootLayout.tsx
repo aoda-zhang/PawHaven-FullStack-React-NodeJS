@@ -54,7 +54,7 @@ export const RootLayout = () => {
               banner={{
                 id: 'system-maintenance',
                 type: 'info',
-                variant: 'fill',
+                variant: 'standard',
                 message: t('maintenance.mock_data_warning'),
                 dismissible: false,
               }}

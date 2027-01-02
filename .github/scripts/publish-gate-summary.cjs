@@ -9,7 +9,7 @@ const CHECKS = [
   ['Static Analysis', 'STATIC'],
   ['Unit Tests', 'UNIT'],
   ['Workspace Build', 'BUILD'],
-  ['Accessibility', 'A11Y'],
+  ['Browser E2E & Accessibility', 'A11Y'],
   ['React Doctor', 'REACT_DOCTOR'],
   ['UI Package Contract', 'UI_PACKAGE'],
   ['Component Catalogue', 'CATALOGUE'],

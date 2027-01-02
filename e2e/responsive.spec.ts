@@ -9,6 +9,7 @@ test.describe('mobile layout', () => {
     await page.goto('/');
 
     await expect(page.locator('#root')).not.toBeEmpty();
+    await expect(page.getByRole('main')).toBeVisible();
 
     const overflow = await page.evaluate(
       () =>

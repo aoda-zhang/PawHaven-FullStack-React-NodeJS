@@ -5,18 +5,15 @@ import { getRequestQueryOptions } from '@pawhaven/frontend-core';
 import { HTTP_STATUS } from '@pawhaven/shared';
 import { showToast } from '@pawhaven/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ReportAnimal } from '../index';
+
+import { sharedQueryKeys } from '@/shared/constants/sharedQueryKeys';
+import { reverseGeocode } from '@/shared/utils/reverseGeocode';
 
 const postMock = vi.hoisted(() => vi.fn());
 const uploadPhotosMock = vi.hoisted(() => vi.fn());
@@ -59,6 +56,8 @@ vi.mock('lottie-web', () => ({ default: {} }));
 
 vi.mock('browser-image-compression', () => ({ default: compressMock }));
 
+vi.mock('@/shared/utils/reverseGeocode', () => ({ reverseGeocode: vi.fn() }));
+
 const API_ERRORS = {
   badRequest: {
     type: 'BADREQUEST',
@@ -78,48 +77,90 @@ const API_ERRORS = {
 } as const;
 
 const scrollToMock = vi.fn();
+const originalGeolocation = navigator.geolocation;
 
 const imageFile = (name: string) =>
   new File(['fake-image'], name, { type: 'image/jpeg' });
 
-const renderPage = () => {
-  const queryClient = new QueryClient(
+const createTestQueryClient = () =>
+  new QueryClient(
     getRequestQueryOptions({
       refetchOnReconnect: false,
       refetchOnWindowFocus: false,
       maxRetry: 0,
     }),
   );
+
+const renderPage = (queryClient = createTestQueryClient()) => {
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  return render(<ReportAnimal />, { wrapper: Wrapper });
+  return {
+    queryClient,
+    ...render(<ReportAnimal />, { wrapper: Wrapper }),
+  };
 };
 
 type User = ReturnType<typeof userEvent.setup>;
 
-const fillValidForm = async (user: User) => {
-  await user.type(screen.getByTestId('form-input-address'), 'Central Park');
+type FillValidFormOptions = {
+  address?: string | null;
+  animalType?: 'cat' | 'dog' | 'other';
+  otherAnimalType?: string;
+  urgent?: boolean;
+  description?: string;
+  contactEmail?: string;
+};
+
+const fillValidForm = async (
+  user: User,
+  options: FillValidFormOptions = {},
+) => {
+  if (options.address !== null) {
+    await user.type(
+      screen.getByTestId('form-input-address'),
+      options.address ?? 'Central Park',
+    );
+  }
+  if (options.animalType && options.animalType !== 'cat') {
+    await user.click(
+      screen.getByLabelText(`reportAnimal.${options.animalType}`),
+    );
+  }
+  if (options.animalType === 'other') {
+    await user.type(
+      screen.getByTestId('form-input-otherAnimalType'),
+      options.otherAnimalType ?? 'rabbit',
+    );
+  }
   await user.type(screen.getByTestId('form-input-coatColor'), 'black');
   await user.click(screen.getByLabelText('reportAnimal.size_small'));
   await user.click(screen.getByLabelText('reportAnimal.adult'));
   await user.click(screen.getByLabelText('reportAnimal.behavior_friendly'));
-  await user.type(
-    screen.getByRole('textbox', { name: 'reportAnimal.email_label' }),
-    'guest@example.com',
-  );
+  const contactEmail = options.contactEmail ?? 'guest@example.com';
+  if (contactEmail) {
+    await user.type(
+      screen.getByRole('textbox', { name: 'reportAnimal.email_label' }),
+      contactEmail,
+    );
+  }
   await user.type(
     screen.getByRole('textbox', { name: 'reportAnimal.description_label' }),
-    'Found a stray cat',
+    options.description ?? 'Found a stray cat',
   );
+
+  if (options.urgent) {
+    await user.click(screen.getByLabelText('reportAnimal.urgent_toggle'));
+  }
 
   const fileInput = document.querySelector('input[type="file"]');
   if (!fileInput) {
     throw new Error('photo input not found');
   }
-  fireEvent.change(fileInput, {
-    target: { files: [imageFile('a.jpg'), imageFile('b.jpg')] },
-  });
+  await user.upload(fileInput as HTMLInputElement, [
+    imageFile('a.jpg'),
+    imageFile('b.jpg'),
+  ]);
 };
 
 const submitForm = async (user: User) => {
@@ -130,8 +171,11 @@ const submitForm = async (user: User) => {
   await user.click(submitButton);
 };
 
-const fillAndSubmit = async (user: User) => {
-  await fillValidForm(user);
+const fillAndSubmit = async (
+  user: User,
+  options: FillValidFormOptions = {},
+) => {
+  await fillValidForm(user, options);
   await submitForm(user);
 };
 
@@ -139,6 +183,7 @@ beforeEach(() => {
   postMock.mockReset();
   uploadPhotosMock.mockReset();
   compressMock.mockReset();
+  vi.mocked(reverseGeocode).mockReset();
   compressMock.mockImplementation(async (file: File) => file);
   uploadPhotosMock.mockImplementation((files: File[]) =>
     Promise.resolve({
@@ -158,50 +203,179 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  if (originalGeolocation) {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: originalGeolocation,
+    });
+  } else {
+    Reflect.deleteProperty(navigator, 'geolocation');
+  }
 });
 
 describe('ReportAnimal submit feedback', () => {
-  it('T1 leaves HTTP 400 feedback to the global toast and keeps the form editable', async () => {
-    postMock.mockRejectedValueOnce(API_ERRORS.badRequest);
+  it('submits the DTO mapped by the real form with storage keys and optional fields', async () => {
+    postMock.mockResolvedValueOnce({ id: 'stray-dto-001' });
+    const user = userEvent.setup();
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(sharedQueryKeys.home.all(), {
+      title: 'cached home',
+    });
+    queryClient.setQueryData(sharedQueryKeys.rescueCases.all(), []);
+    renderPage(queryClient);
+
+    await fillAndSubmit(user, {
+      description: '  Found a stray cat  ',
+    });
+
+    expect(postMock).toHaveBeenCalledWith(
+      '/core/report-animal',
+      expect.objectContaining({
+        animalType: 'cat',
+        age: 'adult',
+        size: 'small',
+        animalCount: 1,
+        appearance: { color: 'black' },
+        location: { address: 'Central Park' },
+        statusDescription: 'friendly',
+        reporterPhotos: ['report-animal/a.jpg', 'report-animal/b.jpg'],
+        description: 'Found a stray cat',
+        contactInfo: { email: 'guest@example.com' },
+      }),
+    );
+    expect(
+      queryClient.getQueryState(sharedQueryKeys.home.all())?.isInvalidated,
+    ).toBe(true);
+    expect(
+      queryClient.getQueryState(sharedQueryKeys.rescueCases.all())
+        ?.isInvalidated,
+    ).toBe(true);
+  });
+
+  it('omits optional contact information when the email field is blank', async () => {
+    postMock.mockResolvedValueOnce({ id: 'stray-dto-004' });
     const user = userEvent.setup();
     renderPage();
 
-    await fillAndSubmit(user);
+    await fillAndSubmit(user, { contactEmail: '' });
 
-    await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(postMock).toHaveBeenCalledWith(
+      '/core/report-animal',
+      expect.objectContaining({ contactInfo: {} }),
+    );
+  });
+
+  it('submits the selected Other animal type and behavior through the real form', async () => {
+    postMock.mockResolvedValueOnce({ id: 'stray-dto-002' });
+    const user = userEvent.setup();
+    renderPage();
+
+    await fillAndSubmit(user, {
+      animalType: 'other',
+      otherAnimalType: 'rabbit',
+    });
+
+    expect(postMock).toHaveBeenCalledWith(
+      '/core/report-animal',
+      expect.objectContaining({
+        animalType: 'rabbit',
+        statusDescription: 'friendly',
+      }),
+    );
+  });
+
+  it('shows the urgent response guidance when the user marks the report urgent', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
     expect(
-      screen.queryByText('reportAnimal.success_title'),
+      screen.queryByText('reportAnimal.response_note'),
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId('form-input-address')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'reportAnimal.submit' }),
-    ).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('reportAnimal.urgent_toggle'));
+
+    expect(screen.getByText('reportAnimal.response_note')).toBeInTheDocument();
   });
 
-  it('T2 leaves HTTP 429 feedback to the global toast and keeps the form editable', async () => {
-    postMock.mockRejectedValueOnce(API_ERRORS.rateLimited);
+  it('includes geolocation coordinates in the DTO when the user selects current location', async () => {
+    postMock.mockResolvedValueOnce({ id: 'stray-dto-003' });
+    vi.mocked(reverseGeocode).mockResolvedValueOnce('Central Park');
+    const getCurrentPosition = vi.fn((success: PositionCallback) => {
+      success({
+        coords: {
+          latitude: 40.7829,
+          longitude: -73.9654,
+        } as GeolocationCoordinates,
+        timestamp: 0,
+      } as GeolocationPosition);
+    });
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition },
+    });
+
     const user = userEvent.setup();
     renderPage();
 
-    await fillAndSubmit(user);
+    await user.click(
+      screen.getByRole('button', {
+        name: 'reportAnimal.use_current_location',
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('form-input-address')).toHaveValue(
+        'Central Park',
+      ),
+    );
 
-    await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByTestId('form-input-address')).toBeInTheDocument();
+    await fillAndSubmit(user, { address: null });
+
+    expect(reverseGeocode).toHaveBeenCalledWith(40.7829, -73.9654, 'en');
+    expect(postMock).toHaveBeenCalledWith(
+      '/core/report-animal',
+      expect.objectContaining({
+        location: {
+          address: 'Central Park',
+          latitude: 40.7829,
+          longitude: -73.9654,
+        },
+      }),
+    );
   });
 
-  it('T3 leaves HTTP 500 feedback to the global toast and keeps the form visible', async () => {
-    postMock.mockRejectedValueOnce(API_ERRORS.server);
-    const user = userEvent.setup();
-    renderPage();
+  it.each([
+    ['400', API_ERRORS.badRequest],
+    ['429', API_ERRORS.rateLimited],
+    ['500', API_ERRORS.server],
+  ])(
+    'keeps the form editable and surfaces global feedback after HTTP %s',
+    async (_status, error) => {
+      postMock.mockRejectedValueOnce(error);
+      const user = userEvent.setup();
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(sharedQueryKeys.home.all(), {
+        title: 'cached home',
+      });
+      queryClient.setQueryData(sharedQueryKeys.rescueCases.all(), []);
+      renderPage(queryClient);
 
-    await fillAndSubmit(user);
+      await fillAndSubmit(user);
 
-    await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByTestId('form-input-address')).toBeInTheDocument();
-  });
+      await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('reportAnimal.success_title'),
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId('form-input-address')).toBeInTheDocument();
+      expect(
+        queryClient.getQueryState(sharedQueryKeys.home.all())?.isInvalidated,
+      ).toBe(false);
+      expect(
+        queryClient.getQueryState(sharedQueryKeys.rescueCases.all())
+          ?.isInvalidated,
+      ).toBe(false);
+    },
+  );
 
   it('T4 reports failed photo upload without calling the API', async () => {
     uploadPhotosMock.mockRejectedValue(new Error('upload failed'));
@@ -214,24 +388,6 @@ describe('ReportAnimal submit feedback', () => {
     expect(alert).toHaveTextContent('reportAnimal.photos_upload_failed');
     expect(postMock).not.toHaveBeenCalled();
     expect(screen.getByTestId('form-input-address')).toBeInTheDocument();
-  });
-
-  it('T4a shows the upload failure above the photo grid without marking the submit button busy', async () => {
-    uploadPhotosMock.mockRejectedValue(new Error('upload failed'));
-    const user = userEvent.setup();
-    renderPage();
-
-    await user.type(screen.getByTestId('form-input-address'), 'Central Park');
-    const fileInput = document.querySelector('input[type="file"]');
-    if (!fileInput) {
-      throw new Error('photo input not found');
-    }
-    fireEvent.change(fileInput, {
-      target: { files: [imageFile('a.jpg')] },
-    });
-
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('reportAnimal.photos_upload_failed');
 
     const addButton = screen.getByRole('button', {
       name: 'common.imageUpload.add',
@@ -239,12 +395,9 @@ describe('ReportAnimal submit feedback', () => {
     expect(alert.compareDocumentPosition(addButton)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-
-    const submitButton = screen.getByRole('button', {
-      name: 'reportAnimal.submit',
-    });
-    expect(submitButton).not.toHaveAttribute('aria-busy');
-    expect(postMock).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', { name: 'reportAnimal.submit' }),
+    ).not.toHaveAttribute('aria-busy');
   });
 
   it('T4b disables the submit button while photos upload without a loading state', async () => {
@@ -257,9 +410,7 @@ describe('ReportAnimal submit feedback', () => {
     if (!fileInput) {
       throw new Error('photo input not found');
     }
-    fireEvent.change(fileInput, {
-      target: { files: [imageFile('a.jpg')] },
-    });
+    await user.upload(fileInput as HTMLInputElement, [imageFile('a.jpg')]);
 
     const submitButton = await screen.findByRole('button', {
       name: 'reportAnimal.submit',
@@ -295,9 +446,7 @@ describe('ReportAnimal submit feedback', () => {
     if (!fileInput) {
       throw new Error('photo input not found');
     }
-    fireEvent.change(fileInput, {
-      target: { files: [imageFile('a.jpg')] },
-    });
+    await user.upload(fileInput as HTMLInputElement, [imageFile('a.jpg')]);
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'reportAnimal.photos_upload_failed',
     );
@@ -307,9 +456,7 @@ describe('ReportAnimal submit feedback', () => {
         { key: 'report-animal/b.jpg', size: 1, contentType: 'image/jpeg' },
       ],
     });
-    fireEvent.change(fileInput, {
-      target: { files: [imageFile('b.jpg')] },
-    });
+    await user.upload(fileInput as HTMLInputElement, [imageFile('b.jpg')]);
 
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
@@ -330,9 +477,10 @@ describe('ReportAnimal submit feedback', () => {
     if (!fileInput) {
       throw new Error('photo input not found');
     }
-    fireEvent.change(fileInput, {
-      target: { files: [imageFile('a.jpg'), imageFile('b.jpg')] },
-    });
+    await user.upload(fileInput as HTMLInputElement, [
+      imageFile('a.jpg'),
+      imageFile('b.jpg'),
+    ]);
 
     expect(
       await screen.findByText('common.imageUpload.processing'),

@@ -1,7 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Login } from '../login';
@@ -49,7 +50,7 @@ describe('Auth validation messages', () => {
   it('shows localized messages when empty login credentials are submitted', async () => {
     renderAuthPage(<Login />);
 
-    fireEvent.click(screen.getByTestId('auth-submit-button'));
+    await userEvent.setup().click(screen.getByTestId('auth-submit-button'));
 
     expect(
       await screen.findByText(messages['validation.email.invalid']),
@@ -64,10 +65,10 @@ describe('Auth validation messages', () => {
   it('shows one complete password message when registering with a weak password', async () => {
     renderAuthPage(<Register />);
 
-    fireEvent.change(screen.getByTestId('form-input-password'), {
-      target: { value: 'weak' },
-    });
-    fireEvent.click(screen.getByTestId('auth-submit-button'));
+    await userEvent
+      .setup()
+      .type(screen.getByTestId('form-input-password'), 'weak');
+    await userEvent.setup().click(screen.getByTestId('auth-submit-button'));
 
     expect(
       await screen.findByText(messages['validation.password.invalid'], {
