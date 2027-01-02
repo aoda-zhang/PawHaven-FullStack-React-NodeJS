@@ -4,10 +4,10 @@ import { createBrowserRouter, ScrollRestoration } from 'react-router-dom';
 
 import { RootLayout } from '@/app/layout/RootLayout';
 import { RootLayoutFooter } from '@/app/layout/RootLayoutFooter';
-import { reportAnimalRoute } from '@/app/router/reportAnimalRoute';
 import { routePaths } from '@/app/router/routePaths';
 import { loginRoute, registerRoute } from '@/pages/auth/route.config';
 import { homeRoute } from '@/pages/home/route';
+import { reportAnimalRoute } from '@/pages/report-animal/route';
 import { rescueCasesRoute } from '@/pages/rescue-cases/route';
 import { rescueDetailRoute } from '@/pages/rescue-detail/route';
 import { rescueGuideRoute } from '@/pages/rescue-guide/route';
